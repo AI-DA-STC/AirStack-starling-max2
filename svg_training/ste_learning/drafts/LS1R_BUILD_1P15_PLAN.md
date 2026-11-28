@@ -1,0 +1,164 @@
+INTERNAL · plan for building the redesigned skill network (LS1-R) at the 1.15 m tag and its runs of record (owner R49 to R54, 28 Nov 2026): what is built, at which rungs and sizes, the marks, the GPU and CPU cost, the known risks from step E and the owner's decisions · links: [LS1_REDESIGN.md](LS1_REDESIGN.md) (the design, sections 3 and 5), [LS1_REDESIGN_PILOT_RESULTS.md](LS1_REDESIGN_PILOT_RESULTS.md) (the 1.6 m pilots), [LS1_1P15_SWITCH.md](LS1_1P15_SWITCH.md) (the move to 1.15 m), [the switch record](../../records/2026-11-27_ste_ls1_1p15_switch_record.md) (step E), [README.md](README.md)
+
+# LS1-R build at the 1.15 m tag: plan (28 Nov 2026)
+
+**Draft.** Written by the lead (Opus 5.5) before any build. Advisor read (Fable 5.2, read-only agent, 28 Nov 2026): go
+with changes; all twelve folded in below. One reviewer (Sonnet 5.5, 28 Nov 2026): 1 blocker, 7 should-fix, 5 nits,
+all folded in. Owner rulings on section 6: R55 (run the check), R56
+(replace run 0), R57 (LS1.4 cap 5.5), R58 (run 0 against `guard_parked_ring`, mark 0.916), R59 (`[stop]` as drafted).
+Training simulator, tier 1. Nothing here is flown.
+
+## 0. In plain words
+
+The redesigned skill network (one small network per script, each reading the game from its own drone's frame) copied
+all 11 scripts well enough at the 1.6 m tag (pilots, PASS on both teams at two seeds). Route 3 now runs at the 1.15 m
+tag (R51). The same networks, replayed unchanged at 1.15 m, fail (step E): they never saw drones 1.15 to 1.6 m apart.
+The build fits its own networks on 1.15 m games, so E's fail is a known risk, not a verdict on the design.
+
+The owner's rulings fix the design: per-skill networks (R49, pilots); R3 inputs for `strike_sacrifice` and
+`strike_converge` (R53); `guard_field` at R2 (R54); the 1.15 m copy limits (R52). This plan says what is built, how it
+is checked, what it costs, and the one choice the lead puts first: **a short CPU check at 1.15 m before the build
+(section 2)**.
+
+## 1. Fixed by the rulings and the pilots
+
+| Item | Value | Source |
+|---|---|---|
+| Shape | one MLP per skill, 3x128, Linear + ELU, run all then pick by `gather` | LS1_REDESIGN 3.4; pilots (S-shared did not play) |
+| Rungs | Guard: every skill R1 + R2 (`guard_parked_centre` masked to exact 0); Strike: straight, flank, high, low at R1 + R2, sacrifice and converge at R3 | pilots S1 (Guard), S2 (Strike); R53, R54 |
+| Output frames, mask | zone-line frame; `[K, 4]` mask from round 0's labels (`initial_net` leaves it all ones, so C4 keeps its meaning) | 3.5, 3.6 |
+| Fit | Adam, 2 % warm-up, cosine 1e-3 to 1e-5, own-row weight 2, masked per-skill loss, fit seed 150003; batch 8,192 | 3.7; the pilots' settings |
+| Final-round epochs | E = 1.5 × 40,000 × 8,192 / 8,000,000 = 61.44, rounded up = **62** (the pilots needed 40,000 steps; no retry at 3x256 was triggered); **123** if section 2 needs the 80,000-step retry on any skill | 3.7's rule |
+| Data | 4 DAgger rounds, script share 1, 0.5, 0.25, 0; 4,096 games × 600 ticks; 2,000,000 kept rows a round; absent quota; switch floor; label control 1e-5 | 3.1 (unchanged) |
+| Game and gates | `configs/ste_ls1/distil_gates_1p15.toml` (R52 limits, `d5fdd013…`) gets the 3.8 changes; the 1.6 m file is left as it is | R51, R52 |
+| Copy check | LS1.2 at 1,000 games a cell on T44's starts, every R52 limit and control C1 to C7 (the equivalence script is unchanged) | 3.8, 4.4 |
+| C9 | an LS1.1 driver control (`ste_ls1_distil.py`), not an LS1.2 one: for `strike_sacrifice` and `strike_converge`, the scripts' switch quantities rebuilt from the R3 features equal the scripts' own within `features_check_atol` 5e-5 on every kept row (ties excluded and counted). 3.3 defines C9 through the R4 closed forms; the build ports the needed closed forms (the pilots' `lsr.py` `r4_block`, `s0d.py`) as driver-only code, R4 itself is not built | 3.3, 4.2 (0d), 5.1 |
+| Stop rule | NOT DISTILLED: no limit moves; one announced fix round; then LS1 stops. Today's `fix_round` text allows `[data]`, `[dagger]`, `[net] hidden` and `[net] zeroed_inputs`, not `[fit]` epochs and not new inputs. 3.8 has the build replace the `[stop]` text in the owner's wording; that wording is ruled (R59, decision S, section 6) | `[stop]` of the gate file, R47 |
+
+## 2. First: a CPU check at 1.15 m before the build (P4, lead's recommendation)
+
+**The question.** Does the pilot design, fitted on 1.15 m rows, pass the 1.15 m copy check? E says the 1.6 m fit does
+not carry over; it cannot say whether a 1.15 m fit passes. The build costs about 1.5 to 2.5 agent-days before its first
+run of record; this check costs a few CPU hours and reuses the pilot harness (scratch, not of record).
+
+**How (scratch, CPU, 0 GPU-h).**
+1. Rows at 1.15 m, per team, with the existing collector (`distil`; `_check_net` and `one_code` accept the pilot
+   assembly: `_check_net` reads `team`, `skills` in `[players]` order and `team_size` 3, `one_code` calls
+   `forward(obs, slot, z)`. The keep errors do not: `row_error` reaches `_flat_codes`, which runs the network on K
+   copies of each row, so the driver also patches `distil._flat_codes` to use the assembly's `all_flat`, as the pilot
+   harness patched `skill_net.all_codes`, with a test that both paths agree on a few hundred rows), on
+   the CPU, the R52 gate file's `[data]` and its seeds (never T44's starts): round index 0 (scripts fly, share 1) and
+   round index 3 (`round_seed` of round 3; the E pilot assemblies fly, share 0, so their errors set the keep weights),
+   2,000,000 kept rows each as the collector keeps them. `lsr` is pointed at `tag_1p15`, as in E.
+   **Measured here, at full size, before the keep** (`Rows.absent()`, the near-switch flag): the natural share of rows
+   with a team-mate absent at 1.15 m (`absent_min_share` 0.2 was set at 1.6 m from 0.22 and 0.27) and the near-switch
+   share (`switch_jump` 0.2, `switch_floor` 1.0 were set at 1.6 m). **Rule, written now:** `absent_min_share` stays 0.2
+   if the 1.15 m natural share of either team is at least 0.1 (the keep then lifts absent rows at most twice their
+   natural share; above 0.2 it is harmless, the keep takes the larger); below 0.1 the lead reports it and asks the
+   owner before M6. `switch_jump` and `switch_floor` stay unless the 1.15 m near-switch share of round 0 is below half
+   or above twice the same share on LS1.1's round 0 rows (1.6 m, `runs/2026-11-26_ste_ls11_distil_*`), measured the
+   same way (LS1.1's fit report holds it over kept rows only, so both are read over kept rows); then the lead proposes
+   values to the owner before M6.
+   **Measured (28 Nov ~12:20, `runs/2026-11-28_ste_ls1r_check_1p15/results/shares_*.json`):** natural absent share
+   0.155 (Guard), 0.146 (Strike), at least 0.1, so `absent_min_share` stays 0.2; near-switch share of round 0 over kept
+   rows 0.143 (Guard; 0.167 at 1.6 m) and 0.332 (Strike; 0.303 at 1.6 m), inside half to twice, so `switch_jump` and
+   `switch_floor` stay. Collection took about 1 to 2.5 min a round per team, not the 0.5 to 1.5 h estimated.
+2. Refit the deciding assemblies with the pilots' exact fit: 3x128, 40,000 steps, batch 8,192, **1,000,000 training
+   rows from round 0 and 1,000,000 from round 3, games with `game % 5 != 0`** (held-out rows `game % 5 == 0`), fit
+   seeds 150003 and 151003: Guard S1 (all R2), Strike S2 (R3 on sacrifice and converge); 20 fits (4 Guard skills and
+   6 Strike skills, two seeds each; `guard_parked_centre` is masked to exact 0 and not fitted).
+3. Replay every gated cell at 1.15 m with the E harness against step C's script games, both seeds; plus the controls:
+   the script-oracle arm, the C4 analogue and **the gate's C5 control on the check's networks** (each code flies the
+   next skill's network, as `cells.toml` sets it; at least 15 of the 30 fixed cells missed per team, at both seeds; C3
+   replays T44's scripts with no network, so it has no network form): C3 and C5 have never been run on
+   per-skill networks at either tag, and at 1.15 m there are many lopsided cells (22 Guard, 30 Strike; E's C4 fell to
+   26 of 30 on the Guard team), so a control that would fail in LS1.2 is found here.
+
+**Marks, written now (as E's):** LS1_REDESIGN 4.4 with R52's limits; headroom median ≤ 9 and ≤ 5 cells over 20; worse
+of two seeds; controls: the script-oracle arm 0 changed games, the C4 analogue and the permuted analogue each ≥ 15 of
+30 fixed cells missed (either failing voids the read).
+
+**What each result means.**
+
+| Result | Next |
+|---|---|
+| PASS on both teams | build as section 3; the build's own LS1.2 decides |
+| MARGINAL on a team (gate limits met, headroom missed) | owner decision 6 of the redesign (4.5), not waived: the lead brings the cells and a recommendation before M6 |
+| FAIL on a team | the failing skills are **4.4's trigger set** (the pilots' `stage2.trigger_set` hard-codes 30; the check's driver uses 31) of the failing replay, word for word, with R52's limit in its cell kind (cells with b + c > 31 or an interval not inside ±0.045). **Step one, data** (like 4.4's rescue, but without its ratio test: the check's rows are already 1.15 m network-flown rows, so there is no state shift to test for): one more round flown by this check's own seed-1 refit assemblies (round index 4 of `[data]`, its own seeds, never T44's starts), every skill of the trigger set refitted at both seeds on rounds 0, 3 and 4, every gated cell replayed at both seeds. The build has 4 DAgger rounds and 8,000,000 final-round rows, so a FAIL on two rounds is weak evidence against the rungs. **Step two, size**, only if step one fails: the triggered skills at 3x256 and 80,000 steps where their 4.3 screen r7 is above 0.10 (and E becomes 123). **Rungs**: R3 only where a skill has an R3 block (sacrifice, converge, flank, high, low, field). R53 covers sacrifice and converge only, and M5 builds R3 for those two only: R3 on flank, high, low or field is reported and needs owner decision 2 again (4.5) and an M5 addition before it enters the build. `guard_mark_edge`, `guard_mirror` and `guard_parked_ring` have no R3 block, so their next rung is R4, which hands the network the scripts' decisions: it may be reported, never adopted without owner decision 3, and M5 does not build it. Same marks, both seeds. The result and any change go to the owner before M6 |
+
+**Cost (estimate).** Agent time about 2 to 3 h. CPU: collection about 0.5 to 1.5 h a team (two rounds; not yet timed
+on the CPU; about 3 GB of memory per collected round per team), fits about 1.5 to 2 h with 4 jobs side by side,
+replays and controls about 1.5 to 2 h. **About 4 to 6 h wall clock, 0 GPU-h**; a FAIL's step one adds about 2 to 3 h.
+It runs while M5's code is written (section 3 does not depend on it until M6).
+
+**Threads (RTX 5090 machine today, 32 threads; the laptop tonight, 24).** The full suite (one process) and the two run
+0 ceilings (8 threads each) are running; the check's collection starts at 2 jobs × 6 threads, its fits go to 4 × 6
+only after the ceilings end, and M5's own tests run at most 4 threads. Load is watched; D was stopped at load 98 on
+27 Nov. At the switch tonight a running job stops cleanly at its next checkpoint and resumes on the laptop.
+
+**Without it:** the build goes straight on; if its LS1.2 fails at 1.15 m, today's fix round can change the data, the
+relabelling rounds and the size, but not inputs (rungs), so a rung problem found then stops LS1 again.
+
+## 3. The build (as LS1_REDESIGN 5.1, at 1.15 m)
+
+| Merge | Content | Size (estimate, 5.1) |
+|---|---|---|
+| M5 | `source/svg_training/ste/skill_features.py` (R1, R2, R3 for sacrifice and converge only; no R4), SkillNet v2 in `skill_net.py` (batched per-skill MLP, input mask, frames, `out_mask`, `all_codes_flat`, FORMAT 2), their tests (features never read 6, 7, 10, 11; masked channels exactly 0; ONNX within 1e-5; row-wise) | about 300 code, 300 tests |
+| M6 | `distil.py` (fit schedule, masked loss, own-row weight, features), `export.py`, `ste_ls1_distil.py` (C9 with the ported closed forms of sacrifice and converge), `ste_l6_export.py` (FORMAT check), the gate file `distil_gates_1p15.toml` `[net]`, `[fit]`, `[data]` and `[stop]` per 3.8 and decision S (PROPOSED values, lead fills and hashes after QC); the run 0 opponent and mark in `skills_gates_1p15.toml` `[run0]` (decision 3) | about 300 code, 260 tests |
+
+Each merge: QC review (one reviewer), full suite in the background. R4 is not built (no assembly uses it); C9's
+closed forms for sacrifice and converge are ported as driver-only code (in M6's figure). The build rewrites `distil_gates_1p15.toml`, so `tests/test_ste_ls1_1p15_files.py` changes with it.
+
+## 4. The runs of record
+
+| Job | What | Device | Marks |
+|---|---|---|---|
+| LS1.0 | smoke at smoke sizes (16 games × 120 ticks: too few rows to measure the absent share; section 2 measures it) | CPU | runs end to end |
+| GPU timing smoke | one round and one `one_code` call at 49,152 rows (5.2) | GPU, from LS1.1's cap | measures the fit, the features' overhead and the LS1.4 effect |
+| LS1.1 | distillation, both teams side by side | GPU | the controls of the driver (labels, C8, C9) |
+| LS1.2 | copy check of record | CPU | R52's limits and C1 to C7; DISTILLED or NOT DISTILLED per team |
+
+New run folders `runs/<date>_ste_ls11r_distil_1p15_{guard,strike}`, `runs/<date>_ste_ls12r_read_1p15_{guard,strike}`,
+new ledger rows and one record. Videos as STANDARDS section 8 (LS1.1's clips).
+
+**GPU-hours.** LS1.1's cap 0.8, 0.172 used, 0.628 left; the timing smoke (about 0.02, estimate) is paid from it too.
+At 3x128 and E = 62 the redesign's low case applies: about 0.08 GPU-h per team (union about 0.1) without the
+features' overhead, about 0.14 to 0.18 per team with it (5.3): both asks fit under the 0.6 left. **If E becomes 123**
+(the central case): about 0.15 per team without the overhead, 0.24 to 0.31 with it; with the features cached the two
+asks fit, uncached they reach the 0.6 left, and the lead raises LS1.1's cap to about 1.2 (the redesign's rule, 5.3)
+and announces it before launch. The timing smoke decides which case applies.
+
+**CPU.** LS1.2 about 40 to 46 min (Guard) and 60 to 85 min (Strike) (5.4); LS1.0 minutes.
+
+## 5. Known risks from step E (named before the build)
+
+- **Guard team against `strike_converge`.** 12 of the 13 Guard cells over 31 at 1.15 m; at 1.15 m converge commits
+  closer, and `guard_mark_edge` and `guard_mirror` copies lost most there. The build's DAgger rows at 1.15 m hold these
+  states; section 2 checks whether that is enough.
+- **`guard_field`'s command error** (0.068 at 1.15 m with 1.6 m rows; 0.011 at 1.6 m). It is the best Guard script at
+  1.15 m (g*), so its cells weigh more in head training.
+- **`strike_converge` against mirror and mark_edge**: 34 (both seeds) and 32 (seed 1) games in S2 at 1.15 m, the
+  only Strike cells over 31 (S2 at 1.6 m peaked at 16 and 15; at 1.6 m S1's single failing cell, 31, was also a
+  converge cell).
+- Headroom: the build's own read has no headroom mark (the gate limits decide), so a pass near 31 is a pass.
+
+## 6. Decisions for the owner
+
+| # | Decision | Ruling or recommendation |
+|---|---|---|
+| A | Run the CPU check at 1.15 m (section 2) beside the M5 build | **ruled R55: yes** |
+| 3 | Run 0 against the parked Guard at 1.15 m: the best constant line-up reaches 984 of 1,000 and an untrained team 899 (mark 0.934, 18 games above the untrained team's upper bound; T97) | **ruled R56: replace.** Ceilings at 1.15 m by `scripts/ste_l3_run0_ceiling.py` (the untrained team as the script defines it: `strike_straight` on every drone), against `guard_mark_edge` and `guard_parked_ring` first, then `guard_mirror` and `guard_field`. **The lead's new rule** (not in the sources; the old rule only requires the mark above the untrained team's upper bound, which parked_centre meets by 18 games): the mark (best − 50) must be at least 50 games above the untrained team's Wilson upper bound; the opponent with the widest gap that meets it is proposed to the owner; if none does, the lead brings the options to the owner before LS1.4. The chosen opponent and its mark go into `skills_gates_1p15.toml` `[run0]` in M6. A harder run 0 may need more training: R46's 0.6 GPU-h ask per run 0 is re-checked against the timing smoke and announced if it moves |
+| 3b | Run 0 at 1.15 m, after the four ceilings (28 Nov, scratch: copies of `skills_gates_1p15.toml` with only `[run0] opponent` changed, `runs/2026-11-28_ste_l3_run0_ceiling_1p15_{parked_ring,mark_edge,mirror,field}`, every control PASS). Best constant line-up / untrained team (Wilson upper bound) / mark − upper bound: parked_centre 984 / 899 (916) / +18; parked_ring 966 / 873 (892) / +24; mark_edge 643 / 578 (608) / −15; mirror 638 / 575 (605) / −17; field 371 / 355 (385) / −64. **No opponent meets the lead's 50-game rule**: at 1.15 m the best constant line-up beats the untrained team by only 16 to 93 games against every Guard script, so a run 0 built on 'reach the best constant choice less 50' cannot be a strong learner control at this tag | options for the owner: (a) **parked_ring, mark 0.916** (24 above the untrained bound; the largest gap, 93), run 0 read as a plumbing check that the learner improves on the untrained team, said so in the record (lead's recommendation); (b) keep parked_centre, mark 0.934 (18 above); (c) drop run 0 at 1.15 m and let LS1.4's main runs against route 2's arm carry the learner evidence | **ruled R58: (a)**, parked_ring, mark 0.916, read as a plumbing check ("a, fix round as drafted", 28 Nov 2026) |
+| 4 | The LS1.4 GPU cap (R43: 4.0): route 2's comparison arm redone at 1.15 m adds about 0.9 to 1.1 GPU-h plus a 0.06 recipe pilot: 4.0 + 0.96 to 1.16 = **4.96 to 5.16** (earlier written "near 5.3") | **ruled R57: 5.5.** Written into `configs/ste_learning.toml` `[budget_ls.task_cap_gpu_h]` (and its test) after the running suite ends, with R55 to R57 in the rulings table. The features' cost inside `one_code` (LS1.4's main call) is not measured (1.5 to 3 times on the CPU); if the timing smoke puts LS1.4 above 5.5, the lead asks again before launch |
+| S | The `[stop]` text the build writes (3.8, "in the owner's wording"). Lead's draft: "NOT DISTILLED: no limit is moved. One announced fix round is allowed. It may change only `[data]`, `[dagger]`, `[net] hidden`, `[net] zeroed_inputs` and `[fit] final_epochs`; not `[net.rung]` (new inputs are a named later build, R47). If it still fails, LS1 stops and the record says which skills do not copy and why." | **ruled R59: as drafted** (28 Nov 2026); adds `final_epochs` (the redesign's schedule lever) to today's list, keeps rungs out; M6 writes it into `[stop]` |
+
+## 7. Order and time (estimates)
+
+1. Owner answered A, 3, 3b, 4, S (R55 to R59).
+2. Side by side: M5 code in its own worktree (agent, about 0.75 to 1.25 days) · section 2 check (CPU, about 4 to 6 h)
+   · run 0 ceilings (CPU, running).
+3. M6 after M5, adjusted by section 2's result if it failed.
+4. LS1.0, the timing smoke, LS1.1, LS1.2.
+
+About 2 to 3 days of calendar time to LS1.2's verdict; GPU about 0.12 to 0.4 (low case, with the smoke) or up to about
+0.65 (central case, features uncached) for LS1.1 and its smoke.

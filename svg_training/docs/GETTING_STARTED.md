@@ -97,6 +97,11 @@ container image 1.1.2.
 24 Nov 2026 with `~/miniconda3/envs/env_isaaclab/bin/pip install onnxruntime==1.20.1` (owner's go-ahead; numpy and torch
 unchanged); `onnx` 1.23.2 was already there. The laptop needs the same line before an export runs there.
 
+**For the test suite on 8 workers**: `pytest-xdist` 3.8.0 (and its dependency `execnet` 2.1.2), installed on the RTX 5090
+on 28 Nov 2026 with `~/miniconda3/envs/env_isaaclab/bin/pip install "pytest-xdist==3.8.0"` (owner's go-ahead, R60; it
+is in the `test` extra). The laptop needs the same line. The same suite then runs with `-n 8` and `OMP_NUM_THREADS=2`:
+on the RTX 5090 it gave the same 3,445 passed and 51 skipped as the one-process run, in 22 min instead of 72.
+
 ### Hand fixes after the setup script
 
 A dated workaround (17 November 2026); the script is not yet fixed. `setup_isaaclab_host.sh` does not do these

@@ -1,10 +1,10 @@
 INTERNAL · the latest status of STE's own learning track and the NUS port, overwritten at every update by the `train-status` skill · [../README.md](../README.md); the history: [LOG.md](LOG.md)
 
-**Status, 2026-11-27 20:20 (+08:00) (event: decisions 2 and 8 ruled, both accepted (R53, R54); machine switch to the laptop)** · RTX 5090 · GPU idle · CPU idle; nothing running
+**Status, 2026-11-28 13:35 (+08:00) (event: full suite PASS; owner rulings R55 to R60; build plan reviewed; M5 built, in QC; the 1.15 m CPU check running)** · RTX 5090 · GPU idle · CPU: the check's refits and replays
 
-**Main track:** route 3 (the learned-skills route) at the 1.15 m tag (R51): CPU steps C0, A, C, B, D, E done; limits ruled (R52); decisions 2 and 8 accepted (R53, R54); **next: the full suite on the laptop, then the build plan at 1.15 m** · **Side track:** none
+**Main track:** route 3 at the 1.15 m tag: the LS1-R build. Plan done and ruled (R55 to R59); M5 (features and network) built on `ls1r-m5`, in QC; the scratch CPU check (R55) is refitting, replays next · **Side track:** pytest-xdist for the suite (R60): installed on the 5090, trial clean, 3.3 times faster
 
-**Plain summary.** Last night's skill networks (fitted on 1.6 m games, which passed there) were replayed unchanged at the 1.15 m tag and judged once with your new limits (31 games a cell, the rest as R48). **Both teams fail at 1.15 m**; the read's own controls pass, so it counts. Guard: 12 to 13 cells over 31 (worst 68), almost all against `strike_converge`, and `guard_field`'s command error 0.068 against 0.05. Strike (S2): only one or two `strike_converge` cells at 32 to 34; every other number has room (median 2). The plan wrote down before the run that this is a transfer test: the networks never saw drones 1.15 to 1.6 m apart, and the build refits on 1.15 m games, so the fail goes to the build as a known risk, not as a failure of the design. Strike without the R3 inputs fails far worse (worst 90), which backs decision 2. Observed in the training simulator.
+**Plain summary.** Today the plan for building the new skill network at the 1.15 m tag was written, read by the advisor and a reviewer, and every decision in it ruled. Before the build, a short CPU check refits the pilot networks on 1.15 m games and replays every cell, to find a problem while it can still be fixed; its games are collected and its fits nearly done. The first half of the build (M5: what each drone's network sees, and the network itself) is written and in review. Run 0 at 1.15 m cannot be a strong learner test against any Guard script (the best fixed line-up beats an untrained team by at most 93 of 1,000 games), so it becomes a basic check against the parked-ring Guard (R58). The test suite now also runs in parallel: same result, 22 minutes instead of 72. Observed in the training simulator.
 
 ## Watch
 
@@ -52,7 +52,11 @@ The route 3 flowchart, redrawn 26 Nov: LS1 stopped, the redesign's CPU trials be
 
 | P1 | Stage 1: row-level fits (B, A3, A4, next rungs, control arms) | DONE for the ladder (all B fits eligible; R3: sacrifice 0.077 to 0.025, converge 0.096 to 0.036); control arms by the 4.3 rule: own frame needed on flank, mirror, field; the slow finish on high and field; C-head and C-one qualify on neither team (C-one misses on all four skills), so S-shared does not play; reported-only fits done | tier 1 (CPU) | scratch |
 | P2 | Stage 2: closed-loop replay of every gated cell | **PASS both teams, two seeds**: Guard S1 (25 / 24, median 3 / 4); Strike S1 FAIL (one cell 31, sacrifice and converge command error), S2 PASS (16 / 15, median 3 / 2); C4 analogue PASS both; onnxruntime arm 0 games different (both teams) | tier 1 (CPU) | [results](../drafts/LS1_REDESIGN_PILOT_RESULTS.md) |
-| P3 | Route 3 to the 1.15 m tag (R51): C0 reference replay, A files and fix, C script games, B screen, D calibration, E replay | C0 PASS (30/30 exact); A done (`20fbd511`, QC: 1 blocker fixed `fd3bbeca`); C PASS both teams; B done (Guard median −423, Strike +368 a cell; run 0 ceiling 984, mark 0.934, T97); D done (T95, T96, every control PASS); limits ruled R52 (31, rest as R48); **E: FAIL both teams** (Guard worst 68 / 65, 12 / 13 cells over 31; Strike S2 worst 34 / 34, 2 / 1 over 31; controls PASS), two reviewers (numbers: no finding; completeness: 2 blockers, 5 should-fix on the report, all fixed) | tier 1 (CPU) | [plan](../drafts/LS1_1P15_SWITCH.md), [limits](../drafts/LS1_1P15_LIMIT_OPTIONS.md), [record](../../records/2026-11-27_ste_ls1_1p15_switch_record.md), [E every cell](../../records/evidence/2026-11-27_ste_ls1_1p15_switch/e/e_judged.md) |
+| P3 | Route 3 to the 1.15 m tag (R51): C0, A, C, B, D, E | DONE (E: FAIL both teams as a transfer result; limits R52; decisions 2, 8 accepted R53, R54) | tier 1 (CPU) | [record](../../records/2026-11-27_ste_ls1_1p15_switch_record.md) |
+| B0 | The LS1-R build plan at 1.15 m | DONE: advisor (go with changes) and one reviewer (1 blocker, 7 should-fix), all folded in; ruled R55 to R59 | none | [plan](../drafts/LS1R_BUILD_1P15_PLAN.md) |
+| B1 | The CPU check before the build (R55) | rows collected (absent share 0.155 / 0.146; near-switch 0.143 / 0.332: settings stay); 18 of 20 refits done; replays and controls next | tier 1 (CPU) | `runs/2026-11-28_ste_ls1r_check_1p15/` |
+| M5 | Build: per-skill features (R1, R2, R3 for sacrifice and converge) and SkillNet v2 | built on `ls1r-m5` (`787004e7`; 625 passed, 1 skipped on the touched files, builder's run); QC review running | tests (CPU) | — |
+| R0 | Run 0 ceilings at 1.15 m against four other Guards | DONE (scratch): parked_ring 966 / 873, mark_edge 643 / 578, mirror 638 / 575, field 371 / 355; none meets the 50-game rule; R58: parked_ring, mark 0.916 | tier 1 (CPU) | `runs/2026-11-28_ste_l3_run0_ceiling_1p15_*` |
 
 GPU-h on route 3: 0.172 of 200 (`[budget_ls]`, R43).
 
@@ -63,10 +67,10 @@ GPU-h on route 3: 0.172 of 200 (`[budget_ls]`, R43).
 | — | Learner v2 note | NOT STARTED: after LS1 (R37) |
 | NEAR-962 | Planned-pushes flight; the Crazyflie commanded gaps | unchanged from 24 Nov |
 
-**Next.** Laptop (weekend): pull `development`, run the full test suite on `77a452b1` or later (the gate file and its test changed, background, CPU only); then the build plan at 1.15 m (LS1_REDESIGN.md section 5, with R53, R54 and E's weak cells, Guard against `strike_converge`, named as its known risk), written and reviewed before any run.
+**Next.** The check's replays and its verdict (this afternoon); M5's QC, merge and suite; then M6 (training code, the gate file with R59's `[stop]` and R58's run 0) and the runs of record.
 
-**Waiting on you.** Push from GitHub Desktop before you switch. Later, before the build runs: run 0 at 1.15 m (close to trivial: keep with mark 0.934 or replace it) and the LS1.4 GPU cap (about 5.3 against 4.0); both come back with the build plan.
+**Waiting on you.** Nothing blocking. Proposal: make the parallel suite (`-n 8`, `OMP_NUM_THREADS=2`) the default suite command in CLAUDE.md and the skills (same result, a third of the time). Push from GitHub Desktop.
 
-**Usage:** 0 GPU-h (CPU only). E: about 6.8 CPU job-hours (ran this morning beside D); judging seconds. Agents: two reviewers of E's judgement (Sonnet; numbers 70k tokens, completeness 68k). Checks: gate-file tests PASS (29); the LS1 test files on this commit; full suite on the laptop next (code change: gate file and test).
+**Usage:** 0 GPU-h. CPU: full suite 1 h 12 min, xdist trial 22 min, check collection about 5 min, refits about 1 h 10 min so far, four run 0 ceilings minutes each. Agents: advisor (Fable 5.2, 155k tokens), plan reviewer (Sonnet, 113k), M5 builder (Opus, 288k), check builder (Opus, 189k), M5 QC (Sonnet, running).
 
-**Ready to push.** 57 commits on `development` (up to this commit); mirror updated after the commit; push from GitHub Desktop. `main` unchanged.
+**Ready to push.** 1 commit on `development` (this one; the owner pushed the 58 before it); mirror updated after the commit; push from GitHub Desktop. `main` unchanged.

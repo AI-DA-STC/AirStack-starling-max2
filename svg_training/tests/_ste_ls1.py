@@ -1,7 +1,8 @@
 """Helpers of the route 3 (stage LS1) tests: the one home of the test helpers and of ``STAND_IN`` (plan
 ste_learning/drafts/LS1_TASK_PLAN.md, section 0 constraint 5; created in task LS1-M1-T3).
 
-* ``tiny_net``: a small skill network on the skills gate file's ``[players]`` lists, weights from a fixed seed.
+* ``tiny_net``: a small skill network on the skills gate file's ``[players]`` lists, weights from a fixed seed, at the
+  LS1-R build's rungs (``build_rungs``; LS1-R build merge M5: SkillNet v2 takes the game config and the rungs).
 * ``save_tiny_net``: that network saved with a complete C3 meta (the base variant's game file, its sha256, the game
   constants of the given config, the scripts' sha256, synthetic provenance).
 * ``team_obs``: real observations of one team after some ticks of scripted play.
@@ -130,16 +131,26 @@ def slot_width(cfg, side: str) -> int:
     return cfg.pad_guards if side == "guard" else cfg.pad_strikes
 
 
-def tiny_net(side, gates=None, team_size=3, hidden=(16,), zeroed_inputs=(6, 7, 10, 11), seed=5) -> skill_net.SkillNet:
+def build_rungs(side, names) -> dict:
+    """The LS1-R build's rungs (owner R53, R54): R3 for strike_sacrifice and strike_converge, R2 for every other skill
+    (the gate file's ``[net.rung]`` names them from M6 on)."""
+    from svg_training.ste import skill_features
+    return {s: ("R3" if side == "strike" and s in skill_features.R3_SKILLS else "R2") for s in names}
+
+
+def tiny_net(side, gates=None, team_size=3, hidden=(16,), zeroed_inputs=(6, 7, 10, 11), seed=5,
+             rungs: dict | None = None) -> skill_net.SkillNet:
     """A small skill network of ``side``: skills = the gate file's ``[players]`` list of the side (default the skills
-    gate file), slot width = the pad of its base variant's game, weights and biases from ``torch.manual_seed(seed)``
-    (the global generator is restored afterwards)."""
+    gate file), slot width = the pad of its base variant's game, the features of that game at ``rungs`` (default
+    ``build_rungs``), weights and biases from ``torch.manual_seed(seed)`` (the global generator is restored
+    afterwards); the output mask all ones (as ``distil.initial_net``)."""
     gates = _gates(gates)
     cfg = exploit.variant_cfg(gates, "base")
+    names = skills.team_skills(gates.players, side)
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(seed)
-        return skill_net.SkillNet(side, skills.team_skills(gates.players, side), team_size, slot_width(cfg, side),
-                                  list(hidden), list(zeroed_inputs))
+        return skill_net.SkillNet(side, names, team_size, slot_width(cfg, side), list(hidden), list(zeroed_inputs),
+                                  cfg=cfg, rungs=rungs if rungs is not None else build_rungs(side, names))
 
 
 def save_tiny_net(tmp_path, side, cfg, gates=None, provenance: dict | None = None, **tiny_kw) -> tuple[Path, str]:

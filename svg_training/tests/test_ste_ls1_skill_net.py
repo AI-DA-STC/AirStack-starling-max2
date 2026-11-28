@@ -7,19 +7,34 @@ ste_learning/drafts/LS1_TASK_PLAN.md, contracts C2 and C3).
 4. A drone that is out gets zero on every path.          9. The game constants are read from the config.
 5. One code = the gathered all codes (batch numerics).
 
+LS1-R build merge M5 (SkillNet v2; design ste_learning/drafts/LS1_REDESIGN.md 3.4 to 3.6, 3.8, 5.1): tests 1, 3, 4, 6
+and 8 changed with it (the stacked layers, the feature normaliser, the slot test on a non-zero Guard skill, FORMAT 2 and
+its payload keys), and
+
+10. Masked output channels are exactly +0 on every path (forward, one code, all codes, all_codes_flat, ONNX).
+11. ``all_codes_flat`` is every code of each row; ``all_codes`` goes through it.
+12. Each skill is its own network (another skill's weights, and inputs past its own width, change nothing).
+13. The outputs are in the zone-line frame.
+14. The ONNX graph at opset 17 (features and network) equals torch within 1e-5.
+15. The contract of 3.1 (forward, one_code, all_codes, the attributes) is unchanged; the output mask starts all ones.
+
 No training: the networks are fixed (``tests/_ste_ls1.tiny_net``). CPU only."""
 import ast
 import dataclasses
 import hashlib
+import inspect
+import io
+import warnings
 from pathlib import Path
 
+import numpy as np
 import pytest
 import torch
 
 from _ste_ls1 import ROOT, SKILLS_GATES, save_tiny_net, team_obs, tiny_net
 from _torch_threads import default_torch_threads  # noqa: F401  (autouse: CPU numerics at the default thread count)
 from svg_training.core.observations import INTERFACE_VERSION, OBS_DIM, ObsView
-from svg_training.ste import exploit, skill_net, skills
+from svg_training.ste import exploit, skill_features, skill_net, skills
 
 V = ObsView()
 TOL = 1e-6                    # one code against all codes: rows run in batches of different size (plan constraint 8)
@@ -27,6 +42,8 @@ ZEROED = (6, 7, 10, 11)       # tiny_net's default zeroed inputs
 FLOOR = 0.0029                # a made-up std floor
 SIDES = ("strike", "guard")
 MODULE = ROOT / "source" / "svg_training" / "ste" / "skill_net.py"
+ONNX_ATOL = 1e-5              # the ONNX graph against torch (design 3.4, 5.1)
+HEIGHT = ("strike_high", "strike_low")
 
 
 @pytest.fixture(scope="module")
@@ -92,6 +109,10 @@ def test_zeroed_inputs_do_not_change_the_command(side, gates, obs_of):
         assert not torch.equal(net(rows, slot, z), net(moved, slot, z))
     with torch.no_grad():                                 # a stale normaliser cannot leak a zeroed input either
         net.set_normaliser(torch.randn(OBS_DIM, generator=gen), torch.rand(OBS_DIM, generator=gen), FLOOR)
+        shape = (net.k, net.features.d_max)
+        net.set_feature_normaliser(torch.randn(shape, generator=gen), torch.rand(shape, generator=gen), FLOOR)
+        assert torch.equal(net(rows, slot, z), net(other, slot, z))
+        other[:, list(ZEROED)] = float("nan")             # not even a nan there reaches the command
         assert torch.equal(net(rows, slot, z), net(other, slot, z))
 
 
@@ -108,13 +129,26 @@ def test_normaliser_clamps_a_constant_input(gates, obs_of):
         assert torch.isfinite(net(rows, slot, z)).all()
     with pytest.raises(ValueError, match="mean and std"):
         net.set_normaliser(torch.zeros(OBS_DIM - 1), std, FLOOR)
+    # the feature normaliser [K, d_max]: floored, and it leaves the raw block, flags, one-hots and padding alone
+    shape = (net.k, net.features.d_max)
+    fstd = torch.full(shape, 2.0)
+    fstd[:, -1] = 0.0
+    net.set_feature_normaliser(torch.full(shape, 0.5), fstd, FLOOR)
+    assert net.feat_std.min() == torch.tensor(FLOOR) and net.feat_std.shape == shape
+    raw = net.features.raw_cols
+    assert torch.equal(net.feat_mean[raw], torch.zeros(int(raw.sum()))) and bool((net.feat_std[raw] == 1).all())
+    with torch.no_grad():
+        assert torch.isfinite(net(rows, slot, z)).all()
+    with pytest.raises(ValueError, match="mean and std"):
+        net.set_feature_normaliser(torch.zeros(net.k, net.features.d_max - 1), fstd, FLOOR)
 
 
 # ------------------------------------------------------------------------------------------------ 4
 @pytest.mark.parametrize("side", SIDES)
 def test_a_drone_that_is_out_gets_zero_on_every_path(side, gates, obs_of):
     net = tiny_net(side, gates)
-    assert all((layer.bias != 0).any() for layer in net.mlp if isinstance(layer, torch.nn.Linear))
+    layers = [layer for layer in net.mlp if isinstance(layer, skill_net.StackedLinear)]
+    assert len(layers) == 2 and all((layer.bias != 0).any() for layer in layers)
     obs = obs_of[side].clone()
     out = torch.zeros(obs.shape[:2], dtype=torch.bool)
     out[::2, 1] = True                                    # drone 1 of every other game is out
@@ -131,8 +165,10 @@ def test_a_drone_that_is_out_gets_zero_on_every_path(side, gates, obs_of):
         fwd = net(obs.reshape(-1, OBS_DIM), slot, z.reshape(-1)).reshape(*obs.shape[:2], skill_net.COMMAND_DIM)
     one = skill_net.one_code(net, obs, z)
     every = skill_net.all_codes(net, obs)
+    flat = net.all_codes_flat(obs.reshape(-1, OBS_DIM), slot).reshape(*obs.shape[:2], net.k, skill_net.COMMAND_DIM)
+    raw = net.all_codes_flat(obs.reshape(-1, OBS_DIM), slot, clip=False).reshape(flat.shape)
     dead = ~live
-    for result in (fwd, one, every):
+    for result in (fwd, one, every, flat, raw):
         assert torch.all(result[dead] == 0)
         assert (result[live] != 0).any()
 
@@ -163,12 +199,12 @@ def test_one_code_is_the_gathered_all_codes(side, gates, obs_of):
 def test_slot_and_code_change_the_command(side, gates, obs_of):
     net = tiny_net(side, gates)
     rows = live_rows(obs_of[side])
-    with torch.no_grad():
-        base = net(*inputs(rows, slot=0, z=0))
-        assert not torch.equal(base, net(*inputs(rows, slot=1, z=0)))
-        assert not torch.equal(base, net(*inputs(rows, slot=0, z=1)))
-        assert torch.equal(base, net(*inputs(rows, slot=0, z=0)))
-    assert torch.equal(base, tiny_net(side, gates)(*inputs(rows)).detach())   # the seed fixes the weights
+    with torch.no_grad():                                 # code 1: guard_parked_centre (code 0) is masked to 0 (3.6)
+        base = net(*inputs(rows, slot=0, z=1))
+        assert not torch.equal(base, net(*inputs(rows, slot=1, z=1)))
+        assert not torch.equal(base, net(*inputs(rows, slot=0, z=2)))
+        assert torch.equal(base, net(*inputs(rows, slot=0, z=1)))
+    assert torch.equal(base, tiny_net(side, gates)(*inputs(rows, z=1)).detach())   # the seed fixes the weights
 
 
 # ------------------------------------------------------------------------------------------------ 7
@@ -199,8 +235,13 @@ def test_round_trip_and_refusals(tmp_path, gates, cfg, obs_of):
     payload = torch.load(path, weights_only=True)
     assert set(payload) == {"format", "team", "skills", "team_size", "guards", "strikes", "slot_width", "obs_dim",
                             "interface_version", "hidden", "zeroed_inputs", "std_floor", "scripted_sha256",
-                            "game_file", "game_sha256", "game_constants", "provenance", "state_dict"}
-    assert payload["format"] == skill_net.FORMAT and payload["obs_dim"] == OBS_DIM
+                            "game_file", "game_sha256", "game_constants", "provenance", "state_dict",
+                            "arch", "features", "rung", "out_mask"}
+    assert payload["format"] == skill_net.FORMAT == "ste-ls1-skill-net-2" and payload["obs_dim"] == OBS_DIM
+    assert (payload["arch"], payload["features"]) == (skill_net.ARCH, skill_net.FEATURES)
+    assert (skill_net.ARCH, skill_net.FEATURES) == ("per_skill_v1", "frame_v1")
+    assert payload["rung"] == {s: ("R3" if s in skill_features.R3_SKILLS else "R2") for s in names}
+    assert payload["out_mask"] == [[1, 1, 1, 1]] * len(names)
     assert payload["interface_version"] == INTERFACE_VERSION and payload["skills"] == names
     assert not Path(payload["game_file"]).is_absolute()
     game_sha = payload["game_sha256"]
@@ -225,12 +266,28 @@ def test_round_trip_and_refusals(tmp_path, gates, cfg, obs_of):
     moved = dataclasses.replace(cfg, rules=dataclasses.replace(cfg.rules, keepout_strike_m=1.5))
     assert moved.rules.keepout_strike_m != cfg.rules.keepout_strike_m
     other_format, other_format_sha = _rewrite(path, tmp_path / "format.pt", format="ste-ls1-skill-net-0")
+    format_one, _ = _rewrite(path, tmp_path / "format1.pt", format="ste-ls1-skill-net-1")
+    bad_rung, _ = _rewrite(path, tmp_path / "rung.pt", rung=dict(payload["rung"], strike_flank="R4"))
+    bad_arch, _ = _rewrite(path, tmp_path / "arch.pt", arch="shared_v1")
+    bad_mask, _ = _rewrite(path, tmp_path / "mask.pt", out_mask=[[1, 1, 1]] * len(names))
+    masked = [[0, 1, 0, 0]] + [[1, 1, 0, 0]] * (len(names) - 1)
+    new_mask, _ = _rewrite(path, tmp_path / "newmask.pt", out_mask=masked)
     other_scripts, other_scripts_sha = _rewrite(path, tmp_path / "scripts.pt", scripted_sha256="f" * len(sha))
     other_width, other_width_sha = _rewrite(path, tmp_path / "width.pt", obs_dim=OBS_DIM + 2)
     with pytest.raises(ValueError, match="file sha256"):
         load(file_sha256="0" * len(sha))
     with pytest.raises(ValueError, match="format"):
         load(other_format)
+    with pytest.raises(ValueError, match="format: the file is 'ste-ls1-skill-net-1'"):
+        load(format_one)                                  # format-1 files are refused (3.8)
+    with pytest.raises(ValueError, match="rung"):
+        load(bad_rung)
+    with pytest.raises(ValueError, match="arch"):
+        load(bad_arch)
+    with pytest.raises(ValueError, match="out_mask"):
+        load(bad_mask)
+    with_mask, _ = load(new_mask)                         # the saved mask is the loaded net's
+    assert with_mask.out_mask.tolist() == [[float(v) for v in row] for row in masked]
     with pytest.raises(ValueError, match="team: the file is 'strike', expected 'guard'"):
         load(team="guard")
     with pytest.raises(ValueError, match="skills"):
@@ -306,3 +363,176 @@ def test_game_constants_are_read_from_the_config(cfg):
     moved = dataclasses.replace(cfg, rules=dataclasses.replace(cfg.rules, keepout_strike_m=1.5))
     after = skill_net.game_constants(moved)
     assert {k for k in got if after[k] != got[k]} == {"keepout_strike_m"} and after["keepout_strike_m"] == 1.5
+
+
+# ------------------------------------------------------------------------------------------------ 10
+def game_mask(net) -> torch.Tensor:
+    """A mask as round 0's labels give on this game (3.6): yaw off everywhere, vz on for high and low only, code 0 of
+    the Guard team (guard_parked_centre) all off."""
+    mask = torch.zeros(net.k, skill_net.COMMAND_DIM, dtype=torch.bool)
+    for k, name in enumerate(net.skills):
+        mask[k, :2] = name != "guard_parked_centre"
+        mask[k, 2] = name in HEIGHT
+    return mask
+
+
+def onnx_session(model):
+    ort = pytest.importorskip("onnxruntime")
+    return ort.InferenceSession(model.SerializeToString(), providers=["CPUExecutionProvider"])
+
+
+@pytest.mark.parametrize("side", SIDES)
+def test_masked_channels_are_exactly_zero_on_every_path(side, gates, obs_of):
+    net = tiny_net(side, gates)
+    with torch.no_grad():
+        net.mlp[-1].weight.mul_(100)                      # overshoot, so the clamp path is exercised too
+        net.mlp[-1].bias.add_(0.3)
+    mask = game_mask(net)
+    net.set_out_mask(mask)
+    obs = obs_of[side]
+    n, m = obs.shape[:2]
+    rows, slot = obs.reshape(-1, OBS_DIM), torch.arange(m).repeat(n)
+    z = torch.randint(0, net.k, (n, m), generator=torch.Generator().manual_seed(1))
+    with torch.no_grad():
+        paths = {"forward": (net(rows, slot, z.reshape(-1)), z.reshape(-1)),
+                 "forward raw": (net(rows, slot, z.reshape(-1), clip=False), z.reshape(-1))}
+        for clip in (True, False):
+            every = net.all_codes_flat(rows, slot, clip=clip)
+            for k in range(net.k):
+                paths[f"flat {clip} {k}"] = (every[:, k], torch.full((n * m,), k))
+    paths["one_code"] = (skill_net.one_code(net, obs, z).reshape(-1, 4), z.reshape(-1))
+    every = skill_net.all_codes(net, obs).reshape(n * m, net.k, 4)
+    for k in range(net.k):
+        paths[f"all_codes {k}"] = (every[:, k], torch.full((n * m,), k))
+    if side == "guard":
+        from svg_training.ste import export
+        sess = onnx_session(export.skill_net_onnx(net, side, list(net.skills)))
+        for k in range(net.k):
+            zk = torch.full((n * m,), k)
+            got = sess.run(None, {"obs": rows.numpy(), "slot": slot.numpy(), "z": zk.numpy()})[0]
+            paths[f"onnx {k}"] = (torch.from_numpy(got), zk)
+    live = rows[:, V.alive] > 0.5
+    for name, (out, codes) in paths.items():
+        off = ~mask[codes]
+        assert torch.equal(out[off].view(torch.int32), torch.zeros(int(off.sum()), dtype=torch.int32)), name
+        on = mask[codes] & live[:, None]
+        if on.any():
+            assert (out[on] != 0).any(), name
+    with pytest.raises(ValueError, match="out_mask"):
+        net.set_out_mask(torch.ones(net.k, 3, dtype=torch.bool))
+
+
+# ------------------------------------------------------------------------------------------------ 11
+@pytest.mark.parametrize("side", SIDES)
+def test_all_codes_flat_is_every_code(side, gates, obs_of):
+    net = tiny_net(side, gates)
+    obs = obs_of[side]
+    n, m = obs.shape[:2]
+    rows, slot = obs.reshape(-1, OBS_DIM), torch.arange(m).repeat(n)
+    with torch.no_grad():
+        every = net.all_codes_flat(rows, slot)
+        assert every.shape == (n * m, net.k, skill_net.COMMAND_DIM)
+        for k in range(net.k):
+            torch.testing.assert_close(every[:, k], net(rows, slot, torch.full((n * m,), k)), rtol=0, atol=TOL)
+    assert torch.equal(skill_net.all_codes(net, obs), every.reshape(n, m, net.k, skill_net.COMMAND_DIM))
+    assert net.all_codes_flat(rows, slot, clip=False).requires_grad    # the fit's path keeps its graph
+    assert not skill_net.all_codes(net, obs).requires_grad
+
+
+# ------------------------------------------------------------------------------------------------ 12
+@pytest.mark.parametrize("side", SIDES)
+def test_each_skill_is_its_own_network(side, gates, obs_of):
+    net = tiny_net(side, gates)
+    rows = live_rows(obs_of[side])
+    slot = torch.arange(rows.shape[0]) % 3
+    with torch.no_grad():
+        before = net.all_codes_flat(rows, slot)
+        j = 1
+        net.mlp[0].weight[j].add_(0.5)                    # skill j's own first layer
+        after = net.all_codes_flat(rows, slot)
+        others = [k for k in range(net.k) if k != j]
+        assert torch.equal(after[:, others], before[:, others])
+        assert not torch.equal(after[:, j], before[:, j])
+        widths = net.features.widths
+        short = min(range(net.k), key=lambda k: widths[k])
+        if widths[short] < net.features.d_max:            # inputs past a skill's own width are exactly 0
+            net.mlp[0].weight[short, widths[short]:].add_(7.0)
+            assert torch.equal(net.all_codes_flat(rows, slot)[:, short], after[:, short])
+    assert net.in_mask.shape == (net.k, net.features.d_max)
+    assert torch.equal(net.in_mask, net.features.input_mask)
+
+
+# ------------------------------------------------------------------------------------------------ 13
+def test_the_outputs_are_in_the_zone_line_frame(gates, obs_of):
+    net = tiny_net("strike", gates)
+    rows = live_rows(obs_of["strike"])
+    slot = torch.arange(rows.shape[0]) % 3
+    c = torch.tensor([0.5, 0.25, 0.1])
+    with torch.no_grad():
+        net.mlp[-1].weight.zero_()
+        net.mlp[-1].bias.copy_(c.expand_as(net.mlp[-1].bias))
+        every = net.all_codes_flat(rows, slot)
+    e1, e2 = net.features.frame(rows)
+    want_xy = c[0] * e1 + c[1] * e2
+    for k in range(net.k):
+        torch.testing.assert_close(every[:, k, :2], want_xy, rtol=0, atol=1e-6)
+        assert bool((every[:, k, 2] == c[2]).all()) and bool((every[:, k, 3] == 0).all())
+
+
+# ------------------------------------------------------------------------------------------------ 14
+class _Features(torch.nn.Module):
+    def __init__(self, net):
+        super().__init__()
+        self.f = net.features
+
+    def forward(self, obs, slot):
+        return self.f(obs, slot)
+
+
+@pytest.mark.parametrize("side", SIDES)
+def test_onnx_equals_torch(side, gates, obs_of):
+    pytest.importorskip("onnx")
+    from svg_training.ste import export
+    net = tiny_net(side, gates)
+    net.set_out_mask(game_mask(net))
+    obs = obs_of[side]
+    n, m = obs.shape[:2]
+    rows, slot = obs.reshape(-1, OBS_DIM), torch.arange(m).repeat(n)
+    sess = onnx_session(export.skill_net_onnx(net, side, list(net.skills)))
+    with torch.no_grad():
+        for k in range(net.k):
+            zk = torch.full((n * m,), k)
+            got = sess.run(None, {"obs": rows.numpy(), "slot": slot.numpy(), "z": zk.numpy()})[0]
+            np.testing.assert_allclose(got, net(rows, slot, zk).numpy(), rtol=0, atol=ONNX_ATOL)
+    buf = io.BytesIO()                                    # the features alone
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        torch.onnx.export(_Features(net).eval(), (rows[:8], slot[:8]), buf, input_names=["obs", "slot"],
+                          output_names=["x"], dynamic_axes={"obs": {0: "B"}, "slot": {0: "B"}, "x": {0: "B"}},
+                          opset_version=17)
+    ort = pytest.importorskip("onnxruntime")
+    fs = ort.InferenceSession(buf.getvalue(), providers=["CPUExecutionProvider"])
+    got = fs.run(None, {"obs": rows.numpy(), "slot": slot.numpy()})[0]
+    want = net.features(rows, slot).numpy()
+    np.testing.assert_allclose(got, want, rtol=0, atol=ONNX_ATOL)
+    pad = ~net.features.input_mask.numpy()
+    assert np.all(got[:, pad] == 0)
+
+
+# ------------------------------------------------------------------------------------------------ 15
+def test_the_contract_is_unchanged(gates, cfg):
+    params = inspect.signature(skill_net.SkillNet.forward).parameters
+    assert list(params) == ["self", "obs", "slot", "z", "clip"] and params["clip"].default is True
+    assert list(inspect.signature(skill_net.one_code).parameters) == ["net", "obs", "z"]
+    assert list(inspect.signature(skill_net.all_codes).parameters) == ["net", "obs"]
+    assert list(inspect.signature(skill_net.SkillNet.all_codes_flat).parameters)[:3] == ["self", "obs", "slot"]
+    for side in SIDES:
+        net = tiny_net(side, gates)
+        names = skills.team_skills(gates.players, side)
+        assert (net.team, net.skills, net.k, net.team_size) == (side, tuple(names), len(names), 3)
+        assert net.slot_width == (cfg.pad_guards if side == "guard" else cfg.pad_strikes)
+        assert net.zeroed_inputs == list(ZEROED) and net.hidden == [16]
+        assert torch.equal(net.out_mask, torch.ones(net.k, skill_net.COMMAND_DIM))   # initial_net-style: all ones
+        assert net.rungs == {s: ("R3" if s in skill_features.R3_SKILLS else "R2") for s in names}
+    with pytest.raises(ValueError, match="R4"):
+        tiny_net("strike", gates, rungs={s: "R4" for s in skills.team_skills(gates.players, "strike")})

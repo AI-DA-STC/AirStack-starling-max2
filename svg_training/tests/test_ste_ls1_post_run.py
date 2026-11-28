@@ -26,6 +26,7 @@ import json
 import shutil
 import sys
 import types
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -219,6 +220,18 @@ def test_the_3d_clips_of_a_route3_run_are_drawn_into_videos3d_only(route3_runs, 
     assert len(fake_render) == len(RUNS)
 
 
+def _strings(node):
+    """Every string inside a nested dict / list (the file names a pick of clips3d.json carries)."""
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for v in node.values():
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+
+
 @pytest.mark.parametrize("side", list(RUNS))
 def test_a_net_replay_that_differs_is_not_drawn_and_exits_1(route3_runs, tmp_path, fake_render,  # noqa: F811
                                                            small_settings, side):
@@ -240,7 +253,14 @@ def test_a_net_replay_that_differs_is_not_drawn_and_exits_1(route3_runs, tmp_pat
     bad = next(p for p in rep["picks"] if p["global_index"] == g)
     assert not bad["check"]["equal"] and bad["check"]["mismatches"]["end_step"] == 1
     assert "trajectory" not in bad and "files" not in bad
-    assert not list(out.glob(f"*{bad['pick']}*")) and not list((out / "trajectories").glob(f"*{bad['pick']}*"))
+    # nothing of the tampered game is on disk: every clip and trajectory there is one a drawn pick names (two picks can
+    # share a name, e.g. two next_worst_lost games of different cells, so a glob on the name alone is not enough)
+    named = {Path(v).name for p in rep["picks"] if p["global_index"] != g for v in _strings(p)}
+    clips_on_disk = {f.name for f in list(out.glob("*.mp4")) + list(out.glob("*.gif"))}
+    assert clips_on_disk <= named, sorted(clips_on_disk - named)
+    stems = {n.rsplit("_", 1)[0] for n in named if n.endswith((".mp4", ".gif"))}     # <game>_<camera>.<ext>
+    traj_on_disk = {f.stem for f in (out / "trajectories").glob("*")}
+    assert traj_on_disk <= stems, sorted(traj_on_disk - stems)
     assert not rep["batch_check"]["equal"] and rep["batch_check"]["mismatches"]["end_step"] == 1
     assert rep["complete"] is True
     drawn = [p for p in rep["picks"] if p["global_index"] != g]

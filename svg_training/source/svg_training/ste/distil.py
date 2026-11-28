@@ -734,14 +734,15 @@ def cat_rows(parts: list[Rows]) -> Rows:
 def initial_net(spec: cells.CellSpec, cfg, net_cfg: dict, seed: int) -> skill_net.SkillNet:
     """A fresh skill network of the side (C2), on the CPU: the side's ``[players]`` as codes, its drones as team size,
     the team's pad (``cfg.pad_guards`` or ``cfg.pad_strikes``) as slot width, ``net_cfg`` (the gate file's ``[net]``)
-    ``hidden`` and ``zeroed_inputs``. Its weights are drawn under ``torch.random.fork_rng`` seeded with ``seed`` (the
+    ``hidden``, ``zeroed_inputs`` and ``rung`` (absent until M6 of the LS1-R build: every skill at R1), the features of
+    ``cfg``; the output mask all ones. Its weights are drawn under ``torch.random.fork_rng`` seeded with ``seed`` (the
     ``[fit] seed``): the same net for the same seed, and the global generator is left as it was. Every round's fit
     starts from it (OP-17), and the read's unfitted-net control (M2-T5) is this same initialisation."""
     slot_width = cfg.pad_guards if spec.side == SIDES[0] else cfg.pad_strikes
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(int(seed))
         return skill_net.SkillNet(spec.side, list(spec.players), spec.drones, slot_width, list(net_cfg["hidden"]),
-                                  list(net_cfg["zeroed_inputs"]))
+                                  list(net_cfg["zeroed_inputs"]), cfg=cfg, rungs=net_cfg.get("rung"))
 
 
 def _flat_codes(net, obs: Tensor, slot: Tensor, clip: bool) -> Tensor:

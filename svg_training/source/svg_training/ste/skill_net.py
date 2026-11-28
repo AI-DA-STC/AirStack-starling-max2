@@ -1,17 +1,33 @@
-"""Route 3, stage LS1: the skill network (task LS1-M1-T3; plan ste_learning/drafts/LS1_TASK_PLAN.md, contracts C2, C3).
+"""Route 3, stage LS1: the skill network (task LS1-M1-T3; plan ste_learning/drafts/LS1_TASK_PLAN.md, contracts C2, C3),
+version 2 since the LS1-R build (merge M5; design ste_learning/drafts/LS1_REDESIGN.md 3.1, 3.4 to 3.6, 3.8).
 
-One small network per team stands in for that team's K scripted skills: it reads one drone's observation
-[OBS_DIM], the drone's slot in its team (one-hot over the team's pad) and a skill code z (one-hot over K) and returns
-that drone's command [COMMAND_DIM] in [-1, 1], times the drone's own alive flag (the rule of ``opponents/scripted._pack``,
-inside ``forward`` so every path and the exported graph get it once).
+The skill network of a team stands in for that team's K scripted skills: it reads one drone's observation [OBS_DIM],
+the drone's slot in its team and a skill code z and returns that drone's command [COMMAND_DIM], clamped to [-1, 1]
+when ``clip``, times the drone's own alive flag (the rule of ``opponents/scripted._pack``, inside ``forward`` so every
+path and the exported graph get it once). The contract (C2: ``forward``, the attributes, ``one_code``, ``all_codes``)
+is the one of version 1.
 
-Two batched paths fly it: ``one_code`` (each drone its own code, [N, M, 4]) and ``all_codes`` (every code for every
-drone, [N, M, K, 4], as ``SkillDispatch.commands`` stacks the scripts). Neither builds an autograd graph.
+Version 2 inside: **one MLP per skill** (Linear + ELU, the same hidden widths for every skill), held as stacked weights
+[K, in, out] so each layer is one ``torch.bmm``. Each skill reads its own features (``skill_features.SkillFeatures``:
+the rungs R1, R2, R3 of design 3.3, zero-padded to the common width ``d_max`` by a fixed [K, d_max] input mask); the
+raw observation block of the features is normalised with ``in_mean``, ``in_std`` (``set_normaliser``, as version 1),
+the other feature columns with ``feat_mean``, ``feat_std`` (``set_feature_normaliser``; flags, one-hots and padding
+are left as they are). Each skill's network returns ``(c1, c2, vz)`` in the zone-line frame (world
+``xy = c1 e1 + c2 e2``; yaw is 0). **Run all, then pick**: every row runs all K networks and ``forward`` gathers the
+row's code (no ``nonzero``: one dispatch path for training, the copy check and the exported graph). An output mask
+``out_mask`` [K, 4] (all ones unless set, so an unfitted network keeps control C4's meaning) zeroes channels exactly:
+after the clamp, and on the raw output when ``clip`` is False, before the alive flag.
+
+Three batched paths fly it: ``one_code`` (each drone its own code, [N, M, 4]), ``all_codes`` (every code for every
+drone, [N, M, K, 4], as ``SkillDispatch.commands`` stacks the scripts; through ``all_codes_flat`` when the network has
+it, the generic path for stand-ins such as ``cells.ScriptOracle``) and ``SkillNet.all_codes_flat`` (flat rows with their
+slots -> [B, K, 4]). ``one_code`` and ``all_codes`` build no autograd graph.
 
 The file (C3) is a ``torch.save`` payload of plain types and tensors (loads with ``weights_only=True``), written
 atomically; ``load_skill_net`` refuses a file that does not match what the caller plays (file sha256, format, team,
 skills, team size, the scripts' sha256, the game file's sha256, the game constants, the observation width and
-interface), and ``net_problems`` lists the same faults as strings, for a driver's preflight.
+interface, the architecture, features, rungs and output mask), and ``net_problems`` lists the same faults as strings,
+for a driver's preflight. Format-1 files (version 1) are refused.
 
 No import from ``skills``, ``exploit`` or ``export`` (they import this module, or will). No tuned number: sizes,
 the floor and the tolerance are arguments (tests/test_ste_literals.py)."""
@@ -23,20 +39,24 @@ from pathlib import Path
 
 import torch
 from torch import Tensor, nn
-from torch.nn import functional as F
 
 from ..core.game_config import GameCfg
 from ..core.observations import INTERFACE_VERSION, OBS_DIM, ObsView
 from . import atomic, shared
+from .skill_features import NEVER_READ, RUNGS, SkillFeatures
 
 COMMAND_DIM = 4                                   # vx, vy, vz, yaw rate: the policy interface's action (STANDARDS §3)
-FORMAT = "ste-ls1-skill-net-1"
+FRAME_OUT = 3                                     # each skill's network: c1, c2 (zone-line frame), vz
+FORMAT = "ste-ls1-skill-net-2"
+ARCH = "per_skill_v1"                             # the gate file's [net] arch (design 3.8)
+FEATURES = "frame_v1"                             # the gate file's [net] features (design 3.8)
 FILL_MARK = "FILL_"                               # the gate files' placeholder (= ste/exploit.FILL_MARK, pinned by a test)
 TEAMS = ("guard", "strike")
 ROOT = shared.PACKAGE_DIR.parents[2]              # svg_training/ (PACKAGE_DIR is source/svg_training/ste)
 SCRIPTED_FILE = shared.PACKAGE_DIR.parent / "opponents" / "scripted.py"
 # The caller's part of a saved file's meta (C3); the rest (format, team, skills, team_size, slot_width, obs_dim,
-# interface_version, hidden, zeroed_inputs, state_dict) comes from the network and this module.
+# interface_version, hidden, zeroed_inputs, arch, features, rung, out_mask, state_dict) comes from the network and this
+# module.
 META_KEYS = ("guards", "strikes", "std_floor", "scripted_sha256", "game_file", "game_sha256", "game_constants",
              "provenance")
 GAME_CONSTANT_KEYS = ("pad_guards", "pad_strikes", "keepout_strike_m", "keepout_guard_m", "wall_margin_m",
@@ -44,17 +64,40 @@ GAME_CONSTANT_KEYS = ("pad_guards", "pad_strikes", "keepout_strike_m", "keepout_
 _V = ObsView()
 
 
+class StackedLinear(nn.Module):
+    """K independent linear layers in one: x [K, B, n_in] -> [K, B, n_out] = ``bmm(x, weight) + bias``; weight
+    [K, n_in, n_out], bias [K, 1, n_out]; each skill drawn as ``nn.Linear`` draws its own (uniform +-1/sqrt(n_in))."""
+
+    def __init__(self, k: int, n_in: int, n_out: int):
+        super().__init__()
+        self.weight = nn.Parameter(torch.empty(k, n_in, n_out))
+        self.bias = nn.Parameter(torch.empty(k, 1, n_out))
+        with torch.no_grad():
+            for i in range(k):                           # K skills, at construction only
+                layer = nn.Linear(n_in, n_out)
+                self.weight[i].copy_(layer.weight.t())
+                self.bias[i, 0].copy_(layer.bias)
+
+    def forward(self, x: Tensor) -> Tensor:
+        return torch.bmm(x, self.weight) + self.bias
+
+
 class SkillNet(nn.Module):
-    """The skill network of one team (C2).
+    """The skill network of one team (C2), version 2.
 
     team: "guard" or "strike"; skills: the K skill names in code order (the gate file's ``[players]`` list of the team);
     team_size: drones per team in the games it flies (M); slot_width: the one-hot width of the slot input (the team's
-    pad, ``cfg.pad_guards`` or ``cfg.pad_strikes``; OP-6); hidden: the hidden widths (Linear + ELU each); zeroed_inputs:
-    observation indices multiplied by 0 after normalising (``keep``), so no value there can change a command.
-    Buffers ``in_mean``, ``in_std``, ``keep`` [OBS_DIM] float32 (mean 0, std 1 until ``set_normaliser``)."""
+    pad, ``cfg.pad_guards`` or ``cfg.pad_strikes``; OP-6); hidden: the hidden widths of every skill's network (Linear +
+    ELU each); zeroed_inputs: observation indices set to exactly 0 in the raw block (``keep``; obs 6, 7, 10, 11 are
+    never read whatever the list says, ``skill_features.NEVER_READ``); cfg (keyword): the game config the features
+    read (the scripts' pads and wall margin; ``game_constants`` pins it in the file); rungs (keyword): {skill: "R1" |
+    "R2" | "R3"}, None = "R1" for every skill (until the gate file names the rungs).
+    Buffers ``in_mean``, ``in_std``, ``keep`` [OBS_DIM] and ``feat_mean``, ``feat_std`` [K, d_max] float32 (mean 0,
+    std 1 until set); ``in_mask``, ``out_mask`` (not in ``state_dict``: the mask comes from the rungs, the output mask
+    from the file's ``out_mask``)."""
 
     def __init__(self, team: str, skills: list[str], team_size: int, slot_width: int, hidden: list[int],
-                 zeroed_inputs: list[int]):
+                 zeroed_inputs: list[int], *, cfg: GameCfg, rungs: dict[str, str] | None = None):
         super().__init__()
         if team not in TEAMS:
             raise ValueError(f"team must be one of {TEAMS}, got {team!r}")
@@ -72,37 +115,80 @@ class SkillNet(nn.Module):
         self.slot_width = int(slot_width)
         self.hidden = [int(h) for h in hidden]
         self.zeroed_inputs = [int(i) for i in zeroed_inputs]
+        self.rungs = dict(rungs) if rungs is not None else {s: RUNGS[0] for s in self.skills}
+        self.features = SkillFeatures(cfg, team, list(self.skills), self.team_size, self.slot_width, self.rungs)
+        self.rungs = dict(self.features.rungs)
         keep = torch.ones(OBS_DIM)
-        keep[self.zeroed_inputs] = 0.0
+        keep[self.zeroed_inputs + list(NEVER_READ)] = 0.0
+        d = self.features.d_max
         self.register_buffer("in_mean", torch.zeros(OBS_DIM))
         self.register_buffer("in_std", torch.ones(OBS_DIM))
         self.register_buffer("keep", keep)
+        self.register_buffer("feat_mean", torch.zeros(self.k, d))
+        self.register_buffer("feat_std", torch.ones(self.k, d))
+        self.register_buffer("in_mask", self.features.input_mask.clone(), persistent=False)
+        self.register_buffer("feat_raw", self.features.raw_cols.clone(), persistent=False)
+        self.register_buffer("out_mask", torch.ones(self.k, COMMAND_DIM), persistent=False)
         layers: list[nn.Module] = []
-        width = OBS_DIM + self.slot_width + self.k
+        width = d
         for h in self.hidden:
-            layers += [nn.Linear(width, h), nn.ELU()]
+            layers += [StackedLinear(self.k, width, h), nn.ELU()]
             width = h
-        layers.append(nn.Linear(width, COMMAND_DIM))
+        layers.append(StackedLinear(self.k, width, FRAME_OUT))
         self.mlp = nn.Sequential(*layers)
 
     def set_normaliser(self, mean: Tensor, std: Tensor, floor: float) -> None:
-        """Store the input normaliser: mean, std [OBS_DIM]; the std is clamped below at ``floor`` (a constant input
-        would otherwise divide by zero)."""
+        """Store the normaliser of the raw observation block: mean, std [OBS_DIM]; the std is clamped below at
+        ``floor`` (a constant input would otherwise divide by zero)."""
         if mean.shape != (OBS_DIM,) or std.shape != (OBS_DIM,):
             raise ValueError(f"mean and std must be [{OBS_DIM}], got {tuple(mean.shape)} and {tuple(std.shape)}")
         with torch.no_grad():
             self.in_mean.copy_(mean)
             self.in_std.copy_(std.clamp(min=floor))
 
-    def forward(self, obs: Tensor, slot: Tensor, z: Tensor, clip: bool = True) -> Tensor:
-        """obs [B, OBS_DIM] float32, slot [B] int64 (0..slot_width-1), z [B] int64 (0..K-1) -> command [B, COMMAND_DIM]:
-        ``clamp(-1, 1)`` when ``clip``, then times the drone's own alive flag (a drone that is out gets zeros)."""
-        x = (obs - self.in_mean) / self.in_std * self.keep
-        h = torch.cat((x, F.one_hot(slot, self.slot_width).to(x.dtype), F.one_hot(z, self.k).to(x.dtype)), dim=-1)
-        out = self.mlp(h)
+    def set_feature_normaliser(self, mean: Tensor, std: Tensor, floor: float) -> None:
+        """Store the feature normaliser: mean, std [K, d_max] (std clamped below at ``floor``); the columns of
+        ``features.raw_cols`` (the raw block, flags, one-hots, padding) keep mean 0 and std 1."""
+        shape = (self.k, self.features.d_max)
+        if mean.shape != shape or std.shape != shape:
+            raise ValueError(f"mean and std must be {list(shape)}, got {tuple(mean.shape)} and {tuple(std.shape)}")
+        raw = self.feat_raw.to(mean.device)
+        with torch.no_grad():
+            self.feat_mean.copy_(torch.where(raw, torch.zeros_like(mean), mean))
+            self.feat_std.copy_(torch.where(raw, torch.ones_like(std), std.clamp(min=floor)))
+
+    def set_out_mask(self, mask: Tensor) -> None:
+        """Store the output mask [K, COMMAND_DIM] (bool or 0/1): a channel that is off is exactly 0 on every path."""
+        if tuple(mask.shape) != (self.k, COMMAND_DIM) or not bool(((mask == 0) | (mask == 1)).all()):
+            raise ValueError(f"out_mask must be [{self.k}, {COMMAND_DIM}] of 0/1, got {tuple(mask.shape)}")
+        with torch.no_grad():
+            self.out_mask.copy_(mask.to(self.out_mask.dtype))
+
+    def all_codes_flat(self, obs: Tensor, slot: Tensor, clip: bool = True) -> Tensor:
+        """obs [B, OBS_DIM] float32, slot [B] int64 -> every code's command [B, K, COMMAND_DIM]: all K networks run
+        on every row (one ``bmm`` per layer); ``clamp(-1, 1)`` when ``clip``; the output mask; times the alive flag."""
+        feats = self.features(obs, slot)                                          # [B, K, d_max]
+        raw = torch.where(self.keep > 0, (obs - self.in_mean) / self.in_std, torch.zeros_like(obs))
+        rest = feats[..., OBS_DIM:]
+        rest = torch.where(self.feat_raw[:, OBS_DIM:], rest,
+                           (rest - self.feat_mean[:, OBS_DIM:]) / self.feat_std[:, OBS_DIM:])
+        x = torch.cat((raw[:, None].expand(-1, self.k, -1), rest), -1)
+        x = torch.where(self.in_mask, x, torch.zeros_like(x))
+        y = self.mlp(x.transpose(0, 1))                                           # [K, B, FRAME_OUT]
+        e1, e2 = self.features.frame(obs)
+        xy = y[..., 0:1] * e1 + y[..., 1:2] * e2
+        vz = y[..., FRAME_OUT - 1:FRAME_OUT]
+        out = torch.cat((xy, vz, torch.zeros_like(vz)), -1).transpose(0, 1)      # [B, K, COMMAND_DIM]
         if clip:
             out = out.clamp(-1, 1)
-        return out * obs[:, _V.alive:_V.alive + 1]
+        out = torch.where(self.out_mask > 0, out, torch.zeros_like(out))
+        return out * obs[:, _V.alive:_V.alive + 1, None]
+
+    def forward(self, obs: Tensor, slot: Tensor, z: Tensor, clip: bool = True) -> Tensor:
+        """obs [B, OBS_DIM] float32, slot [B] int64 (0..slot_width-1), z [B] int64 (0..K-1) -> command [B, COMMAND_DIM]:
+        ``all_codes_flat`` (clamped when ``clip``, masked, times the alive flag), then row b's code ``z[b]``."""
+        every = self.all_codes_flat(obs, slot, clip)
+        return every.gather(1, z[:, None, None].expand(-1, 1, COMMAND_DIM))[:, 0]
 
 
 def _check_team_size(net: SkillNet, obs: Tensor) -> None:
@@ -124,9 +210,15 @@ def one_code(net: SkillNet, obs: Tensor, z: Tensor) -> Tensor:
 
 def all_codes(net: SkillNet, obs: Tensor) -> Tensor:
     """obs [N, M, OBS_DIM] -> commands [N, M, K, COMMAND_DIM] (every code for every drone); no graph. Row
-    (n * M + m) * K + k is game n, drone m, code k."""
+    (n * M + m) * K + k is game n, drone m, code k. A network with ``all_codes_flat`` runs each row once; any other
+    (``cells.ScriptOracle``, ``PermutedNet``) the generic path, every row K times."""
     _check_team_size(net, obs)
     n, m = obs.shape[:2]
+    if hasattr(net, "all_codes_flat"):
+        slot = torch.arange(m, device=obs.device).repeat(n)
+        with torch.no_grad():
+            out = net.all_codes_flat(obs.reshape(n * m, OBS_DIM), slot)
+        return out.reshape(n, m, net.k, COMMAND_DIM)
     rows = obs.reshape(n * m, OBS_DIM).repeat_interleave(net.k, dim=0)
     slot = torch.arange(m, device=obs.device).repeat(n).repeat_interleave(net.k)
     z = torch.arange(net.k, device=obs.device).repeat(n * m)
@@ -165,7 +257,9 @@ def save_skill_net(path: Path | str, net: SkillNet, meta: dict) -> str:
         raise ValueError(f"skill network meta: missing keys {missing}, extra keys {extra}")
     payload = {"format": FORMAT, "team": net.team, "skills": list(net.skills), "team_size": net.team_size,
                "slot_width": net.slot_width, "obs_dim": OBS_DIM, "interface_version": INTERFACE_VERSION,
-               "hidden": list(net.hidden), "zeroed_inputs": list(net.zeroed_inputs), **meta,
+               "hidden": list(net.hidden), "zeroed_inputs": list(net.zeroed_inputs), "arch": ARCH, "features": FEATURES,
+               "rung": {s: net.rungs[s] for s in net.skills},
+               "out_mask": [[int(v) for v in row] for row in net.out_mask.detach().cpu().tolist()], **meta,
                "state_dict": {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}}
     buffer = io.BytesIO()
     torch.save(payload, buffer)
@@ -224,6 +318,18 @@ def _problems(payload, raw_sha: str, *, file_sha256: str | None, team: str, skil
     if payload["obs_dim"] != OBS_DIM or payload["interface_version"] != INTERFACE_VERSION:
         out.append(f"obs width/interface: the file is {payload['obs_dim']} / {payload['interface_version']!r}, "
                    f"expected {OBS_DIM} / {INTERFACE_VERSION!r}")
+    if payload.get("arch") != ARCH or payload.get("features") != FEATURES:
+        out.append(f"arch/features: the file is {payload.get('arch')!r} / {payload.get('features')!r}, expected "
+                   f"{ARCH!r} / {FEATURES!r}")
+    rung = payload.get("rung")
+    if not isinstance(rung, dict) or set(rung) != set(payload["skills"]) or any(r not in RUNGS for r in rung.values()):
+        out.append(f"rung: the file is {rung!r}, expected one of {RUNGS} for each of {list(payload['skills'])}")
+    mask = payload.get("out_mask")
+    k = len(payload["skills"])
+    if (not isinstance(mask, list) or len(mask) != k
+            or any(not isinstance(row, list) or len(row) != COMMAND_DIM or any(v not in (0, 1) for v in row)
+                   for row in mask)):
+        out.append(f"out_mask: the file is {mask!r}, expected [{k}, {COMMAND_DIM}] of 0/1")
     return out
 
 
@@ -239,8 +345,9 @@ def load_skill_net(path: Path | str, *, team: str, skills: list[str], cfg: GameC
     if problems:
         raise ValueError(f"skill network {path}: {problems[0]}")
     net = SkillNet(payload["team"], list(payload["skills"]), payload["team_size"], payload["slot_width"],
-                   list(payload["hidden"]), list(payload["zeroed_inputs"]))
+                   list(payload["hidden"]), list(payload["zeroed_inputs"]), cfg=cfg, rungs=dict(payload["rung"]))
     net.load_state_dict(payload["state_dict"])
+    net.set_out_mask(torch.tensor(payload["out_mask"]))
     net.to(device).eval().requires_grad_(False)
     return net, {k: v for k, v in payload.items() if k != "state_dict"}
 

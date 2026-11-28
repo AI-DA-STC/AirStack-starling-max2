@@ -30,6 +30,9 @@ NOT_FROM_PIP = {
         {"crazyflie_shows"},
     "slide-deck drawing with the system python3 (python-pptx and lxml; scripts/make_ste_learned_skills_deck.py, as docs/pipeline/build_deck.py)":
         {"pptx", "lxml"},
+    "the LS1-R pilots' scratch code, committed as evidence (records/evidence/2026-11-27_ste_ls1_redesign_pilots/lsr.py), "
+    "put on sys.path only by the fixture writer tests/_ste_ls1_features_golden.py (not collected)":
+        {"lsr"},
 }
 
 

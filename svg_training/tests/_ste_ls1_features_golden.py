@@ -7,7 +7,8 @@ pilots flew (task M5 of the LS1-R build, 28 Nov 2026). Not collected by pytest (
 Reads (never writes): the pilot library ``records/evidence/2026-11-27_ste_ls1_redesign_pilots/lsr.py`` and the LS1.1
 round files ``<runs folder>/2026-11-26_ste_ls11_distil_{guard,strike}/data/round_{0,3}.pt`` (the pilots' rows). Per
 team: ``ROWS_PER_ROUND`` rows of round 0 and of round 3 drawn with seed ``SEED`` (the counts of rows with the own drone
-out and with a team-mate absent are printed; the kept rows hold no drone that is out). Stored per team: obs [R, 71],
+out and with a team-mate absent are printed; LS1.1's kept rows happen to hold no drone that is out, and the script does
+not filter, so parity on an own-drone-out row is not covered by this fixture). Stored per team: obs [R, 71],
 slot [R], the pilot's ``common(obs, slot, team, "R2")`` [R, C2] (R1 is its first C1
 columns: R2 only appends) and, for the Strike team, the pilot's ``r3_block`` of strike_sacrifice and strike_converge."""
 import sys

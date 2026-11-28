@@ -735,7 +735,8 @@ def initial_net(spec: cells.CellSpec, cfg, net_cfg: dict, seed: int) -> skill_ne
     """A fresh skill network of the side (C2), on the CPU: the side's ``[players]`` as codes, its drones as team size,
     the team's pad (``cfg.pad_guards`` or ``cfg.pad_strikes``) as slot width, ``net_cfg`` (the gate file's ``[net]``)
     ``hidden``, ``zeroed_inputs`` and ``rung`` (absent until M6 of the LS1-R build: every skill at R1), the features of
-    ``cfg``; the output mask all ones. Its weights are drawn under ``torch.random.fork_rng`` seeded with ``seed`` (the
+    ``cfg``; the output mask all ones. Until M6 nothing fits the feature normaliser (``set_feature_normaliser``), so
+    a ``rung`` above R1 here would train on unnormalised features. Its weights are drawn under ``torch.random.fork_rng`` seeded with ``seed`` (the
     ``[fit] seed``): the same net for the same seed, and the global generator is left as it was. Every round's fit
     starts from it (OP-17), and the read's unfitted-net control (M2-T5) is this same initialisation."""
     slot_width = cfg.pad_guards if spec.side == SIDES[0] else cfg.pad_strikes

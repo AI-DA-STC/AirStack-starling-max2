@@ -23,8 +23,11 @@ file and the team sizes are the network's own (its meta, OP-26): the game file's
 and the network must pass ``skill_net.net_problems`` against that game (team = ``--side``, its own skill list and team
 size, the scripts' sha256 today, the game constants). Golden observations: ``export.golden_observations_cfg`` on that
 game. Controls (controls.json): ``ctl_net_equals_export`` (the torch network loaded from the file, every code for every
-drone, against the exported golden rows within ``export.within``) and ``ctl_reload_fresh_process``
-(``ste_l6_read.reload_in_a_fresh_process``: ``export.reload_check`` in a new process, OP-25).
+drone, against the exported golden rows within ``export.within``), ``ctl_reload_fresh_process``
+(``ste_l6_read.reload_in_a_fresh_process``: ``export.reload_check`` in a new process, OP-25; the skill network's golden
+rows within ``export.SKILL_NET_ATOL``, set after T103) and ``ctl_onnx_as_close_as_torch`` (``export.skill_net_exactness``:
+each runtime no farther from a float64 copy of the network than ``export.EXACTNESS_FACTOR`` x torch float32, plus
+``export.GOLDEN_ATOL``; after T103).
 
 Exit codes: 0 done; 2 refused (a finished export folder, an unfinished run, a gate file copy that is not the pin,
 a checkpoint the route's loader refuses, a variant the gate file copy does not hold; for ``--skill-net``: no ``--side``
@@ -179,6 +182,7 @@ def export_skill_net(path: Path, side: str | None, out: Path, games: int) -> int
     except reader.Refused as err:       # the export extra is missing in the new process: the environment, exit 2
         return refuse(f"{folder}: {err}")
     ok_reload = bool(reload.get("ok"))
+    exact = export.skill_net_exactness(net, folder / data["skill_net"]["file"], obs)
     controls = {
         "ctl_net_equals_export": {
             "status": PASS if ok_net else FAIL, "phase": "export",
@@ -190,9 +194,16 @@ def export_skill_net(path: Path, side: str | None, out: Path, games: int) -> int
             "status": PASS if ok_reload else FAIL, "phase": "export",
             "detail": (f"export.reload_check in a new process: {reload.get('skill_net_golden_rows')} rows on "
                        f"{reload.get('runtimes')}, max abs diff {reload.get('skill_net_max_abs_diff')}" if ok_reload
-                       else f"export.reload_check in a new process refused the folder: {reload.get('error')}")}}
+                       else f"export.reload_check in a new process refused the folder: {reload.get('error')}")},
+        "ctl_onnx_as_close_as_torch": {
+            "status": PASS if exact["ok"] else FAIL, "phase": "export",
+            "detail": (f"every code for every drone ({exact['rows']} rows) against a float64 copy of the network: torch "
+                       f"float32 max {exact['torch_float32']:.2e}; "
+                       + ", ".join(f"{n} {v:.2e}" for n, v in sorted(exact["runtimes"].items()))
+                       + f" (limit {export.EXACTNESS_FACTOR:g} x torch float32 + {export.GOLDEN_ATOL:g} = "
+                       f"{exact['limit']:.2e})")}}
     (out / "controls.json").write_text(json.dumps(controls, indent=1))
-    ok = ok_net and ok_reload
+    ok = ok_net and ok_reload and exact["ok"]
     print(f"skill network export {'done' if ok else 'CONTROL FAILED'}: {folder} ({export.SKILL_NET_SCHEMA}, {side}; "
           f"{export.STATUS})")
     return EXIT_DONE if ok else EXIT_CONTROL_FAILED

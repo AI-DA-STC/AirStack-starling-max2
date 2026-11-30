@@ -60,6 +60,12 @@ ROUTE_OF_SCHEMA: dict[str, tuple[str, str | None]] = {**{schema: (route, None) f
                                                       SKILLS_NET_SCHEMA: ("skills", skills.NET_SOURCE)}
 GOLDEN_ATOL = 1e-6                # the ONNX runtimes round differently from torch (not bit for bit): absolute part
 GOLDEN_RTOL = 1e-6                # and relative part (float32 rounding grows with the logit scale)
+# A skill network's golden rows (stand-alone folder and route 3 team): PROPOSED, lead, 30 Nov 2026 (owner option 1
+# after T103): float32 itself is up to 7.5e-06 from a float64 copy of the LS1-R Strike network (a normaliser input
+# near its 0.01 floor magnifies rounding), its runtimes 6.6e-06 from the golden rows; three times that, in place of
+# GOLDEN_ATOL. The graph is held to the network by skill_net_exactness instead.
+SKILL_NET_ATOL = 2e-5
+EXACTNESS_FACTOR = 2.0            # PROPOSED (same source): a runtime's distance from float64 <= this x torch float32's
 OPSET = 17
 GOLDEN_GAMES = 8
 GOLDEN_SEED = 5                   # the scripted game's seed of the golden observations
@@ -67,14 +73,14 @@ GOLDEN_TICKS = 30                 # ticks of scripted play before the golden obs
 SCRIPTED = exploit.ROOT / "source" / "svg_training" / "opponents" / "scripted.py"
 
 
-def within(got, want) -> tuple[bool, float, float]:
-    """|got - want| <= GOLDEN_ATOL + GOLDEN_RTOL * max |want row| everywhere (a row: one output vector, the last axis;
+def within(got, want, atol: float = GOLDEN_ATOL) -> tuple[bool, float, float]:
+    """|got - want| <= atol + GOLDEN_RTOL * max |want row| everywhere (a row: one output vector, the last axis;
     float32 rounding in a layer's sums grows with the row's scale, not with the one element) -> (ok, max |got -
-    want|, max |want|)."""
+    want|, max |want|). ``atol``: GOLDEN_ATOL, or SKILL_NET_ATOL for a skill network's golden rows."""
     got, want = np.asarray(got, dtype=np.float64), np.asarray(want, dtype=np.float64)
     diff = np.abs(got - want)
     row = np.abs(want).max(axis=-1, keepdims=True) if want.ndim else np.abs(want)
-    ok = bool(np.all(diff <= GOLDEN_ATOL + GOLDEN_RTOL * row))
+    ok = bool(np.all(diff <= atol + GOLDEN_RTOL * row))
     return ok, float(diff.max()) if diff.size else 0.0, float(np.abs(want).max()) if want.size else 0.0
 
 
@@ -96,8 +102,12 @@ def _git_commit() -> str:
         return "unknown"
 
 
-def tolerance_text() -> str:
-    return f"{GOLDEN_ATOL:g} + {GOLDEN_RTOL:g} * max |golden row|"
+def tolerance_text(atol: float = GOLDEN_ATOL) -> str:
+    return f"{atol:g} + {GOLDEN_RTOL:g} * max |golden row|"
+
+
+def skill_net_tolerance_text() -> str:
+    return tolerance_text(SKILL_NET_ATOL)
 
 
 def sha256_file(path) -> str:
@@ -364,7 +374,7 @@ def export_skill_net(net: skill_net.SkillNet, meta: dict, side: str, out_dir, ob
              f'obs_layout = "{_obs_layout(cfg)}"', f'team = "{side}"', f"tick_s = {TICK_S:g}",
              f'game_file = "{meta["game_file"]}"', f'game_sha256 = "{meta["game_sha256"]}"',
              f'scripted_sha256 = "{meta["scripted_sha256"]}"', f'git_commit = "{_git_commit()}"',
-             f'golden_tolerance = "{tolerance_text()}"']
+             f'golden_tolerance = "{skill_net_tolerance_text()}"']
     for key, value in (source or {}).items():
         lines.append(f'source_{key} = "{value}"')
     section, rows = _skill_net_lines(net, path, net_file, sha256_file(net_file), golden)
@@ -384,7 +394,8 @@ def _skill_net_lines(net: skill_net.SkillNet, path: Path, net_file, net_sha256: 
                f"team_size = {net.team_size}", f"zeroed_inputs = {_arr(list(net.zeroed_inputs))}",
                f'alive_rule = "inside the graph: command times obs[{alive}]"',
                'code_rule = "z = index in skills; a two-level team\'s flown index is z"',
-               'input_check = "the consumer refuses slot outside [0, slot_width) and z outside [0, k)"']
+               'input_check = "the consumer refuses slot outside [0, slot_width) and z outside [0, k)"',
+               f'golden_tolerance = "{skill_net_tolerance_text()}"']
     rows = []
     for row in golden:
         rows += ["", "[[skill_net_golden]]"] + [f"{k} = {_arr(v) if isinstance(v, list) else v}" for k, v in row.items()]
@@ -417,6 +428,29 @@ def run_skill_net(onnx_file, obs: np.ndarray, slot: np.ndarray, z: np.ndarray, s
     sess = ort.InferenceSession(str(onnx_file), providers=["CPUExecutionProvider"])
     ref = ReferenceEvaluator(onnx.load(str(onnx_file)))
     return {"onnxruntime": sess.run(None, feed)[0], "onnx.reference": ref.run(None, feed)[0]}
+
+
+def skill_net_exactness(net: skill_net.SkillNet, onnx_file, obs: torch.Tensor) -> dict:
+    """Holds the graph in ``onnx_file`` to ``net`` (LS1.3, after T103): every code for every drone of ``obs``
+    [G, M, OBS_DIM] (the golden rows' order) on a float64 copy of ``net`` (the exact answer), on ``net`` in float32
+    and on both runtimes (:func:`run_skill_net`). ``ok`` when each runtime's max distance from float64 is at most
+    ``EXACTNESS_FACTOR`` x torch float32's plus ``GOLDEN_ATOL``: a wrong graph is far from the network, rounding is as
+    near as torch's own. Returns {"ok", "torch_float32", "runtimes" {name: max}, "limit", "rows"}."""
+    import copy
+    g, m = obs.shape[:2]
+    k = net.k
+    rows = obs.reshape(g * m, OBS_DIM).repeat_interleave(k, dim=0)
+    slot = torch.arange(m, dtype=torch.int64).repeat(g).repeat_interleave(k)
+    z = torch.arange(k, dtype=torch.int64).repeat(g * m)
+    with torch.no_grad():
+        exact = copy.deepcopy(net).double()(rows.double(), slot, z).numpy()
+        torch32 = net(rows, slot, z).numpy().astype(np.float64)
+    got = run_skill_net(onnx_file, rows.numpy(), slot.numpy(), z.numpy(), net.slot_width, k)
+    t32 = float(np.abs(torch32 - exact).max())
+    runtimes = {name: float(np.abs(np.asarray(v, dtype=np.float64) - exact).max()) for name, v in got.items()}
+    limit = EXACTNESS_FACTOR * t32 + GOLDEN_ATOL
+    return {"ok": all(v <= limit for v in runtimes.values()), "torch_float32": t32, "runtimes": runtimes,
+            "limit": limit, "rows": int(g * m * k)}
 
 
 def _skill_net_check(folder, meta: dict) -> dict:
@@ -452,11 +486,11 @@ def _skill_net_check(folder, meta: dict) -> dict:
     got = run_skill_net(path, rows, slot, z, int(sn["slot_width"]), k)
     worst = 0.0
     for name, commands in got.items():
-        ok, diff, scale = within(commands, want_cmd.reshape(g * m * k, skill_net.COMMAND_DIM))
+        ok, diff, scale = within(commands, want_cmd.reshape(g * m * k, skill_net.COMMAND_DIM), atol=SKILL_NET_ATOL)
         worst = max(worst, diff)
         if not ok:
             raise ValueError(f"skill network golden rows: {name} differs by up to {diff:.2e} (tolerance "
-                             f"{tolerance_text()}, commands up to {scale:.3g})")
+                             f"{skill_net_tolerance_text()}, commands up to {scale:.3g})")
     return {"skill_net_max_abs_diff": worst, "skill_net_golden_rows": int(g * m * k)}
 
 
@@ -620,7 +654,7 @@ def _skills_net_reload(folder, meta: dict, obs: np.ndarray, logits: np.ndarray) 
         g * m, skill_net.COMMAND_DIM)
     cmd_diff, bad = 0.0, []
     for name, commands in got.items():
-        ok, diff, _ = within(commands, want_cmd)
+        ok, diff, _ = within(commands, want_cmd, atol=SKILL_NET_ATOL)
         cmd_diff = max(cmd_diff, diff)
         if not ok:
             bad.append(name)

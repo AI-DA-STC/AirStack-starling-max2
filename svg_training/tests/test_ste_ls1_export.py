@@ -29,7 +29,8 @@ export and reload are as before.
 LS1-M3-T4, ``ste_l6_export.py --skill-net`` (job LS1.3): ``export.golden_observations_cfg`` (no gate file; equal to
 ``golden_observations``) and the command's stand-alone branch: the network's own game file and team sizes, its
 preflight (``--side`` given and the network's team, the game file's sha256, ``skill_net.net_problems``), the folder and
-its two controls (``ctl_net_equals_export``, ``ctl_reload_fresh_process``); refusals exit 2 (the parser's mutually
+its controls (``ctl_net_equals_export``, ``ctl_reload_fresh_process``, and since T103 ``ctl_onnx_as_close_as_torch``);
+refusals exit 2 (the parser's mutually
 exclusive group exits through SystemExit 2), a failed control exits 6.
 
 CPU only; needs onnxruntime (the file skips itself without it, as tests/test_ste_l3_export.py does)."""
@@ -636,7 +637,7 @@ def test_the_skill_net_export_command_writes_a_reloading_folder(tiny_skill_net, 
     (out / "job.json").write_text("{}")                          # ste_job.py's own files do not count as an export
     assert _export_net(path, side, out) == 0
     controls = json.loads((out / "controls.json").read_text())
-    assert sorted(controls) == ["ctl_net_equals_export", "ctl_reload_fresh_process"]
+    assert sorted(controls) == ["ctl_net_equals_export", "ctl_onnx_as_close_as_torch", "ctl_reload_fresh_process"]
     assert all(c["status"] == "PASS" for c in controls.values()), controls
     assert sorted(p.name for p in out.iterdir()) == ["controls.json", "interface.toml", "job.json",
                                                      f"skill_net_{side}.onnx"]
@@ -709,3 +710,74 @@ def test_a_failed_skill_net_control_exits_6(tiny_skill_net, tmp_path, monkeypatc
     assert controls["ctl_reload_fresh_process"]["status"] == "FAIL"
     assert controls["ctl_net_equals_export"]["status"] == "PASS"
     assert "golden rows" in controls["ctl_reload_fresh_process"]["detail"]
+
+
+# LS1.3's first export (T103, 30 Nov 2026; owner option 1): Strike's ONNX reload differed from the golden rows by
+# 4.77e-06 against the shared 2e-06 tolerance, and torch's own float32 was 7.5e-06 from a float64 copy (rounding, not a
+# wrong graph). The skill network's golden rows get their own tolerance (``SKILL_NET_ATOL`` + ``GOLDEN_RTOL`` * max
+# |row|, PROPOSED from that measurement); every other export keeps ``GOLDEN_ATOL``. A new control
+# (``skill_net_exactness``) holds the graph to the network: each runtime no farther from a float64 copy than
+# ``EXACTNESS_FACTOR`` times torch float32's distance plus ``GOLDEN_ATOL``.
+
+def test_the_skill_net_tolerance_is_its_own_and_the_others_stay():
+    assert export.SKILL_NET_ATOL == 2e-5 and export.GOLDEN_ATOL == 1e-6 and export.GOLDEN_RTOL == 1e-6
+    want = np.zeros((2, 4), dtype=np.float32)
+    want[0, 0] = 1.0
+    for by, default_ok, net_ok in ((1.5e-6, True, True), (8e-6, False, True), (3e-5, False, False)):
+        got = want.copy()
+        got[0, 2] += by                                                   # the row of scale 1
+        assert export.within(got, want)[0] is default_ok, by                 # every other export: unchanged
+        assert export.within(got, want, atol=export.SKILL_NET_ATOL)[0] is net_ok, by
+    assert export.skill_net_tolerance_text() == "2e-05 + 1e-06 * max |golden row|"
+    assert export.tolerance_text() == "1e-06 + 1e-06 * max |golden row|"
+
+
+def test_the_skill_net_reload_takes_rounding_of_t103s_size(skill_net_folder, tmp_path):
+    import shutil
+    copy = tmp_path / "copy"
+    shutil.copytree(skill_net_folder, copy)
+    tx.tamper(copy, "commands", lambda v: tx._bump(v, 8e-6))         # T103's size: refused before, taken now
+    assert export.reload_check(copy)["ok"]
+    tx.tamper(copy, "commands", lambda v: tx._bump(v, 5e-5))         # past the skill network's tolerance
+    with pytest.raises(ValueError, match="golden"):
+        export.reload_check(copy)
+
+
+def test_the_skill_net_folder_names_its_tolerance(skill_net_folder):
+    data = tomllib.loads((skill_net_folder / "interface.toml").read_text())
+    assert data["golden_tolerance"] == export.skill_net_tolerance_text()
+    assert data["skill_net"]["golden_tolerance"] == export.skill_net_tolerance_text()
+
+
+def test_skill_net_exactness_holds_the_graph_to_the_network(tiny_skill_net, skill_net_folder, monkeypatch):
+    side, net, _, _, _, obs = tiny_skill_net
+    onnx_file = skill_net_folder / f"skill_net_{side}.onnx"
+    r = export.skill_net_exactness(net, onnx_file, obs)
+    assert r["ok"] and sorted(r["runtimes"]) == ["onnx.reference", "onnxruntime"]
+    assert r["rows"] == obs.shape[0] * obs.shape[1] * net.k
+    assert r["limit"] == pytest.approx(export.EXACTNESS_FACTOR * r["torch_float32"] + export.GOLDEN_ATOL)
+    assert all(v <= r["limit"] for v in r["runtimes"].values())
+    assert export.EXACTNESS_FACTOR == 2.0
+    real = export.run_skill_net
+
+    def off(*args, **kwargs):                                       # a graph off the network by 1e-4
+        return {name: v + np.float32(1e-4) * (v != 0) for name, v in real(*args, **kwargs).items()}
+    monkeypatch.setattr(export, "run_skill_net", off)
+    r = export.skill_net_exactness(net, onnx_file, obs)
+    assert not r["ok"] and min(r["runtimes"].values()) > r["limit"]
+
+
+def test_the_skill_net_export_command_runs_the_exactness_control(tiny_skill_net, tmp_path, monkeypatch):
+    side, net, meta, path, sha, _ = tiny_skill_net
+    assert _export_net(path, side, tmp_path / "ok") == 0
+    controls = json.loads((tmp_path / "ok" / "controls.json").read_text())
+    assert sorted(controls) == ["ctl_net_equals_export", "ctl_onnx_as_close_as_torch", "ctl_reload_fresh_process"]
+    assert controls["ctl_onnx_as_close_as_torch"]["status"] == "PASS"
+    assert "float64" in controls["ctl_onnx_as_close_as_torch"]["detail"]
+    real = export.run_skill_net
+    monkeypatch.setattr(export, "run_skill_net", lambda *a, **k: {n: v + np.float32(1e-4) * (v != 0)
+                                                                    for n, v in real(*a, **k).items()})
+    assert _export_net(path, side, tmp_path / "off") == 6            # in this process only: the reload still passes
+    controls = json.loads((tmp_path / "off" / "controls.json").read_text())
+    assert controls["ctl_onnx_as_close_as_torch"]["status"] == "FAIL"
+    assert controls["ctl_reload_fresh_process"]["status"] == "PASS"

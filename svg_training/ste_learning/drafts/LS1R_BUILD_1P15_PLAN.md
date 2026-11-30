@@ -90,7 +90,12 @@ of two seeds; controls: the script-oracle arm 0 changed games, the C4 analogue a
 (Guard worst cell 43 / 44 games, Strike 32 / 32, against 31; every failing cell is `guard_mirror` against
 `strike_converge`; controls and command errors pass). Step two does not apply (the screens are 0.010 to 0.044, under
 0.10), so the ladder above is spent and the owner chose B ("go with B", 30 Nov): a CPU test of the size lever that the
-fix round may use (R59 `[net] hidden`), before the build relies on it. Scratch, not of record, 0 GPU-h.
+fix round may use (R59 `[net] hidden`), before the build relies on it. Scratch, not of record.
+- Device (owner "go", 30 Nov ~12:10, after the CPU fits had run 8 minutes without a first checkpoint, MEASURED): the six fits
+  train on the RTX 5090 (row draws from the same CPU generator; the net is moved back to the CPU before saving), and
+  every replay stays on the CPU, so the reused script-oracle and C4 results stay comparable. A device change only:
+  skills, sizes, data, seeds, rule and marks as below. The stopped CPU fits wrote no network; their logs are kept
+  apart in the run folder.
 - Skills: `guard_mirror` and `guard_mark_edge` (R2), `strike_converge` (R3): step one's trigger set.
 - Fit: 3x256 (Linear + ELU), 80,000 steps, otherwise step one's fit word for word (1,000,000 training rows from each of
   rounds 0, 3 and 4 with `game % 5 != 0`, batch 8,192, cosine 1e-3 to 1e-5, own-row weight 2), seeds 150003 and
@@ -123,10 +128,46 @@ relabelling rounds and the size, but not inputs (rungs), so a rung problem found
 | Merge | Content | Size (estimate, 5.1) |
 |---|---|---|
 | M5 | `source/svg_training/ste/skill_features.py` (R1, R2, R3 for sacrifice and converge only; no R4), SkillNet v2 in `skill_net.py` (batched per-skill MLP, input mask, frames, `out_mask`, `all_codes_flat`, FORMAT 2), their tests (features never read 6, 7, 10, 11; masked channels exactly 0; ONNX within 1e-5; row-wise) | about 300 code, 300 tests |
-| M6 | `distil.py` (fit schedule, masked loss, own-row weight, features), `export.py`, `ste_ls1_distil.py` (C9 with the ported closed forms of sacrifice and converge), `ste_l6_export.py` (FORMAT check), the gate file `distil_gates_1p15.toml` `[net]`, `[fit]`, `[data]` and `[stop]` per 3.8 and decision S (PROPOSED values, lead fills and hashes after QC); the run 0 opponent and mark in `skills_gates_1p15.toml` `[run0]` (decision 3) | about 300 code, 260 tests |
+| M6 | `distil.py` (fit schedule, masked loss, own-row weight, features), `export.py`, `ste_ls1_distil.py` (C9 with the ported closed forms of sacrifice and converge), `ste_l6_export.py` (FORMAT check), the gate file `distil_gates_1p15.toml` `[net]`, `[fit]`, `[data]` and `[stop]` per 3.8 and decision S (PROPOSED values, lead fills and hashes after QC); the run 0 opponent and mark in `skills_gates_1p15.toml` `[run0]` (decision 3); the GPU read in `ste_ls1_equivalence.py` and the GPU smoke in `ste_ls1_distil.py` (below, R62 and R63) | about 380 code, 320 tests |
 
 Each merge: QC review (one reviewer), full suite in the background. R4 is not built (no assembly uses it); C9's
 closed forms for sacrifice and converge are ported as driver-only code (in M6's figure). The build rewrites `distil_gates_1p15.toml`, so `tests/test_ste_ls1_1p15_files.py` changes with it.
+
+**GPU training and GPU replays in M6 (owner R62 and R63, 30 Nov 2026).** Every PyTorch fit runs on the GPU (R62) and
+the read (LS1.2) replays on the GPU (R63). The GPU and the CPU round differently in the last place and a game amplifies
+it (step D, MEASURED: random noise 0.02 on the Strike copy changes up to 31 games in one cell,
+[LS1_1P15_LIMIT_OPTIONS.md](LS1_1P15_LIMIT_OPTIONS.md)), so a GPU read compares like with like. What M6 changes:
+- **Scripts.** `scripts/ste_ls1_equivalence.py` today refuses `[read] device = "cuda"` and a job with `gpu_h` other
+  than 0 (its `_job_problem` and device check, both pre-flight); `scripts/ste_ls1_distil.py` refuses a `[smoke] device`
+  other than "cpu" and a GPU job at `--gpu-h 0`. Both accept the GPU after M6; their docstrings and the tests that
+  assert the refusals change with them. The smoke read (`--smoke`) plays on `[smoke] device` like the full read.
+- **Reference stages on the same device.** Every reference stage plays on the GPU at the read's batch shape: C1 (the
+  scripts on the fixed cells), C1m (mixed cells) and R2S (info cells). Every network arm (C2, C4, C5, C6, C7, R1) is
+  compared with those GPU games, never with T44's CPU games. C3 (permuted from T44, no play) stays as it is: the one
+  control still read on T44's CPU games. `[read] chunk_cells` (6, measured on the CPU) is measured again on the GPU and
+  written before the read; it is part of `layout.json`.
+- **C1 on the GPU.** C1 compares the GPU scripts arm with T44 on the fixed cells only (C1m and R2S have no T44 game)
+  through the existing CUDA branch of `exploit.replay_ok` and its keys `replay_count_tol_cuda_games` and
+  `replay_differ_tol_cuda_games` (already used by the L0 GPU replays), not a new key. Their values for the read are
+  PROPOSED from one measured GPU-against-T44 replay of the scripts (a few cells, before LS1.2) and fixed in the gate file
+  before the read. C1 stays a control: a miss stops the read (INCONCLUSIVE, exit 6, as today).
+- **What C2 proves.** On the CPU, C1 ties the replay to T44 exactly and C2 then proves the network plumbing. On the GPU,
+  C2 (`ScriptOracle` through `NetTwoLevelDispatch`) must still equal the GPU scripts arm game for game, with its command
+  error within `[data] label_check_atol` as today: exact on the plumbing, while the tie to T44 is C1's tolerance only.
+- **Limits.** The R52 limits were calibrated on CPU replays. C6 and C7 are judged against them as before, now as
+  GPU-against-GPU pairs; the C1 measurement shows how much of a limit device rounding alone uses, reported with it.
+- **Determinism.** `CUBLAS_WORKSPACE_CONFIG=:4096:8` set at the top of the script, before CUDA starts (so a resumed
+  process has it too), and `torch.use_deterministic_algorithms(True)`. A test plays one batch of the scripts arm twice on
+  the GPU and asks for identical games. GPU tests skip where CUDA is absent (the suite runs with
+  `CUDA_VISIBLE_DEVICES=""`), so M6's QC runs that test file by hand on the RTX 5090.
+- **GPU-hours (PROPOSED, set from the GPU timing smoke before each task runs).** LS1.0 (smoke fit and smoke read) and
+  LS1.2 (the read) become GPU jobs; their caps in `configs/ste_learning.toml` (now 0.0, PROPOSED) are set then. The C1
+  measurement and the `chunk_cells` measurement are paid from the timing smoke's share of LS1.1's 0.628 GPU-h left.
+  Route 3 has no overall cap (R39, R43).
+- **Fallback.** If C2 is not exact on the GPU or the determinism test fails, the read runs on the CPU as today, with the
+  same gate file in a new run folder (`layout.json` records the device, and a resume refuses a changed one); no limit
+  moves. The 1.15 m check (section 2) and its B test stay CPU replays (their reused oracle and C4 arms are CPU results).
+  The calibration reads (LS1.5) keep `device = "cpu"` until the same change is made there.
 
 ## 4. The runs of record
 

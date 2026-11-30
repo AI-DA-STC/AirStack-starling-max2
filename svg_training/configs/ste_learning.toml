@@ -100,7 +100,7 @@ phase_cap_gpu_h = 20.0   # FIXED (owner, R23, 24 Nov 2026): GPU-hour cap of the 
 # Route 3, learned skills (owner, R39 as read by the lead, confirmed R43, 25 Nov 2026): no GPU-hour cap on the route, so
 # the 200 here is the number the launcher needs, for all stages of the route (one phase key, LS); every job still states
 # its hours at launch, and a job above 5 GPU-h is announced first. The task caps are safety stops per job group: LS1.4's
-# is the owner's (R43), LS1.1's and LS1.6's the lead's (under R39), the CPU tasks ask nothing. The build plan:
+# is the owner's (R43), LS1.0's, LS1.1's, LS1.2's and LS1.6's the lead's (under R39), the CPU tasks ask nothing. The build plan:
 # ste_learning/drafts/LS1_TASK_PLAN.md section 6. L1 stays the phase in work; a launch is checked against this section.
 [budget_ls]
 phases = ["LS"]          # FIXED (owner, R39 and R43, 25 Nov 2026): route 3's GPU-hours, all stages, outside R23's 20
@@ -110,7 +110,7 @@ phase_cap_gpu_h = 200.0   # FIXED (owner, R43, 25 Nov 2026): the number the laun
 [budget_ls.task_cap_gpu_h]
 "LS1.0" = 0.05            # PROPOSED (lead, 30 Nov 2026, LS1-R build M6a: the smoke trains on the GPU, owner R62; to be checked against the timing smoke; was 0.0, CPU): smoke of the distillation and the read
 "LS1.1" = 0.8             # PROPOSED (lead, 25 Nov 2026: the split of R36's 1.0 GPU-h; route 3 has no cap, R39 and R43): distil both teams
-"LS1.2" = 0.0             # PROPOSED (workflow v3 section 5; CPU): equivalence read, both teams
+"LS1.2" = 0.5             # PROPOSED (lead, 30 Nov 2026, LS1-R build M6b: the read replays on the GPU, owner R63; the 1.15 m check's CPU read times, 40 to 85 min a team, divided by the measured 4.6 to 4.9, both teams; to be confirmed by the timing smoke; was 0.0, CPU): equivalence read, both teams
 "LS1.3" = 0.0             # PROPOSED (workflow v3 section 5; CPU): export and reload of both skill networks
 "LS1.4" = 5.5             # FIXED (owner, R57, 28 Nov 2026: "raise to 5.5"; was 4.0, R43): head training on the skill network, both arms, clips included; route 2's comparison arm redone at 1.15 m (R51)
 "LS1.5" = 0.0             # PROPOSED (workflow v3 section 5; CPU): calibration read

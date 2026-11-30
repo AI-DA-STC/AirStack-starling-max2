@@ -184,7 +184,7 @@ def test_the_committed_l1_caps():
 def test_the_committed_route_3_caps():
     """Route 3 (owner, R39 as read by the lead, confirmed R43, 25 Nov 2026): its tasks launch against [budget_ls], 200
     GPU-h for the route; a CPU task's cap of 0.0 refuses any GPU hours; route 3's rows do not count toward L1 + L2."""
-    assert budget.check_launch("LS1.1", 0.8) == budget.Usage(0.8, 0.0, 200.0, 0.0)
+    assert budget.check_launch("LS1.1", 0.8) == budget.Usage(3.0, 0.0, 200.0, 0.0)   # LS1.1 cap 3.0 (30 Nov 2026)
     with pytest.raises(budget.BudgetError, match=r"task LS1\.5.*cap 0\.0 GPU-h.*budget_ls\.task_cap_gpu_h"):
         budget.check_launch("LS1.5", 0.1)
     cfg = load_ste_learning()[0]

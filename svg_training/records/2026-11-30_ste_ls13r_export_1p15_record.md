@@ -24,7 +24,9 @@ ONNX files: Guard `9797d55b…`, Strike `1b3e359d…`. The tolerance was `export
 ### Diagnosis (one hypothesis, confirmed)
 
 Hypothesis: the difference is float32 rounding, not a wrong graph. Test: every path against a float64 copy of the same
-network on the same 144 Strike rows (`float64_diagnosis.py`, output in the evidence folder):
+network on the same 144 Strike rows (`float64_diagnosis.py`, output in the evidence folder). The float64 copy computes
+its skill features in float32 (`SkillFeatures` casts its input; QC finding), so it is float64 from the normaliser on;
+rounding inside the features is common to every path and not in these numbers:
 
 | Path | Guard: max from float64 | Strike: max from float64 |
 |---|---|---|

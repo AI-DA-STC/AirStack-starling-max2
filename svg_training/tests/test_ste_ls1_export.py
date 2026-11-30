@@ -280,6 +280,7 @@ def test_a_skill_net_folder_reloads_in_a_fresh_process(tiny_skill_net, skill_net
     assert out["ok"] and out["route"] == "skill_net" and out["status"] == export.STATUS
     assert out["skill_net_golden_rows"] == g * m * net.k
     assert out["skill_net_max_abs_diff"] <= export.GOLDEN_ATOL + export.GOLDEN_RTOL
+    assert out["tolerance"] == export.skill_net_tolerance_text()
     assert sorted(out["runtimes"]) == ["onnx.reference", "onnxruntime"]
 
 

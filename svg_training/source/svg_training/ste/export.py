@@ -432,8 +432,11 @@ def run_skill_net(onnx_file, obs: np.ndarray, slot: np.ndarray, z: np.ndarray, s
 
 def skill_net_exactness(net: skill_net.SkillNet, onnx_file, obs: torch.Tensor) -> dict:
     """Holds the graph in ``onnx_file`` to ``net`` (LS1.3, after T103): every code for every drone of ``obs``
-    [G, M, OBS_DIM] (the golden rows' order) on a float64 copy of ``net`` (the exact answer), on ``net`` in float32
-    and on both runtimes (:func:`run_skill_net`). ``ok`` when each runtime's max distance from float64 is at most
+    [G, M, OBS_DIM] (the golden rows' order) on a float64 copy of ``net`` (the reference), on ``net`` in float32
+    and on both runtimes (:func:`run_skill_net`). The copy's skill features stay float32 (``SkillFeatures`` casts its
+    input), so the reference is float64 from the normaliser on: rounding in the features is common to every path and
+    not measured; a wrong graph, a wrong feature included, is still far off. ``ok`` when each runtime's max distance
+    from float64 is at most
     ``EXACTNESS_FACTOR`` x torch float32's plus ``GOLDEN_ATOL``: a wrong graph is far from the network, rounding is as
     near as torch's own. Returns {"ok", "torch_float32", "runtimes" {name: max}, "limit", "rows"}."""
     import copy
@@ -533,7 +536,7 @@ def reload_check(folder) -> dict:
         raise ValueError(f"unknown policy_schema {meta.get('policy_schema')!r} (known: {sorted(ROUTE_OF_SCHEMA)})")
     if route == "skill_net":                    # a stand-alone skill network folder: no [[files]], no heads
         return {"ok": True, "runtimes": ["onnxruntime", "onnx.reference"], "route": route, "status": STATUS,
-                "tolerance": tolerance_text(), **_skill_net_check(folder, meta)}
+                "tolerance": skill_net_tolerance_text(), **_skill_net_check(folder, meta)}
     runners = []
     for f in meta["files"]:
         path = folder / f["file"]

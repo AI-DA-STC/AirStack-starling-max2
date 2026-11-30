@@ -47,11 +47,12 @@ L3_L6_TASK_CAP_GPU_H = {"L3.1": 0.3, "L3.2": 0.4, "L3.3": 0.6, "L3.4": 1.0, "L3.
                         "L5.1": 1.8, "L5.2": 2.6, "L5.3": 1.0, "L5.4": 2.1, "L6.1": 0.0, "L6.2": 0.1}
 # Route 3, learned skills (owner, R39 as read by the lead, confirmed R43, 25 Nov 2026): one phase key "LS" and one section
 # [budget_ls] for every stage of the route, 200 GPU-h because the launcher needs a number. LS1.4's 5.5 is the owner's
-# (R43, raised by R57 on 28 Nov 2026); LS1.0's 0.05, LS1.1's 0.8, LS1.2's 0.5 (the read on the GPU, R63; LS1-R build M6b)
-# and LS1.6's 0.3 are the lead's (PROPOSED, under R39); the CPU tasks ask nothing. A cap the owner
-# moves changes this dict and the 7.15 of test_the_route_3_budget in the same commit (LS1_TASK_PLAN.md section 6).
+# (R43, raised by R57 on 28 Nov 2026); LS1.0's 0.3 and LS1.2's 0.8 (the smoke and the read on the GPU, R62 and R63; the
+# LS1-R build M6b builder's estimates), LS1.1's 0.8 and LS1.6's 0.3 are the lead's (PROPOSED, under R39); the CPU tasks
+# ask nothing. A cap the owner moves changes this dict and the 7.7 of test_the_route_3_budget in the same commit
+# (LS1_TASK_PLAN.md section 6).
 LS1_CAP_GPU_H = 200.0
-LS1_TASK_CAP_GPU_H = {"LS1.0": 0.05, "LS1.1": 0.8, "LS1.2": 0.5, "LS1.3": 0.0, "LS1.4": 5.5, "LS1.5": 0.0, "LS1.6": 0.3}
+LS1_TASK_CAP_GPU_H = {"LS1.0": 0.3, "LS1.1": 0.8, "LS1.2": 0.8, "LS1.3": 0.0, "LS1.4": 5.5, "LS1.5": 0.0, "LS1.6": 0.3}
 
 GOOD = SETTINGS_FILE.read_text()
 
@@ -620,7 +621,7 @@ def test_the_route_3_budget():
     assert type(route.phase_cap_gpu_h) is float and all(type(cap) is float for _, cap in route.task_cap_gpu_h)
     assert TASK_IDS["LS"] == tuple(LS1_TASK_CAP_GPU_H)
     assert list(tomllib.loads(GOOD)["budget_ls"]["task_cap_gpu_h"]) == list(TASK_IDS["LS"])      # the file's order
-    assert route.task_caps_total_gpu_h() == 7.15 <= route.phase_cap_gpu_h      # moves with LS1_TASK_CAP_GPU_H (section 6)
+    assert route.task_caps_total_gpu_h() == 7.7 <= route.phase_cap_gpu_h      # moves with LS1_TASK_CAP_GPU_H (section 6)
     assert cfg.budget_of("LS1.4") is route and cfg.cap_gpu_h("LS1.4") == 5.5 and phase_of("LS1.4") == "LS"
     assert cfg.budget_of("LS1.0") is route and phase_of("LS1.6") == "LS"
     assert cfg.later_budgets[0].section == "budget_l1_l2" and cfg.later_budgets[1].section == "budget_l3_l4_l5_l6"

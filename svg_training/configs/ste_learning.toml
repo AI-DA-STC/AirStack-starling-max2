@@ -108,9 +108,9 @@ closed = false            # FIXED (owner, R42, 25 Nov 2026): the word for the bu
 phase_cap_gpu_h = 200.0   # FIXED (owner, R43, 25 Nov 2026): the number the launcher needs for route 3 (PLAN.md section 9)
 
 [budget_ls.task_cap_gpu_h]
-"LS1.0" = 0.05            # PROPOSED (lead, 30 Nov 2026, LS1-R build M6a: the smoke trains on the GPU, owner R62; to be checked against the timing smoke; was 0.0, CPU): smoke of the distillation and the read
+"LS1.0" = 0.3             # PROPOSED (lead, 30 Nov 2026: builder's estimate 0.1 to 0.25 GPU-h for the smoke read on the GPU, about 90 batches with a game-length floor, plus the smoke fit (owner R62, R63; LS1-R build M6b); was 0.05 (M6a), 0.0 on the CPU): smoke of the distillation and the read
 "LS1.1" = 0.8             # PROPOSED (lead, 25 Nov 2026: the split of R36's 1.0 GPU-h; route 3 has no cap, R39 and R43): distil both teams
-"LS1.2" = 0.5             # PROPOSED (lead, 30 Nov 2026, LS1-R build M6b: the read replays on the GPU, owner R63; the 1.15 m check's CPU read times, 40 to 85 min a team, divided by the measured 4.6 to 4.9, both teams; to be confirmed by the timing smoke; was 0.0, CPU): equivalence read, both teams
+"LS1.2" = 0.8             # PROPOSED (lead, 30 Nov 2026: builder's estimate about 0.6 GPU-h for both teams at chunk_cells 26, the network arms not measured; the timing smoke confirms before launch (owner R63; LS1-R build M6b); was 0.0, CPU): equivalence read, both teams
 "LS1.3" = 0.0             # PROPOSED (workflow v3 section 5; CPU): export and reload of both skill networks
 "LS1.4" = 5.5             # FIXED (owner, R57, 28 Nov 2026: "raise to 5.5"; was 4.0, R43): head training on the skill network, both arms, clips included; route 2's comparison arm redone at 1.15 m (R51)
 "LS1.5" = 0.0             # PROPOSED (workflow v3 section 5; CPU): calibration read

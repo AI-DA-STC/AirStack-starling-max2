@@ -102,9 +102,29 @@ fix round may use (R59 `[net] hidden`), before the build relies on it. Scratch, 
   151003. Every other skill keeps its check fit (P4).
 - Replays: every gated cell at both seeds (replay set 6), plus the permuted analogue at both seeds; the script-oracle
   arm and the C4 analogue are the first read's. Same rule, same R52 limits, headroom marks, worse of two seeds.
-- Reading: PASS on both teams means the size lever fixes this pairing, and M6 carries 3x256 for these three skills as
-  the fix round's named option (the build's own LS1.2 still decides). A FAIL or MARGINAL goes back to the owner (A:
-  build anyway; C: R4 for `guard_mirror`, decision 3), with nothing else changed.
+- Reading (as fixed before the run): PASS on both teams means the size lever fixes this pairing, and M6 carries 3x256
+  for these three skills as the fix round's named option (the build's own LS1.2 still decides). A FAIL or MARGINAL goes
+  back to the owner (A: build anyway; C: R4 for `guard_mirror`, decision 3), with nothing else changed.
+- **Result (30 Nov ~12:52): PASS on both teams, both seeds; controls PASS.** Guard worst cell 18 / 16 games (none over
+  20, median 1 / 0); Strike 24 / 25 (2 / 3 cells over 20, median 1); limit 31. Script-oracle arm 0 changed games (150 and
+  130 cells), C4 analogue 25 / 30 and 30 / 30 missed, permuted (C5) analogue 24 and 25 of 30 missed (15 needed). Row
+  screens: `guard_mirror` 0.0095 / 0.0097 (step one 0.029), `strike_converge` 0.031 / 0.030, `guard_mark_edge` 0.0033.
+  Two reviewers: numbers CONFIRMED (judge re-run byte-identical; the later device edits did not touch these replays);
+  reasoning below. `runs/2026-11-28_ste_ls1r_check_1p15/results/judged_B.md` (5090 only until the check's evidence is
+  committed).
+- **What it shows, and what not.** 3x256 at 80,000 steps, on this check's rows (rounds 0, 3, 4; 3,000,000 training rows),
+  clears the limit for this pairing. Size and steps changed together, so it does not say which one did it; it is a
+  scratch check on three rounds, not the build's four DAgger rounds and 8,000,000 rows, and the build's own LS1.2 decides.
+  Strike's room is thinner than Guard's: `strike_converge` against `guard_mark_edge` (24 / 22) and the unchanged
+  `strike_sacrifice` cells (parked_ring 21 / 25, parked_centre 14 / 20) sit 6 to 11 games under the limit, and
+  `strike_flank` has the highest Strike screen (0.043). Strike's pooled interval excludes zero (about 0.1 to 0.2 % of
+  games lost by the networks), inside the ±0.01 margin. Cells move up to 5 games between seeds.
+- **Decision (lead, under the owner's delegation of technical calls; recorded, owner told 30 Nov): M6 carries 3x256 from
+  the start** for `guard_mirror`, `guard_mark_edge` and `strike_converge` (the other skills 3x128), with 80,000 steps for
+  those three (E becomes 123 for them; section 4's central case). Reason: step one failed twice at 3x128 on the same
+  cells, and holding the known fix back would likely spend the build's one fix round on it. The fix round keeps `[net]
+  hidden` for any further size change; `strike_sacrifice` and `strike_flank` are its named next candidates. `[net]
+  hidden` is one list today, so M6 adds a per-skill size (schema, loader, hash, `tests/test_ste_ls1_1p15_files.py`).
 - The 28 Nov scratch code was lost when the machine restarted on 30 Nov. It was rebuilt from the session transcript
   (the committed step E and pilot code plus the recorded edits) and checked before B: the rebuilt scripts match the
   check agent's 28 Nov copies byte for byte, and re-judging the stored replays reproduces `judged.json` and
@@ -128,7 +148,7 @@ relabelling rounds and the size, but not inputs (rungs), so a rung problem found
 | Merge | Content | Size (estimate, 5.1) |
 |---|---|---|
 | M5 | `source/svg_training/ste/skill_features.py` (R1, R2, R3 for sacrifice and converge only; no R4), SkillNet v2 in `skill_net.py` (batched per-skill MLP, input mask, frames, `out_mask`, `all_codes_flat`, FORMAT 2), their tests (features never read 6, 7, 10, 11; masked channels exactly 0; ONNX within 1e-5; row-wise) | about 300 code, 300 tests |
-| M6 | `distil.py` (fit schedule, masked loss, own-row weight, features), `export.py`, `ste_ls1_distil.py` (C9 with the ported closed forms of sacrifice and converge), `ste_l6_export.py` (FORMAT check), the gate file `distil_gates_1p15.toml` `[net]`, `[fit]`, `[data]` and `[stop]` per 3.8 and decision S (PROPOSED values, lead fills and hashes after QC); the run 0 opponent and mark in `skills_gates_1p15.toml` `[run0]` (decision 3); the GPU read in `ste_ls1_equivalence.py` and the GPU smoke in `ste_ls1_distil.py` (below, R62 and R63) | about 380 code, 320 tests |
+| M6 | `distil.py` (fit schedule, masked loss, own-row weight, features), `export.py`, `ste_ls1_distil.py` (C9 with the ported closed forms of sacrifice and converge), `ste_l6_export.py` (FORMAT check), the gate file `distil_gates_1p15.toml` `[net]` (with per-skill sizes: 3x256 and 80,000 steps for `guard_mirror`, `guard_mark_edge`, `strike_converge`, section 2's B result), `[fit]`, `[data]` and `[stop]` per 3.8 and decision S (PROPOSED values, lead fills and hashes after QC); the run 0 opponent and mark in `skills_gates_1p15.toml` `[run0]` (decision 3); the GPU read in `ste_ls1_equivalence.py` and the GPU smoke in `ste_ls1_distil.py` (below, R62 and R63) | about 380 code, 320 tests |
 
 Each merge: QC review (one reviewer), full suite in the background. R4 is not built (no assembly uses it); C9's
 closed forms for sacrifice and converge are ported as driver-only code (in M6's figure). The build rewrites `distil_gates_1p15.toml`, so `tests/test_ste_ls1_1p15_files.py` changes with it.
@@ -137,6 +157,17 @@ closed forms for sacrifice and converge are ported as driver-only code (in M6's 
 the read (LS1.2) replays on the GPU (R63). The GPU and the CPU round differently in the last place and a game amplifies
 it (step D, MEASURED: random noise 0.02 on the Strike copy changes up to 31 games in one cell,
 [LS1_1P15_LIMIT_OPTIONS.md](LS1_1P15_LIMIT_OPTIONS.md)), so a GPU read compares like with like. What M6 changes:
+- **Measured first (30 Nov, scratch, MEASURED).** The check's replay run on the RTX 5090 against the same stored CPU
+  script games: B's seed-1 assemblies (Guard 150 cells, Strike 156) gave the same counts as their CPU replays in every
+  cell (games changed, wins of each arm, pooled interval); command errors agree to 2e-5 at most; 3 to 5 times faster
+  (4 to 6 min against 21 to 28). The script-oracle arm changed 0 game outcomes in 280 cells, but one game of one mixed
+  cell (`guard_mirror + guard_parked_centre + guard_mark_edge` against `strike_converge`) ended differently in a detail
+  that is not the outcome (the oracle control's game-for-game check), the same on a second run: GPU against CPU is not
+  bit-exact everywhere, though it is deterministic. So the design below keeps the reference on the same device (it
+  needs no tolerance for C2), and C1's CUDA keys start PROPOSED at 0 (`replay_count_tol_cuda_games` 0 holds or reaches
+  apart, `replay_differ_tol_cuda_games` 0 outcomes different) on the fixed cells (T50 step C0: 30 of 30 exact; this run:
+  0 outcomes changed); the CUDA branch of `exploit.replay_ok` already ignores a detail-only difference by design. They
+  are confirmed or set by the C1 measurement before LS1.2.
 - **Scripts.** `scripts/ste_ls1_equivalence.py` today refuses `[read] device = "cuda"` and a job with `gpu_h` other
   than 0 (its `_job_problem` and device check, both pre-flight); `scripts/ste_ls1_distil.py` refuses a `[smoke] device`
   other than "cpu" and a GPU job at `--gpu-h 0`. Both accept the GPU after M6; their docstrings and the tests that

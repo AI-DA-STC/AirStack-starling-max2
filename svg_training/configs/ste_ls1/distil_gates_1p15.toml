@@ -13,11 +13,18 @@
 # value PROPOSED with its source on its line; the owner's keys (R52) untouched. The 1.6 m file stays a frozen record:
 # the M6a loader refuses it. The lead hashes this file once, after M6b and its measured values.
 #
+# LS1-R build, merge M6b (30 Nov 2026; plan section 3, "GPU training and GPU replays in M6", owner R63): the read
+# (LS1.2) plays on the GPU against a reference played on the same device: [read] device, its chunk_cells re-measured on
+# the RTX 5090, and C1's two CUDA tolerances c1_count_tol_cuda_games and c1_differ_tol_cuda_games (this file's own keys,
+# not the skills gate file's [controls]); every new value PROPOSED with its source on its line; the owner's keys (R52)
+# untouched.
+#
 # Route 3, stage LS1: the distillation gate file (task LS1-M2-T1; plan ste_learning/drafts/LS1_TASK_PLAN.md, section 3;
 # workflow ste_learning/drafts/LS_EXECUTION_WORKFLOW.md section 5). Loaded by ste/distil.load_distil_gates: every key
 # below is required, none has a code default, no unknown key or section is accepted.
 # Read by: scripts/ste_ls1_distil.py (jobs LS1.0 smoke on the CPU, LS1.1 distil on the GPU; task LS1-M2-T4) and
-# scripts/ste_ls1_equivalence.py (job LS1.2, the equivalence read on the CPU; tasks LS1-M2-T5, T6).
+# scripts/ste_ls1_equivalence.py (job LS1.2, the equivalence read; on the GPU since M6b, owner R63; tasks LS1-M2-T5,
+# T6).
 #
 # Status of the values. [limits] and the owner's [controls] keys are the owner's (R38): they hold a FILL_ string until
 # the owner sets them from the calibration read (LS1.5), and a run of record refuses the file while any is FILL_ (exit
@@ -192,8 +199,18 @@ alpha = 0.05                       # FIXED (owner, R48, 26 Nov 2026, OQ-3: "acce
 interval = "newcombe_hybrid"       # FIXED (owner, R48, 26 Nov 2026, OQ-3: "accept recommended")
 correction = "bonferroni_per_side" # FIXED (owner, R48, 26 Nov 2026, OQ-3: "accept recommended")
 path_times_s = [1, 3, 10]          # PROPOSED (workflow section 5): flight-path distance marks
-chunk_cells = 6                    # PROPOSED (calibration.toml [run] chunk_cells, measured on the CPU 25 Nov 2026)
-device = "cpu"
+# chunk_cells on the GPU (measured 30 Nov 2026, RTX 5090, 1,000 games a cell, scratch runs/ of M6b's worktree): seconds
+# per cell fall as the batch grows (mixed cells, Guard v strike_converge: scripts 11.8 / 3.2 / 1.9 / 1.25 s at 1 / 5 / 10
+# / 20 cells, the oracle with its labeller 13.1 / 4.6 / 3.4 / 2.73 s; Strike info cells: scripts 1.50 / 1.06 / 0.88 s
+# at 13 / 20 / 26, oracle 3.02 / 2.63 / 2.45 s); peak GPU memory 0.43 GiB at 26 cells. The groups of one opponent and
+# kind hold at most 26 cells (Strike's info cells; mixed 20, fixed 5 or 6), so 26 plays each group in one batch.
+chunk_cells = 26                   # PROPOSED (lead, 30 Nov 2026, R63: measured on the RTX 5090, above; was 6, measured on the CPU 25 Nov 2026)
+device = "cuda"                    # PROPOSED (owner R63, 30 Nov 2026: the read replays on the GPU, every reference arm on the same device; CPU is the fallback, a new run folder with this same file)
+# C1 on the GPU (exploit.replay_ok's CUDA branch, a detail-only difference ignored by design): the scripts arm's holds
+# and reaches within c1_count_tol_cuda_games of T44's and at most c1_differ_tol_cuda_games games with another outcome,
+# per fixed cell. On the CPU C1 stays exact (every game equal) and these two are not read.
+c1_count_tol_cuda_games = 0        # PROPOSED (lead, 30 Nov 2026, R63: T50 step C0 30 of 30 exact; the 1.15 m check's GPU script-oracle replay changed 0 outcomes in 280 cells)
+c1_differ_tol_cuda_games = 0       # PROPOSED (lead, 30 Nov 2026, R63: as c1_count_tol_cuda_games; a miss stops the read, INCONCLUSIVE, exit 6)
 # The near-miss noise arm (C7) draws cell i, drone slot m from its own generator seeded noise_seed + i x team size + m,
 # i the cell's index in the side's full cell list (the calibration's rule; design check of M2, task LS1-M2-T5).
 noise_seed = 150007                # PROPOSED (C8 block, the next free number)

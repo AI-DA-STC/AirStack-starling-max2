@@ -477,3 +477,33 @@ def test_the_new_net_and_fit_keys_are_checked(tmp_path):
     for bad in (-0.001, 1.5, True, "0.001"):                                # a share in [0, 1]
         with pytest.raises(ValueError, match="features_check_max_tie_share"):
             distil.load_distil_gates(write(tmp_path, _set(data, ("data", "features_check_max_tie_share"), bad)))
+
+
+# ================================================================================================ LS1-R build merge M6b
+C1_CUDA_KEYS = ("c1_count_tol_cuda_games", "c1_differ_tol_cuda_games")
+
+
+def test_the_read_plays_on_the_gpu_with_c1s_own_cuda_tolerances():
+    """Owner R63 (30 Nov 2026): the read (LS1.2) plays on the GPU; C1's CUDA tolerances are this file's own ``[read]``
+    keys (both 0, PROPOSED: lead, 30 Nov, R63; not the skills gate file's ``[controls]``), ``chunk_cells`` re-measured
+    on the GPU. The test file keeps the 1.6 m read on the CPU for the CPU suite, with the same two keys."""
+    g = distil.load_distil_gates(GATES)
+    assert g.read["device"] == "cuda"
+    assert {k: g.read[k] for k in C1_CUDA_KEYS} == {k: 0 for k in C1_CUDA_KEYS}
+    text = GATES.read_text()
+    for key in C1_CUDA_KEYS + ("chunk_cells",):
+        line = next(x for x in text.splitlines() if x.startswith(f"{key} = "))
+        assert "PROPOSED (lead, 30 Nov 2026" in line and "R63" in line, line
+    test_file = h.committed_distil()
+    assert test_file["read"]["device"] == "cpu" and test_file["smoke"]["device"] == "cpu"
+    assert {k: test_file["read"][k] for k in C1_CUDA_KEYS} == {k: 0 for k in C1_CUDA_KEYS}
+
+
+def test_c1s_cuda_tolerances_are_whole_game_counts_from_zero(tmp_path):
+    """A count of games, 0 allowed (0: no game may differ); refused below 0, a fraction, a bool or a string."""
+    data = committed()
+    for key in C1_CUDA_KEYS:
+        assert distil.load_distil_gates(write(tmp_path, _set(data, ("read", key), 3))).read[key] == 3
+        for bad in (-1, 0.5, True, "0"):
+            with pytest.raises(ValueError, match=key):
+                distil.load_distil_gates(write(tmp_path, _set(data, ("read", key), bad)))

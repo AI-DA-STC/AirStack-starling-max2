@@ -97,12 +97,15 @@ SECTIONS = {
     "clips": ("games", "keep", "codes", "seed", "max_ticks", "speed", "fps", "dpi"),
     "smoke": ("games", "rounds", "ticks", "read_games", "device"),
     "read": ("alpha", "interval", "correction", "path_times_s", "chunk_cells", "device", "noise_seed",
-             "near_miss_cells"),
+             "c1_count_tol_cuda_games", "c1_differ_tol_cuda_games", "near_miss_cells"),
     "limits": LIMIT_KEYS,
     "controls": COUNT_KEYS + ("near_miss",),
     "stop": STOP_KEYS,
 }
 NEAR_MISS_CELL_KEYS = ("codes", "opponent")
+# [read]'s C1 tolerances on the GPU (LS1-R build M6b, owner R63): the read passes them to exploit.replay_ok under its
+# own key names (replay_count_tol_cuda_games, replay_differ_tol_cuda_games) in place of the skills gate file's [controls]
+C1_CUDA_KEYS = ("c1_count_tol_cuda_games", "c1_differ_tol_cuda_games")
 PER_SKILL = (("net", "hidden"), ("net", "rung"), ("fit", "final_epochs"))   # full per-skill tables (M6a), both teams
 OUT_MASK_RULE = "from_labels"                    # [net] out_mask: round 0's kept labels, cells.active_rule (design 3.6)
 SCHEDULES = ("cosine",)                          # [fit] schedule: the built ones (warm-up then cosine, design 3.7)
@@ -342,6 +345,8 @@ def _check_read(read: dict, g_cells: dict, specs: dict, skills_gates: exploit.Ex
     _increasing(read["path_times_s"], "[read] path_times_s", _positive)
     _whole(read["chunk_cells"], "[read] chunk_cells")
     _text(read["device"], "[read] device")
+    for key in C1_CUDA_KEYS:                     # C1 on the GPU (LS1-R build M6b, owner R63): game counts, 0 allowed
+        _whole(read[key], f"[read] {key}", 0)
     _near_miss_cells(read["near_miss_cells"], g_cells, specs, skills_gates)
 
 

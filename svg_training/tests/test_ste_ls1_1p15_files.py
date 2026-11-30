@@ -8,7 +8,8 @@
   near-miss opponent (guard_field) and one owner key: ``flips_max_games`` 31 (owner R52, 27 Nov 2026: "31"; the other
   15 owner keys as R48, ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B), and since the LS1-R build's merge M6a
   (R49; R53, R54, R59, R61, R62) [net] and [fit] whole, [data] features_check_atol and features_check_max_tie_share, [smoke] device and [stop]
-  not_distilled and fix_round (their values: tests/test_ste_ls1_distil_gates.py).
+  not_distilled and fix_round, and since merge M6b (R63) [read] device, chunk_cells and the two C1 CUDA keys (their
+  values: tests/test_ste_ls1_distil_gates.py).
 * The 1.6 m twins are unchanged (their own shas), so the 1.6 m record stays readable."""
 import copy
 import hashlib
@@ -30,6 +31,7 @@ TWINS_1P6 = {"configs/ste_l3/skills_gates.toml": "e16e77298833ca1a74b8154a175f88
 
 
 M6A_SECTIONS = ("net", "fit")
+M6B_READ_KEYS = ("device", "chunk_cells", "c1_count_tol_cuda_games", "c1_differ_tol_cuda_games")   # R63 (M6b)
 
 
 def sha(rel: str) -> str:
@@ -106,8 +108,12 @@ def test_the_distil_gate_file_differs_only_in_the_named_keys():
         del d["smoke"]["device"]
         for k in ("not_distilled", "fix_round"):
             del d["stop"][k]
+        for k in M6B_READ_KEYS:                                  # the build's (M6b, R63)
+            d["read"].pop(k, None)
     assert set(new["data"]) - set(old["data"]) == {"features_check_atol", "features_check_max_tie_share"}
+    assert set(new["read"]) - set(old["read"]) == {"c1_count_tol_cuda_games", "c1_differ_tol_cuda_games"}
     assert (old["smoke"]["device"], new["smoke"]["device"]) == ("cpu", "cuda")      # R62
+    assert (old["read"]["device"], new["read"]["device"]) == ("cpu", "cuda")        # R63
     assert n == o                                                # the other 15 owner keys and the rest as R48
 
 

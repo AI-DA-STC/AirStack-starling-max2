@@ -1,10 +1,10 @@
 INTERNAL · the latest status of STE's own learning track and the NUS port, overwritten at every update by the `train-status` skill · [../README.md](../README.md); the history: [LOG.md](LOG.md)
 
-**Status, 2026-11-30 18:50 (+08:00) (event: LS1.2 of record DISTILLED on both teams; two reviewers)** · RTX 5090 · GPU idle · 0 training processes
+**Status, 2026-11-30 21:15 (+08:00) (event: LS1.3 export PASS (T104) after a first FAIL (T103); networks bundled)** · RTX 5090 · GPU idle · 0 training processes
 
-**Main track:** route 3 at the 1.15 m tag: **LS1 passed** (the LS1-R build: per-skill networks, DISTILLED on both teams, T102); next LS1.3 export, the `[run0]` edit and the heads gate file, then LS1.4 head training · **Side track:** none running (known flaky test `test_record_steps` HUP trap under full-suite load)
+**Main track:** route 3 at the 1.15 m tag: LS1 passed (DISTILLED, T102) and **LS1.3 exported both networks (T104 PASS)**; next the `[run0]` edit and the heads gate file, then LS1.4 head training · **Side track:** none running (known flaky test `test_record_steps` HUP trap under full-suite load)
 
-**Plain summary.** Each team's scripted skills are now copied into small neural networks, one per skill, trained on the GPU. Replaying 1,000 games per match-up with the copies flying changes at most 10 games for Guard and 20 for Strike, against a limit of 31, and every control behaves as designed: the copy is good enough for the next stage, where the heads learn which skill to use when. Observed in the training simulator.
+**Plain summary.** Both teams' skill networks were saved as ONNX files (the format AirStack can run) and loaded back in a fresh program. The first try failed on Strike by a rounding-sized margin (0.000005 on commands of size 1): the limit was tighter than 32-bit arithmetic can hold for this network, and the saved graph itself was correct. With the owner's go (option 1) the limit was set from that measurement, a new check holds the saved copy to an exact 64-bit answer, and the re-run passed on both teams. The networks are now in git, so the laptop has them too.
 
 ## Watch
 
@@ -26,7 +26,7 @@ INTERNAL · the latest status of STE's own learning track and the NUS port, over
 | L2 Game rules in training | DONE | PyTorch | tier 1; tier 2 Isaac Lab | |
 | L3 Learner (two routes) | DONE | PyTorch | tier 1; tier 2 Isaac Lab (smoke) | |
 | L4–L6 pipeline check | DONE, both routes PIPELINE WORKS (INFO) | PyTorch | tier 1 fast engine; tier 2 Isaac Lab (smoke) | 2.29 of 20 GPU-h |
-| ▶ Route 3, LS1 Distil | **DISTILLED both teams** (LS1-R at 1.15 m, T102); LS1.3 export next | PyTorch | tier 1 fast engine (GPU) | the scripts copied into one network per skill |
+| ▶ Route 3, LS1 Distil | **DISTILLED both teams** (T102); **LS1.3 export PASS** (T104) | PyTorch | tier 1 fast engine (GPU) | the scripts copied into one network per skill |
 | Route 3, LS1.4 Head training | BUILT (M4), NOT STARTED: the `[run0]` edit and the heads gate file first | PyTorch | tier 1 fast engine | cap 5.5 GPU-h (R57) |
 | Route 3, LS2, self-play, LS3 | NOT STARTED (each needs its design note) | PyTorch | tier 1 fast engine | order by R41 |
 | L7–L9 | NOT STARTED | — | AirStack simulator; real flight | owner's gate |
@@ -41,8 +41,9 @@ INTERNAL · the latest status of STE's own learning track and the NUS port, over
 | — | GPU timing smoke | DONE (T99, INFO) | tier 1 (GPU) | 0.08 GPU-h |
 | LS1.1 | Distillation of record | DONE (T101); Guard's first folder ABORTED on GPU memory (T100), rerun alone | tier 1 (GPU) | 0.66 GPU-h |
 | LS1.2 | Copy check of record | **DISTILLED both teams** (T102, PASS): Guard worst 10, Strike 20 of 31; controls 65 / 64 PASS; two reviewers | tier 1 (GPU) | 0.44 GPU-h |
-| LS1.3 | Export and reload of both networks | NOT STARTED: next | CPU | — |
-| — | `[run0]` edit (R58) and the heads gate file | NOT STARTED: after LS1.3; a new file of record, announced | none | — |
+| LS1.3 | Export and reload of both networks | **PASS** (T104) after a FAIL (T103: Strike 4.77e-06 against 2e-06, float32 rounding); tolerance 2e-05 and a float64 control set before the re-run (owner option 1); one reviewer | CPU | 0 GPU-h |
+| — | Networks into git (`ste_provisional/skill_nets/`) | DONE (`b7900cf6`, sha256 equal to T101's) | none | — |
+| — | `[run0]` edit (R58) and the heads gate file | NOT STARTED: next; a new file of record, announced | none | — |
 | LS1.6 | Clips (3-D) | WAITING on VID-1 (2-D clips in T101) | — | — |
 
 GPU-h on route 3: 2.0 of 200 (`[budget_ls]`, R43).
@@ -52,14 +53,15 @@ GPU-h on route 3: 2.0 of 200 (`[budget_ls]`, R43).
 | ID | Plain name | Status |
 |---|---|---|
 | — | `test_record_steps` HUP trap flaky under full-suite load | NOT STARTED: side task |
+| — | Stale budget test (LS1.1 cap 0.8 → 3.0) | DONE (`db28ea91`) |
 | R60 | pytest-xdist on the laptop | pending (GETTING_STARTED) |
 | — | Learner v2 note | NOT STARTED: after LS1 (R37) |
 | NEAR-962 | Planned-pushes flight; the Crazyflie commanded gaps | unchanged from 24 Nov |
 
-**Next.** LS1.3 export and reload (CPU); then the `[run0]` edit and the heads gate file (announced); then LS1.4.
+**Next.** The `[run0]` edit of `skills_gates_1p15.toml` (R58) and the heads gate file with the bundled networks (announced, new files of record); the LS1.4 cap re-check by a timing measurement; then LS1.4 head training.
 
 **Waiting on you.** Nothing blocking. Open proposal: the parallel suite as the default command.
 
 **Usage:** today about 2.0 GPU-h (LS1.0 0.70, timing 0.08, LS1.1 0.66, LS1.2 0.44, scratch B and replay measurement about 0.45). Agents: M6a builder (Opus, about 0.5 M tokens) and QC (Sonnet), M6b builder (Opus, about 0.4 M) and QC (Sonnet), advisor (Opus agent, 0.2 M), record and result reviewers (Sonnet, about 0.6 M in all).
 
-**Ready to push.** 31 commits on `development` (this one included); mirror updated; push from GitHub Desktop.
+**Ready to push.** 35 commits on `development` (this one included); mirror updated; push from GitHub Desktop.

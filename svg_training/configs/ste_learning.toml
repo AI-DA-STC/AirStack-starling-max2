@@ -109,8 +109,8 @@ phase_cap_gpu_h = 200.0   # FIXED (owner, R43, 25 Nov 2026): the number the laun
 
 [budget_ls.task_cap_gpu_h]
 "LS1.0" = 1.0             # PROPOSED (lead, 30 Nov 2026, announced three times: the GPU smoke used about 0.77 GPU-h with one Strike batch left (fits 0.01; Guard read 0.18 done; Strike read 0.58); the network batches cost per game step, not per game, so small smoke batches take nearly a full batch's time; was 0.8, 0.6, 0.3 (M6b estimate), 0.05 (M6a), 0.0 on the CPU): smoke of the distillation and the read
-"LS1.1" = 0.8             # PROPOSED (lead, 25 Nov 2026: the split of R36's 1.0 GPU-h; route 3 has no cap, R39 and R43): distil both teams
-"LS1.2" = 0.8             # PROPOSED (lead, 30 Nov 2026: builder's estimate about 0.6 GPU-h for both teams at chunk_cells 26, the network arms not measured; the timing smoke confirms before launch (owner R63; LS1-R build M6b); was 0.0, CPU): equivalence read, both teams
+"LS1.1" = 2.0             # PROPOSED (lead, 30 Nov 2026, announced before launch: the GPU timing smoke measured a 2,000,000-row 40-epoch fit at 123 s and a collection round at 28 s, so 4 rounds, refits on 2, 4, 6 M rows and the final 8 M-row fit (E 62 at 3x128, 123 at 3x256) are about 0.7 GPU-h a team; 0.26 used by T93 and the timing smoke; was 0.8, R36 split): distil both teams
+"LS1.2" = 2.0             # PROPOSED (lead, 30 Nov 2026, announced before launch: the GPU smoke reads took 0.18 (Guard) and 0.69 (Strike) GPU-h at 24 games a cell, the network batches bound by game steps; the read of record adds 1,000 games a cell and C6, C7; was 0.8, 0.5 (M6b estimates)): equivalence read, both teams
 "LS1.3" = 0.0             # PROPOSED (workflow v3 section 5; CPU): export and reload of both skill networks
 "LS1.4" = 5.5             # FIXED (owner, R57, 28 Nov 2026: "raise to 5.5"; was 4.0, R43): head training on the skill network, both arms, clips included; route 2's comparison arm redone at 1.15 m (R51)
 "LS1.5" = 0.0             # PROPOSED (workflow v3 section 5; CPU): calibration read

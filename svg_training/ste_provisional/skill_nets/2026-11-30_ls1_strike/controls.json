@@ -1,0 +1,12 @@
+{
+ "ctl_labels_are_the_scripts": {
+  "status": "PASS",
+  "detail": "round 0: 0 of 2000000 kept rows differ from the scripts by more than [data] label_check_atol (0 not bit-equal, largest |difference| 0); round 1: 0 of 2000000 kept rows differ from the scripts by more than [data] label_check_atol (0 not bit-equal, largest |difference| 0); round 2: 0 of 2000000 kept rows differ from the scripts by more than [data] label_check_atol (0 not bit-equal, largest |difference| 0); round 3: 0 of 2000000 kept rows differ from the scripts by more than [data] label_check_atol (0 not bit-equal, largest |difference| 0)",
+  "phase": "collection"
+ },
+ "ctl_features_are_the_scripts": {
+  "status": "PASS",
+  "detail": "round 0: strike_sacrifice: 0 of 2000000 rows off by more than [data] features_check_atol, 81 ties excluded (tie share 4.1e-05), largest |difference| 1.79e-07; strike_converge: 0 of 2000000 rows off by more than [data] features_check_atol, 153 ties excluded (tie share 7.7e-05), largest |difference| 0; round 1: strike_sacrifice: 0 of 2000000 rows off by more than [data] features_check_atol, 172 ties excluded (tie share 8.6e-05), largest |difference| 1.79e-07; strike_converge: 0 of 2000000 rows off by more than [data] features_check_atol, 492 ties excluded (tie share 0.00025), largest |difference| 0; round 2: strike_sacrifice: 0 of 2000000 rows off by more than [data] features_check_atol, 168 ties excluded (tie share 8.4e-05), largest |difference| 1.79e-07; strike_converge: 0 of 2000000 rows off by more than [data] features_check_atol, 502 ties excluded (tie share 0.00025), largest |difference| 0; round 3: strike_sacrifice: 0 of 2000000 rows off by more than [data] features_check_atol, 286 ties excluded (tie share 0.00014), largest |difference| 1.79e-07; strike_converge: 0 of 2000000 rows off by more than [data] features_check_atol, 549 ties excluded (tie share 0.00027), largest |difference| 0",
+  "phase": "collection"
+ }
+}

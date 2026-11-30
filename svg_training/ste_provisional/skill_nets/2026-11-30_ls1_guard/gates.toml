@@ -1,0 +1,281 @@
+# Route 3 at the 1.15 m tag (owner R51, 27 Nov 2026; plan ste_learning/drafts/LS1_1P15_SWITCH.md, step A): a copy of
+# configs/ste_ls1/distil_gates.toml (sha256 5cce1245052f2e9ef87d6a3c83d2301f1161100ed818224b932b0248735ee6bb) with
+# [source] on the 1.15 m skills gate file and game file (tag_1p15), the Strike near-miss opponent guard_field (the
+# 1.15 m maximin script, T50; lead's call) in place of guard_mark_edge, and the owner's limits set from the 1.15 m
+# calibration (owner R52, 27 Nov 2026: flips_max_games 31, the other owner keys as R48). tests/test_ste_ls1_1p15_files.py
+# checks it equals that file except those keys and this header. The build rewrites it (R49). Below: the 1.6 m file's
+# own header.
+#
+# LS1-R build, merge M6a (30 Nov 2026; plan ste_learning/drafts/LS1R_BUILD_1P15_PLAN.md sections 1, 2 and 7, design
+# ste_learning/drafts/LS1_REDESIGN.md 3.7 and 3.8): [net] (arch, features, out_mask, per-skill [net.hidden] and
+# [net.rung]), [fit] (lr_final, schedule, warmup_share, own_row_weight, per-skill [fit.final_epochs]), [data]
+# features_check_atol, [smoke] device (owner R62: the smoke trains on the GPU) and [stop] (owner R59) changed; every new
+# value PROPOSED with its source on its line; the owner's keys (R52) untouched. The 1.6 m file stays a frozen record:
+# the M6a loader refuses it. The lead hashes this file once, after M6b and its measured values.
+#
+# LS1-R build, merge M6b (30 Nov 2026; plan section 3, "GPU training and GPU replays in M6", owner R63): the read
+# (LS1.2) plays on the GPU against a reference played on the same device: [read] device, its chunk_cells re-measured on
+# the RTX 5090, and C1's two CUDA tolerances c1_count_tol_cuda_games and c1_differ_tol_cuda_games (this file's own keys,
+# not the skills gate file's [controls]); every new value PROPOSED with its source on its line; the owner's keys (R52)
+# untouched.
+#
+# Route 3, stage LS1: the distillation gate file (task LS1-M2-T1; plan ste_learning/drafts/LS1_TASK_PLAN.md, section 3;
+# workflow ste_learning/drafts/LS_EXECUTION_WORKFLOW.md section 5). Loaded by ste/distil.load_distil_gates: every key
+# below is required, none has a code default, no unknown key or section is accepted.
+# Read by: scripts/ste_ls1_distil.py (jobs LS1.0 smoke on the CPU, LS1.1 distil on the GPU; task LS1-M2-T4) and
+# scripts/ste_ls1_equivalence.py (job LS1.2, the equivalence read; on the GPU since M6b, owner R63; tasks LS1-M2-T5,
+# T6).
+#
+# Status of the values. [limits] and the owner's [controls] keys are the owner's (R38): they hold a FILL_ string until
+# the owner sets them from the calibration read (LS1.5), and a run of record refuses the file while any is FILL_ (exit
+# 2); under --smoke the steps that need them are written NOT_RUN. [read] alpha, interval and correction are PROPOSED
+# (OP-11) and confirmed by the owner with the limits (OQ-3). Every other value is PROPOSED: its source is on its line
+# (the plan's section 1 table, workflow v3, review A, or "the builder's" where the plan gives none). The lead fills the
+# owner's values, QC reads the file and the lead hashes it before LS1.1 (plan section 7, lead step 3); the stop rules
+# below are pre-registered with that hash (R47).
+#
+# Training simulator, tier 1 (fast engine); observed in the training simulator. Not for flight.
+
+[run]
+task = "LS1.1"                     # the budget key of the GPU job (configs/ste_learning.toml [budget_ls]); LS1.0 runs this file with --smoke
+device = "cuda"                    # the device of LS1.1 (collection and fit); the smoke uses [smoke] device
+
+[source]
+# The pins (refused on any change): the skills gate file (its [players] order is the code order, its [learner] the
+# two-level lists, its [games] base the game), the cells of the read (shared with the calibration, one ruler), the
+# scripts the network copies, and the game file the network is trained and read on (the skills gate file's base).
+skills_gates = "configs/ste_ls1/skills_gates_1p15.toml"
+skills_gates_sha256 = "9d5bcf923fc425b3794d8b80120ddae9c7aa53523a01fcb57a261f09445a365b"
+cells = "configs/ste_ls1/cells.toml"
+cells_sha256 = "464fa2db50ab78353604de25f0291e7ea0c3a16490d11425dd9190630ec221fd"
+scripted_sha256 = "b7ccafdeaa4b01c72f0ea9fa20a846e29556eaaa1c7223aee2191b76995bad3a"
+game_file = "configs/ste_l011/tag_1p15.toml"
+game_sha256 = "b2e09683f7088964a7d1ca15dfc9c98d1e04c15e96b14196d6971afb75f27580"
+
+[data]
+# The collection of each relabelling round (task LS1-M2-T2). A game flies one mode, drawn per game: uniform (one code
+# on every drone all game), mix (a free combination all game) or random (a new two-level choice every hold ticks).
+games = 4096                       # PROPOSED (workflow section 5 row LS1.1-G): games at once per round
+ticks_per_round = 600              # PROPOSED (workflow section 5 row LS1.1-G)
+hold = 12                          # PROPOSED: the random mode's decision ticks, the skills gate file's [trainer] decision_ticks
+uniform_share = 0.5                # PROPOSED (review A F1, workflow section 3: uniform at least half)
+mix_share = 0.25                   # PROPOSED (the builder's split of the rest)
+random_share = 0.25                # PROPOSED (the builder's split of the rest)
+absent_min_share = 0.2             # PROPOSED (review A F6: kept rows with a mate absent; measured natural share 0.22 Guard, 0.27 Strike AT 1.6 m; re-measured at 1.15 m in step C of LS1_1P15_SWITCH.md)
+keep_rows = 2_000_000              # PROPOSED (bridge plan): rows kept per round
+switch_jump = 0.2                  # PROPOSED (scout probe): a label jump above this (max channel, one tick) marks a switch
+switch_window_ticks = 12           # PROPOSED (the builder's: one decision): ticks a switch mark is held
+switch_floor = 1.0                 # PROPOSED (the builder's: the mean weight): the least keep weight of a near-switch row
+seed = 150001                      # PROPOSED (C8): the data's games and schedule
+pool_seed = 150002                 # PROPOSED (C8): the opponent pool's draws
+# The control ctl_labels_are_the_scripts (task LS1-M2-T4) compares each kept row's labels with every script recomputed on
+# that row alone; not bit for bit: the batch layout moves the last bits (plan constraint 8). Measured on the CPU 26 Nov
+# 2026: at most 7.2e-07 over about 8.7 million rows of both teams (net-flown games included), 8.3e-07 in one smoke round
+# of 4,858 rows; headroom, not a bound. Not measured on CUDA.
+label_check_atol = 1e-05           # PROPOSED (the builder's, from that measurement): the largest |difference| per channel
+# The control ctl_features_are_the_scripts (C9, LS1_REDESIGN.md 3.3; LS1R_BUILD_1P15_PLAN.md section 1): the commands of
+# strike_sacrifice and strike_converge rebuilt from the R3 features with the ported closed forms equal the labels on
+# every kept row, each channel within this; ties (a switch quantity within this of its threshold) excluded and counted.
+features_check_atol = 5e-05        # PROPOSED (LS1_REDESIGN.md 3.3 and 3.8; the pilots' stage 0d: 5.2e-06 at most at 1.6 m)
+# C9's tie ceiling: a skill whose ties exceed this share of its checked rows fails C9 (exit 6, as a miss), so a broken R3
+# column sitting at its threshold cannot make every row a tie and pass vacuously.
+features_check_max_tie_share = 0.001  # PROPOSED (lead, 30 Nov 2026: QC M6a; measured 2e-05 and 8e-05 on the 1.15 m check's round 0, Strike)
+
+[dagger]
+# The script-flown share of each relabelling round, round 0 first (bridge plan): round 0 is flown by the scripts only.
+script_share = [1.0, 0.5, 0.25, 0.0]
+
+[net]
+# The per-skill networks of the LS1-R design (LS1_REDESIGN.md 3.4 to 3.6): one MLP per skill (Linear + ELU), the skill's
+# own features at its rung, outputs in the zone-line frame, a [K, 4] output mask set from round 0's labels.
+arch = "per_skill_v1"              # PROPOSED (LS1_REDESIGN.md 3.8): ste/skill_net.ARCH
+features = "frame_v1"              # PROPOSED (LS1_REDESIGN.md 3.8): ste/skill_net.FEATURES
+out_mask = "from_labels"           # PROPOSED (LS1_REDESIGN.md 3.6, 3.8): active channels of round 0's kept labels (cells.active_rule)
+zeroed_inputs = [6, 7, 10, 11]     # PROPOSED (workflow section 3, OP-5): yaw sine and cosine, time left, team flag
+std_floor = 0.01                   # PROPOSED (the builder's; the pilots' and the 1.15 m check's 0.01): the input normaliser's least standard deviation
+
+[net.hidden]
+# Hidden widths per skill, every skill of both teams (no default). 3x256 for the three skills of the 1.15 m check's B
+# test (owner R61; lead's decision, LS1R_BUILD_1P15_PLAN.md section 2: M6 carries 3x256 from the start), 3x128 for the
+# others (the pilots' size, LS1_REDESIGN.md 3.4). The one fix round may change these (R59).
+guard_parked_centre = [128, 128, 128]  # PROPOSED (pilots, LS1_REDESIGN.md 3.4)
+guard_parked_ring = [128, 128, 128]    # PROPOSED (pilots; the 1.15 m check)
+guard_mark_edge = [256, 256, 256]      # PROPOSED (the 1.15 m check's B test, R61, PASS 30 Nov 2026)
+guard_mirror = [256, 256, 256]         # PROPOSED (the 1.15 m check's B test, R61, PASS 30 Nov 2026)
+guard_field = [128, 128, 128]          # PROPOSED (pilots; the 1.15 m check)
+strike_straight = [128, 128, 128]      # PROPOSED (pilots; the 1.15 m check)
+strike_flank = [128, 128, 128]         # PROPOSED (pilots; the 1.15 m check)
+strike_high = [128, 128, 128]          # PROPOSED (pilots; the 1.15 m check)
+strike_low = [128, 128, 128]           # PROPOSED (pilots; the 1.15 m check)
+strike_sacrifice = [128, 128, 128]     # PROPOSED (pilots; the 1.15 m check)
+strike_converge = [256, 256, 256]      # PROPOSED (the 1.15 m check's B test, R61, PASS 30 Nov 2026)
+
+[net.rung]
+# The inputs per skill (LS1_REDESIGN.md 3.3; LS1R_BUILD_1P15_PLAN.md section 1): Guard every skill R2
+# (guard_parked_centre's channels masked to exact 0 by out_mask; owner R54 for guard_field), Strike R2 but R3 on
+# strike_sacrifice and strike_converge (owner R53). Not changed by the fix round (R59: new inputs are a later build).
+guard_parked_centre = "R2"         # PROPOSED (pilot S1; plan section 1)
+guard_parked_ring = "R2"           # PROPOSED (pilot S1; plan section 1)
+guard_mark_edge = "R2"             # PROPOSED (pilot S1; plan section 1)
+guard_mirror = "R2"                # PROPOSED (pilot S1; plan section 1)
+guard_field = "R2"                 # PROPOSED (pilot S1; owner R54)
+strike_straight = "R2"             # PROPOSED (pilot S2; plan section 1)
+strike_flank = "R2"                # PROPOSED (pilot S2; plan section 1)
+strike_high = "R2"                 # PROPOSED (pilot S2; plan section 1)
+strike_low = "R2"                  # PROPOSED (pilot S2; plan section 1)
+strike_sacrifice = "R3"            # PROPOSED (pilot S2; owner R53)
+strike_converge = "R3"             # PROPOSED (pilot S2; owner R53)
+
+[fit]
+# The fit of every round (LS1_REDESIGN.md 3.7, as the 1.15 m check's lsr.fit_skill): per size group, Adam, steps =
+# ceil(epochs x rows / batch), each step a batch drawn with replacement from a CPU generator seeded with seed, a linear
+# warm-up over warmup_share of the steps then a cosine from lr to lr_final, the masked per-skill loss with the own-row
+# weight. Rounds before the last fit epochs; the last round of the run fits [fit.final_epochs] per skill.
+epochs = 40                        # PROPOSED (bridge plan; LS1_REDESIGN.md 3.7: rounds 0 to 2)
+lr = 0.001                         # PROPOSED (bridge plan; the pilots)
+lr_final = 1e-05                   # PROPOSED (LS1_REDESIGN.md 3.7; the pilots' and the 1.15 m check's cosine end)
+schedule = "cosine"                # PROPOSED (LS1_REDESIGN.md 3.7; the pilots)
+warmup_share = 0.02                # PROPOSED (LS1_REDESIGN.md 3.7; the pilots' 2 % warm-up)
+own_row_weight = 2.0               # PROPOSED (LS1_REDESIGN.md 3.7; the pilots)
+batch = 8192                       # PROPOSED (bridge plan; the pilots)
+seed = 150003                      # PROPOSED (C8; the 1.15 m check's fit seed)
+
+[fit.final_epochs]
+# The last round's epochs per skill, every skill of both teams (no default): E = 1.5 x steps x 8,192 / 8,000,000 rows,
+# rounded up (LS1_REDESIGN.md 3.7's rule): 62 for 40,000 steps (the pilots), 123 for 80,000 steps (the B test's three
+# 3x256 skills; LS1R_BUILD_1P15_PLAN.md sections 1 and 2). The one fix round may change these (R59).
+guard_parked_centre = 62           # PROPOSED (40,000 steps, pilots; plan section 1)
+guard_parked_ring = 62             # PROPOSED (40,000 steps, pilots; plan section 1)
+guard_mark_edge = 123              # PROPOSED (80,000 steps, the B test; plan section 2)
+guard_mirror = 123                 # PROPOSED (80,000 steps, the B test; plan section 2)
+guard_field = 62                   # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_straight = 62               # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_flank = 62                  # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_high = 62                   # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_low = 62                    # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_sacrifice = 62              # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_converge = 123              # PROPOSED (80,000 steps, the B test; plan section 2)
+
+[report]
+# The fit report's final read: a fresh, unweighted, net-flown collection (task LS1-M2-T3). Sizes the builder's.
+games = 1024                       # PROPOSED (the builder's)
+ticks = 600                        # PROPOSED (the builder's: one round's length)
+seed = 150004                      # PROPOSED (C8)
+hold_bins_ticks = [0, 12, 60, 240, 600]   # PROPOSED (the builder's): bin edges of the ticks a flown code has been held
+
+[clips]
+# 2-D clips with the height panel: each code below flown by the network beside the same start flown by the scripts
+# (task LS1-M2-T4). Video sizes as the skills gate file's [videos]; counts the builder's.
+games = 4                          # PROPOSED (the builder's): starts played per code
+keep = 1                           # PROPOSED (the builder's): clips kept per code (workflow section 5: 4 clips per side)
+seed = 150005                      # PROPOSED (C8)
+max_ticks = 2400
+speed = 8
+fps = 10
+dpi = 50
+
+[clips.codes]
+guard = ["guard_parked_ring", "guard_field", "guard_mark_edge", "guard_mirror"]          # PROPOSED (the builder's)
+strike = ["strike_sacrifice", "strike_converge", "strike_flank", "strike_straight"]     # PROPOSED (the builder's)
+
+[smoke]
+# Job LS1.0 (OP-15): --smoke runs this same file on [smoke] device (the GPU since R62), not of record (R2 B1). The rule (design check of M2):
+# collection plays [smoke] games x ticks for the first [smoke] rounds entries of [dagger] script_share; the keep takes
+# min(keep_rows, the rows collected) rows and an absent quota of at most the absent rows there are; the report plays
+# [smoke] games and ticks; the clips play [smoke] games and ticks with at most one code; the read plays [smoke]
+# read_games starts per cell (ste/distil.py SMOKE_RULE).
+games = 16                         # PROPOSED (workflow section 5 row LS1.0)
+rounds = 2                         # PROPOSED (workflow section 5 row LS1.0)
+ticks = 120                        # PROPOSED (the builder's)
+read_games = 24                    # PROPOSED (workflow section 5 row LS1.0)
+device = "cuda"                    # PROPOSED (owner R62, 30 Nov 2026: every PyTorch fit trains on the GPU; LS1.0 at 0.3 GPU-h, configs/ste_learning.toml, was 0.05)
+
+[read]
+# The equivalence read (tasks LS1-M2-T5, T6). Its game count per cell is cells.toml [read] games_per_cell (one ruler,
+# B-6); its game length, cap check and starts are the pinned skills gate file's [run] ticks_cap, cap_check_every_ticks
+# and its T44 reference's seed (CA-3). Per-cell intervals at adjusted_z(alpha, m), m the side's gated cells; the
+# pooled row at plain alpha (C7).
+alpha = 0.05                       # FIXED (owner, R48, 26 Nov 2026, OQ-3: "accept recommended")
+interval = "newcombe_hybrid"       # FIXED (owner, R48, 26 Nov 2026, OQ-3: "accept recommended")
+correction = "bonferroni_per_side" # FIXED (owner, R48, 26 Nov 2026, OQ-3: "accept recommended")
+path_times_s = [1, 3, 10]          # PROPOSED (workflow section 5): flight-path distance marks
+# chunk_cells on the GPU (measured 30 Nov 2026, RTX 5090, 1,000 games a cell, scratch runs/ of M6b's worktree): seconds
+# per cell fall as the batch grows (mixed cells, Guard v strike_converge: scripts 11.8 / 3.2 / 1.9 / 1.25 s at 1 / 5 / 10
+# / 20 cells, the oracle with its labeller 13.1 / 4.6 / 3.4 / 2.73 s; Strike info cells: scripts 1.50 / 1.06 / 0.88 s
+# at 13 / 20 / 26, oracle 3.02 / 2.63 / 2.45 s); peak GPU memory 0.43 GiB at 26 cells. The groups of one opponent and
+# kind hold at most 26 cells (Strike's info cells; mixed 20, fixed 5 or 6), so 26 plays each group in one batch.
+chunk_cells = 26                   # PROPOSED (lead, 30 Nov 2026, R63: measured on the RTX 5090, above; was 6, measured on the CPU 25 Nov 2026)
+device = "cuda"                    # PROPOSED (owner R63, 30 Nov 2026: the read replays on the GPU, every reference arm on the same device; CPU is the fallback, a new run folder with this same file)
+# C1 on the GPU (exploit.replay_ok's CUDA branch, a detail-only difference ignored by design): the scripts arm's holds
+# and reaches within c1_count_tol_cuda_games of T44's and at most c1_differ_tol_cuda_games games with another outcome,
+# per fixed cell. On the CPU C1 stays exact (every game equal) and these two are not read.
+c1_count_tol_cuda_games = 0        # PROPOSED (lead, 30 Nov 2026, R63: T50 step C0 30 of 30 exact; the 1.15 m check's GPU script-oracle replay changed 0 outcomes in 280 cells)
+c1_differ_tol_cuda_games = 0       # PROPOSED (lead, 30 Nov 2026, R63: as c1_count_tol_cuda_games; a miss stops the read, INCONCLUSIVE, exit 6)
+# The near-miss noise arm (C7) draws cell i, drone slot m from its own generator seeded noise_seed + i x team size + m,
+# i the cell's index in the side's full cell list (the calibration's rule; design check of M2, task LS1-M2-T5).
+noise_seed = 150007                # PROPOSED (C8 block, the next free number)
+
+[read.near_miss_cells]
+# The cells of the near-miss controls C6 (systematic: bias, turn and one arm per switch player of the side) and C7
+# (random: noise), at cells.toml [read] games_per_cell games each (OP-20: fixed cells plus a mixed one). A cell is one
+# code of the side (its fixed cell) or a cells.toml [mixed] combination, against a script of the other team's
+# [players]. Every switch player of the side flies in at least one cell (the loader refuses otherwise). Opponents: the
+# skills gate file's maximin scripts. Cost (the builder's count): Guard 4 cells x 3 kinds + 1 switch cell = 13
+# cell-plays; Strike 5 x 3 + 4 = 19.
+guard = [
+    { codes = ["guard_field"], opponent = "strike_straight" },
+    { codes = ["guard_mark_edge"], opponent = "strike_straight" },
+    { codes = ["guard_parked_centre"], opponent = "strike_straight" },
+    { codes = ["guard_mark_edge", "guard_mirror", "guard_parked_centre"], opponent = "strike_straight" },
+]
+strike = [
+    { codes = ["strike_sacrifice"], opponent = "guard_field" },
+    { codes = ["strike_converge"], opponent = "guard_field" },
+    { codes = ["strike_flank"], opponent = "guard_field" },
+    { codes = ["strike_straight"], opponent = "guard_field" },
+    { codes = ["strike_high", "strike_straight", "strike_flank"], opponent = "guard_field" },
+]
+
+[limits]
+# The owner's (R38), set from the calibration read (LS1.5). Command error: an active channel's RMSE, an unused
+# channel's largest output, the zero-command skill's largest output; games changed (b + c) per cell; the per-cell and
+# pooled intervals inside the margins; with end_time_gated, the mean |end-tick difference| per cell (OP-18).
+# end_time_max_ticks is required and a number whatever end_time_gated says (no FILL_ survives into a run of record).
+cmd_rmse_max = 0.05  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+cmd_unused_max_abs = 0.05  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+cmd_zero_skill_max_abs = 0.005  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+flips_max_games = 31  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's rule at 1.15 m (6 games of room on bias 0.05 and turn 6 deg; Strike noise 0.02 changes up to 31, step D); R48 set 30 at 1.6 m
+cell_margin = 0.045  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+pooled_margin = 0.01  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+end_time_gated = false  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+end_time_max_ticks = 3.0  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's value; not read while end_time_gated is false
+
+[controls]
+# The owner's (R38, OP-21, OQ-3): at least this many cells miss for the permuted codes (C3, C5; the permutation is
+# cells.toml [permutation]) and for an unfitted network (C4).
+permuted_min_miss_cells = 15  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+unfitted_min_miss_cells = 15  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+
+[controls.near_miss]
+# The owner's (OQ-3), set with the limits so the two cannot contradict each other: bias on xy (C6), a turn of xy in
+# degrees (C6), noise (C7, which must pass).
+bias = 0.05  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+rotate_deg = 6.0  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+noise = 0.02  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+
+[controls.near_miss.switch]
+# One moved-switch player per key, at this value in that player's unit (opponents/perturbed.py SWITCHES): Strike
+# SacrificeMovedEntry, ConvergeMovedGather, FlankMoved; Guard FieldMovedRange (C6).
+sacrifice_entry_rad = 0.6109  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+converge_gather_rad = 0.15  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+flank_margin_m = 0.9  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+field_range_m = 1.5  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B): R48's 1.6 m value kept at 1.15 m
+
+[stop]
+# The stop rules of LS1 (workflow section 5), as the owner acknowledged them on 25 Nov 2026 (R47): pre-registered with
+# this file's hash.
+control_fails = "A control fails: the verdict is INCONCLUSIVE (exit 6). The cause is found and fixed on the CPU, and the read is repeated once, announced with its cost."
+# not_distilled: the owner's wording (R59, 28 Nov 2026: "a, fix round as drafted"); fix_round agrees with it.
+not_distilled = "NOT DISTILLED: no limit is moved. One announced fix round is allowed. It may change only `[data]`, `[dagger]`, `[net] hidden`, `[net] zeroed_inputs` and `[fit] final_epochs`; not `[net.rung]` (new inputs are a named later build, R47). If it still fails, LS1 stops and the record says which skills do not copy and why."
+fix_round = "The one fix round (R59) may change only these items of this file: the data mix ([data]), the relabelling rounds ([dagger]), the network sizes per skill ([net.hidden]), [net] zeroed_inputs and the last round's epochs per skill ([fit.final_epochs]). It cannot change [net.rung] or add network inputs: new inputs are a named later build (R47)."
+one_side_only = "Dropped (R47): head training (LS1.4) starts only after DISTILLED on both sides. A side DISTILLED alone is reported and waits for the other."

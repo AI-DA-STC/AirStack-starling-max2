@@ -1,0 +1,7 @@
+{
+ "ctl_labels_are_the_scripts": {
+  "status": "PASS",
+  "detail": "round 0: 0 of 2000000 kept rows differ from the scripts by more than [data] label_check_atol (0 not bit-equal, largest |difference| 0); round 1: 0 of 2000000 kept rows differ from the scripts by more than [data] label_check_atol (0 not bit-equal, largest |difference| 0); round 2: 0 of 2000000 kept rows differ from the scripts by more than [data] label_check_atol (0 not bit-equal, largest |difference| 0); round 3: 0 of 2000000 kept rows differ from the scripts by more than [data] label_check_atol (0 not bit-equal, largest |difference| 0)",
+  "phase": "collection"
+ }
+}

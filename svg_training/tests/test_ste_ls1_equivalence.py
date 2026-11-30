@@ -1176,6 +1176,8 @@ def test_the_job_must_match_the_device(tmp_path, monkeypatch):
     assert problem(0, "cpu") is None and problem(None, "cpu") is None and problem(None, "cuda") is None
     assert "0 GPU-h" in problem(0, "cuda")
     assert "keep the two equal" in problem(0.5, "cuda", cap_h=1.0)
+    for device in ("cpu", "cuda"):                                   # QC M6b: a negative gpu_h is refused
+        assert "0 or above" in problem(-0.5, device)
     assert "a GPU job" in problem(0.5, "cpu")
     monkeypatch.setattr(eq.torch.cuda, "is_available", lambda: False)
     assert "sees no GPU" in problem(0.5, "cuda") and "sees no GPU" in problem(None, "cuda")
@@ -1239,6 +1241,29 @@ def test_every_reference_is_this_reads_own_scripted_arm(smoke_read):
             assert reader.path(ref_batch).parent == smoke_read["run_dir"] / eq.GAMES_DIR
             assert ref_batch.cells[i].index == c.index
             assert reader.reference(c)["outcome"].shape == (ctx.n,)
+
+
+def test_the_deterministic_context_restores_the_setting():
+    """``eq.deterministic()`` (shared with scripts/ste_ls1_clips.py's replays): True inside, the previous setting
+    restored after, also after an error."""
+    before = torch.are_deterministic_algorithms_enabled()
+    with eq.deterministic():
+        assert torch.are_deterministic_algorithms_enabled()
+    assert torch.are_deterministic_algorithms_enabled() == before
+    with pytest.raises(RuntimeError, match="inside"), eq.deterministic():
+        raise RuntimeError("inside")
+    assert torch.are_deterministic_algorithms_enabled() == before
+
+
+def test_the_docstring_states_the_fallback_chunk_c1_on_cuda_and_old_folders():
+    """QC M6b: the docstring says chunk_cells 26 was measured on the GPU only and a CPU fallback passes --chunk 6;
+    that C1 on cuda checks holds, reaches and outcome differences only (not the tick-cap late games or the games
+    count); and that an unfinished read folder started before M6b is refused on resume (run.json gained device,
+    cpu_fallback)."""
+    doc = " ".join(eq.__doc__.split())
+    assert "measured on the GPU only" in doc and "--chunk 6" in doc
+    assert "not the tick-cap late games or the games count" in doc
+    assert "started before M6b" in doc and "refused on resume" in doc
 
 
 def test_main_runs_deterministic_and_restores_the_setting(tmp_path, monkeypatch):

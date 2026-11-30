@@ -59,11 +59,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
+
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")       # before torch: the read's deterministic cuBLAS (R63)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "source"))
@@ -371,14 +374,16 @@ def task_cap_gpu_h() -> float:
 # ============================================================================================ the replays
 def replay(read: Read, batch_name: str, keep: list[int]):
     """The read's batch ``batch_name`` played again whole, as ``eq.play_batch`` plays it (its players from
-    ``eq.arms``, its pairs from ``cells.cell_of``, hold ``eq.HOLD_TICKS``), keeping every step of the games ``keep``."""
+    ``eq.arms``, its pairs from ``cells.cell_of``, hold ``eq.HOLD_TICKS``, under ``eq.deterministic`` as the read's
+    ``main``), keeping every step of the games ``keep``."""
     ctx, batch = read.ctx, read.batches[batch_name]
     net = ctx.net if batch.arm in (eq.NET, eq.PERMUTED) else None
     players = eq.arms(ctx.side, batch.arm, g=ctx.g, among=batch.cells, cfg=ctx.cfg, n=ctx.n, device=ctx.device,
                       seed=ctx.seed, net=net, net_sha256=ctx.net_sha if net is not None else None)
     pairs = [cells.cell_of(ctx.side, name, cell.opponent) for name, cell in zip(players, batch.cells)]
-    return r3.capture_trained(ctx.cfg, ctx.g.skills_gates.run["size"], ctx.ref, pairs, ctx.n, ctx.device, ctx.seed,
-                              ctx.ticks, None, eq.HOLD_TICKS, list(keep), players=players)
+    with eq.deterministic():
+        return r3.capture_trained(ctx.cfg, ctx.g.skills_gates.run["size"], ctx.ref, pairs, ctx.n, ctx.device,
+                                  ctx.seed, ctx.ticks, None, eq.HOLD_TICKS, list(keep), players=players)
 
 
 def _record(pg: dict) -> dict:

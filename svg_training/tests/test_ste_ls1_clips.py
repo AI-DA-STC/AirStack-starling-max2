@@ -405,8 +405,8 @@ def test_a_cpu_fallback_read_is_rebuilt_on_the_cpu(tmp_path):
     read = cli.load_read(folder, [path])
     assert read.ctx.device == "cpu" and read.ctx.args.cpu_fallback
     without = [a for a in cli._read_argv(folder, run, path) if a != "--cpu-fallback"]
-    ctx, why = eq.prepare(eq.parse(without))
-    assert ctx is None or ctx.device != "cpu"                        # the flag is what keeps it on the CPU
+    ctx, why = eq.prepare(eq.parse(without))                         # the flag is what keeps it on the CPU: without
+    assert ctx is None and why == "the read plays on cuda but the launcher asked for 0 GPU-h (a CPU job)"   # it, cuda
 
 
 def test_the_docstring_no_longer_calls_the_read_a_cpu_job():
@@ -435,3 +435,22 @@ def test_gpu_a_gpu_read_is_rebuilt_on_cuda(tmp_path):
         assert eq.main(argv) == EXIT_DONE
     read = cli.load_read(folder, [path])
     assert read.ctx.device == "cuda" and {e["device"] for e in read.layout.values()} == {"cuda"}
+
+
+def test_the_replays_run_deterministic_and_restore_the_setting(tiny_read, monkeypatch):
+    """QC M6b: a replay of a read batch runs as the read played it, under ``torch.use_deterministic_algorithms(True)``
+    (``eq.deterministic``), the previous setting restored after; ``CUBLAS_WORKSPACE_CONFIG`` is set at the top of the
+    script, before torch is imported."""
+    read = cli.load_read(tiny_read["folder"], [tiny_read["net"]])
+    seen, real = [], r3.capture_trained
+
+    def spy(*a, **k):
+        seen.append(eq.torch.are_deterministic_algorithms_enabled())
+        return real(*a, **k)
+    monkeypatch.setattr(r3, "capture_trained", spy)
+    before = eq.torch.are_deterministic_algorithms_enabled()
+    name = next(b for b in read.batches if eq.stage_of(b) == eq.STAGE_C1)
+    cli.replay(read, name, [0])
+    assert seen == [True] and eq.torch.are_deterministic_algorithms_enabled() == before
+    text = (SCRIPTS / "ste_ls1_clips.py").read_text()
+    assert text.index('os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")') < text.index("import torch")

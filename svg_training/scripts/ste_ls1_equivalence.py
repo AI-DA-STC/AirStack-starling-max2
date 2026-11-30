@@ -33,7 +33,12 @@ when it returns: tests call it in-process). ``layout.json`` records each batch's
 one. **Fallback:** a read that must move to the CPU after a GPU start (C2 not exact or the determinism test failing on
 the GPU, plan section 3) is a new run folder with the same gate file and ``--cpu-fallback`` (the device cpu in place of
 the file's, recorded in run.json and layout.json, a CPU job; no limit moves): never resumed in the GPU folder, which
-refuses the changed device.
+refuses the changed device. ``[read] chunk_cells`` (26) was measured on the GPU only: a CPU fallback should pass
+``--chunk 6`` (the CPU measurement), recorded in run.json, which does not change whether the read is of record.
+C1 on cuda (``exploit.replay_ok``'s CUDA branch) checks holds, reaches and outcome differences only, not the tick-cap
+late games or the games count, so a tick-cap mismatch with T44 is caught on the CPU only.
+An unfinished read folder started before M6b is refused on resume (its run.json lacks ``device`` and
+``cpu_fallback``): it needs a new run folder.
 
 The network (refused, exit 2, before anything is written; design check of M2): a ``fit_report.json`` must lie beside the
 file, complete, naming the file's sha256 (``net_sha256``) and this gate file's (``gates_sha256``), and outside --smoke of
@@ -121,6 +126,7 @@ batch. Loops run over cells, marks, codes and the M drones of a team only, never
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -938,7 +944,8 @@ def parse(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--smoke", action="store_true", help="job LS1.0's read: [smoke] read_games starts on [smoke] "
                                                          "device, not of record")
     ap.add_argument("--cpu-fallback", action="store_true",
-                    help="the plan's fallback (R63): play on the CPU with this same gate file, in a new run folder")
+                    help="the plan's fallback (R63): play on the CPU with this same gate file, in a new run folder "
+                         "(pass --chunk 6: chunk_cells 26 was measured on the GPU only)")
     ap.add_argument("--allow-code-change", action="store_true",
                     help="resume although the code differs from the first launch's (recorded in code.json)")
     ap.add_argument("--chunk", type=int, default=None, help="cells per game batch (default [read] chunk_cells)")
@@ -966,6 +973,8 @@ def _job_problem(args: argparse.Namespace, device: str) -> str | None:
     cuda = str(device).startswith("cuda")
     if path.is_file():
         gpu_h = json.loads(path.read_text()).get("gpu_h", 0)
+        if not (isinstance(gpu_h, (int, float)) and math.isfinite(gpu_h) and gpu_h >= 0):
+            return f"job.json gpu_h {gpu_h!r}: the GPU-hours asked for must be a number 0 or above"
         if gpu_h > 0:
             if abs(gpu_h - args.cap_h) > GPU_H_TOLERANCE:
                 return f"the launcher asked for {gpu_h} GPU-h, --cap-h is {args.cap_h}: keep the two equal"
@@ -1650,14 +1659,22 @@ def run(ctx: Ctx, guard: RunGuard, batches: list[Batch]) -> int:
     return EXIT_CONTROL_FAILED if res["verdict"] == INCONCLUSIVE else EXIT_DONE
 
 
-def main(argv: list[str] | None = None) -> int:
-    """The read (module docstring) under ``torch.use_deterministic_algorithms(True)``; the previous setting restored."""
+@contextlib.contextmanager
+def deterministic():
+    """``torch.use_deterministic_algorithms(True)`` inside, the previous setting restored after (an error included):
+    the read's ``main`` and the replays of its batches (``scripts/ste_ls1_clips.py``) run under it (R62, R63)."""
     was = torch.are_deterministic_algorithms_enabled()
     torch.use_deterministic_algorithms(True)
     try:
-        return _main(parse(list(sys.argv[1:] if argv is None else argv)))
+        yield
     finally:
         torch.use_deterministic_algorithms(was)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """The read (module docstring) under :func:`deterministic`; the previous setting restored."""
+    with deterministic():
+        return _main(parse(list(sys.argv[1:] if argv is None else argv)))
 
 
 def _main(args: argparse.Namespace) -> int:

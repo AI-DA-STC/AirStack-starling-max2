@@ -4,13 +4,34 @@ INTERNAL · the lab's AI-assistant hand-over notes: where the work stands, what 
 
 > **How to use this file.** Read it at the start of a session, after [../../CLAUDE.md](../../CLAUDE.md).
 > §4 is the current state, §5 is what is waiting on people. Update both before you stop.
-> Last updated: 30 November 2026 ~13:15, on the home RTX 5090 (scratch code rebuilt after a restart; the 1.15 m check's B test PASS both teams (R61); R62 GPU training; R63 GPU read in the M6 plan; M6 carries 3x256 for three skills; before: 28 Nov ~13:35 suite PASS on `050f9b41`; R55 to R60; build plan; M5 on `ls1r-m5`; the 1.15 m check running; before: 27 Nov ~20:20 R53, R54: decisions 2 and 8 accepted; switch to the laptop; before: ~20:00 R52 limits ruled, E judged: FAIL both teams, controls PASS; full suite pending on the laptop; before: ~14:10 1.15 m calibration done T95–T97, limits page waiting on the owner, E done and sealed; before: ~09:25 R51: route 3 moves to the 1.15 m tag; steps C0, A, C done, D and E running; before: ~07:25 R50 pilots complete: PASS both teams at two seeds, C-one does not qualify, the build stays one network per skill; owner decisions 2 and 8 next; before: ~05:32 pilot PASS; before: ~01:50 owner ruled R50: overnight pilot trials approved, not started, waiting for the owner's account switch; before: 26 Nov ~22:45 route 3 flowcharts redrawn; before: ~14:30 M4 merged; LS1.2 NOT DISTILLED both teams, T93/T94; fix-round proposal reviewed; waiting on the owner; before: ~10:00 M1–M3 merged, limits set R48, LS1.1 running; before: 25 Nov ~17:00 LS1 task plan merged, merge M1 building; before: ~14:45 route 3 build has the owner's word, R42–R45; before: ~14:00 rulings R36–R41, execution workflow v3, its design review done and folded in; before: ~12:10 morning: clean-up, automatic 3-D clip hook, learner v2 first; before: night: L3–L6 pipeline check done, both routes PIPELINE WORKS; before: 24 Nov ~18:20 late day: rulings R29–R33, L2.6 and the figure-eight check, L3 slice 2 merged; before: ~13:30 day: rulings R24–R28, AirStack set up, L1.4, L1.5, L2.5 done, L3 note v2; before: ~07:30 night run: L1 reads, L2.1/L2.3/L2.4; before: 23 Nov ~13:30 documentation clean-up), worktree `~/AirStack-starling-max2-dev` on branch `development`.
+> Last updated: 30 November 2026 ~18:50, on the home RTX 5090 (LS1-R DISTILLED on both teams, T98 to T102; M6a and M6b merged; R62, R63; before: 30 Nov ~13:15 scratch code rebuilt after a restart; the 1.15 m check's B test PASS both teams (R61); R62 GPU training; R63 GPU read in the M6 plan; M6 carries 3x256 for three skills; before: 28 Nov ~13:35 suite PASS on `050f9b41`; R55 to R60; build plan; M5 on `ls1r-m5`; the 1.15 m check running; before: 27 Nov ~20:20 R53, R54: decisions 2 and 8 accepted; switch to the laptop; before: ~20:00 R52 limits ruled, E judged: FAIL both teams, controls PASS; full suite pending on the laptop; before: ~14:10 1.15 m calibration done T95–T97, limits page waiting on the owner, E done and sealed; before: ~09:25 R51: route 3 moves to the 1.15 m tag; steps C0, A, C done, D and E running; before: ~07:25 R50 pilots complete: PASS both teams at two seeds, C-one does not qualify, the build stays one network per skill; owner decisions 2 and 8 next; before: ~05:32 pilot PASS; before: ~01:50 owner ruled R50: overnight pilot trials approved, not started, waiting for the owner's account switch; before: 26 Nov ~22:45 route 3 flowcharts redrawn; before: ~14:30 M4 merged; LS1.2 NOT DISTILLED both teams, T93/T94; fix-round proposal reviewed; waiting on the owner; before: ~10:00 M1–M3 merged, limits set R48, LS1.1 running; before: 25 Nov ~17:00 LS1 task plan merged, merge M1 building; before: ~14:45 route 3 build has the owner's word, R42–R45; before: ~14:00 rulings R36–R41, execution workflow v3, its design review done and folded in; before: ~12:10 morning: clean-up, automatic 3-D clip hook, learner v2 first; before: night: L3–L6 pipeline check done, both routes PIPELINE WORKS; before: 24 Nov ~18:20 late day: rulings R29–R33, L2.6 and the figure-eight check, L3 slice 2 merged; before: ~13:30 day: rulings R24–R28, AirStack set up, L1.4, L1.5, L2.5 done, L3 note v2; before: ~07:30 night run: L1 reads, L2.1/L2.3/L2.4; before: 23 Nov ~13:30 documentation clean-up), worktree `~/AirStack-starling-max2-dev` on branch `development`.
 
 ## 0. Resume here (for a new session or another Claude account)
 
 Everything needed is in this folder; nothing depends on the previous chat. Claude's user memory (`~/.claude/…`) and
 the private NUS workspace (`~/ma_skills-self-play/`, 5090 only) do **not** travel with git: if this file and a memory
 note disagree, this file wins.
+
+### 30 November 2026 ~18:50 — RTX 5090: LS1-R DISTILLED ON BOTH TEAMS AT 1.15 m (read this first)
+
+- **Result:** the LS1-R build's copy check of record (LS1.2, T102, on the GPU) reads **DISTILLED on both teams**: Guard
+  worst cell 10 games, Strike 20 (limit 31), every control PASS (C1 exact at CUDA tolerance 0); two reviewers (numbers
+  CONFIRMED, completeness sound). Record `records/2026-11-30_ste_ls1r_build_1p15_record.md`; ledger T98 to T102.
+- **Networks of record (5090 only, `runs/`):** Guard `runs/2026-11-30_ste_ls11r_distil_1p15_guard_b/skill_net_guard.pt`
+  (`36308888…`), Strike `runs/2026-11-30_ste_ls11r_distil_1p15_strike/skill_net_strike.pt` (`959fb42f…`). The first
+  Guard folder `..._guard/` is ABORTED (CUDA out of memory beside Strike; T100): two LS1.1 jobs do not fit in 32 GB.
+- **Code:** M6a (`554482e3`) and M6b (`ce44b4b4`) merged; gate file of record `distil_gates_1p15.toml` `6563b24b…`
+  (plan section 4); caps PROPOSED and announced: LS1.0 1.0, LS1.1 3.0, LS1.2 2.0 GPU-h. Route 3 used 2.0 of 200 GPU-h.
+- **Owner rules today:** R61 B test, R62 every PyTorch fit on the GPU, R63 the read on the GPU; advisor on this account
+  is an Opus agent, never Fable (owner, 30 Nov).
+- **Next (no owner gate needed, R47 met):** LS1.3 export and reload of both networks (CPU); the `[run0]` edit of
+  `skills_gates_1p15.toml` (R58: `guard_parked_ring`, `skills_reach_min` 0.916), announced as a new file of record (it
+  re-hashes pins in the distil file and the two 1.15 m calibration files); the heads gate file and its hash; the LS1.4
+  cap re-check (5.5, R57) against a timing measurement; then LS1.4 head training. LS1.6 3-D clips wait on VID-1.
+- **Known flake:** `tests/test_record_steps.py::test_trap_at_each_stage[virtual_stick...HUP...]` fails under the full
+  xdist suite load (twice on 30 Nov), passes alone; not touched by M6. Side task: harden it.
+- **The networks and runs are 5090-only:** before a laptop session needs them, copy the two `skill_net_*.pt` (and their
+  fit reports) into a committed bundle or pass them by hand.
 
 ### 26 November 2026 ~14:30 — RTX 5090: M4 MERGED; LS1 COPY CHECK NOT DISTILLED ON BOTH TEAMS; WAITING ON THE OWNER (read this first)
 

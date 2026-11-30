@@ -7,7 +7,7 @@ Strike team tries to reach it. The *learned-skills route* is a way of training t
 individual skills and their own team strategy, starting from the hand-written ones. It was adopted as the track's third
 route on 25 November 2026 ([DISCUSSION, R35](DISCUSSION_2026-11-19_20.md)). Its aim is a policy that is useful on
 the drones, not a pipeline check. The route has no GPU-hour cap, by decision; the settings file still carries 200 GPU-h for it because the launcher needs a number, each job is stopped at its own stated ask, and a single job above 5 GPU-h is announced before launch.
-The LS1 build was approved on 25 November 2026 and merged on 26 November 2026. Its first copy, one skill network per team, did not pass the copy check on either team ([LS1 record](../records/2026-11-26_ste_ls1_distil_read_record.md)), so LS1 was stopped on 26 November 2026 ([DISCUSSION, R49](DISCUSSION_2026-11-19_20.md)) and a redesign of the skill network is planned as CPU trials before any build; its first stage is on hold ([redesign note](drafts/LS1_REDESIGN.md)). Nothing has been exported or flown.
+The LS1 build was approved on 25 November 2026 and merged on 26 November 2026. Its first copy, one skill network per team, did not pass the copy check on either team ([LS1 record](../records/2026-11-26_ste_ls1_distil_read_record.md)), so LS1 was stopped on 26 November 2026 ([DISCUSSION, R49](DISCUSSION_2026-11-19_20.md)) and the skill network was redesigned as one small network per skill ([redesign note](drafts/LS1_REDESIGN.md)). After CPU trials, a move of the route to the 1.15 m tag and a check before the build ([check record](../records/2026-11-28_ste_ls1r_check_1p15_record.md)), the redesigned build passed its copy check on both teams on 30 November 2026: DISTILLED, the worst match-up changing 10 (Guard) and 20 (Strike) of 1,000 games against a limit of 31, every control passing, observed in the training simulator ([build record](../records/2026-11-30_ste_ls1r_build_1p15_record.md)). Head training (LS1.4) is next. Nothing has been exported or flown.
 
 Terms used on this page:
 
@@ -48,7 +48,7 @@ Read from top left to bottom right. The top band runs in every game, during trai
 exists only in training; the bottom band is what comes out. Teal parts are learned, grey parts are hand-written and
 unchanged; the dashed arrow is teaching, used in training only. The learning step is a supervised copy of the
 scripts in LS1, then reinforcement learning (PPO, see Terms) on the heads and, from LS2, on the skills. The amber
-outline marks the skill network: its first design did not pass LS1, and the trials of its redesign have not started.
+outline marks the skill network: its first design did not pass LS1; its redesign (one network per skill) passed LS1 on 30 November 2026.
 
 ## Three routes, one game
 
@@ -58,7 +58,7 @@ outline marks the skill network: its first design did not pass LS1, and the tria
 |---|---|---|---|
 | Pure RL (velocity route) | the whole policy: it outputs a velocity | nothing in the policy | yes (L3) |
 | Skills route | when to use which script, and which drone uses which | every movement | yes (L3) |
-| Learned-skills route | the choices, then the skills, then new skills and team patterns | the scripts, only as teachers | LS1 and head training built; LS1 stopped, redesign planned |
+| Learned-skills route | the choices, then the skills, then new skills and team patterns | the scripts, only as teachers | LS1 and head training built; LS1 passed with the redesigned skill network (30 November 2026) |
 
 All three share the game, the safety filter that keeps every pair of drones apart, the scoring and the export. They
 differ only in what turns a drone's view into a command.
@@ -85,7 +85,7 @@ LS3 are unchanged; self-play is the stage called LS4 League on earlier versions 
 
 | Step | What is learned | Starts from | Gate or expectation | GPU-hours |
 |---|---|---|---|---|
-| **LS1 Distil** (stopped, 26 November 2026; redesign planned) | a copy of every script, as codes of the *skill network* (first design: one per team; redesign: one small network per skill) | the scripts | the copy and the scripts play the same starts; the read counts the games that change, not only the difference in wins; the pass limits are set before the run from a calibration read | asks 0.9 |
+| **LS1 Distil** (first design stopped 26 November 2026; redesign DISTILLED on both teams 30 November 2026) | a copy of every script, as codes of the *skill network* (first design: one per team; redesign: one small network per skill) | the scripts | the copy and the scripts play the same starts; the read counts the games that change, not only the difference in wins; the pass limits are set before the run from a calibration read | asks 0.9 |
 | **Head training** (job group LS1.4) | the heads again, on the skill network, for both teams | LS1 | scores about as the skills route's are the expected outcome; no new strategy is expected | asks 4.0 (two seeds per arm, clips included, a second seed of the skills route and a pilot) |
 | **LS2 Fine-tune** | the skills and the heads, in turns, with a tie that keeps each code near its script, weakened step by step | head training | to be written in its design note; proposed: above the best fixed mix of scripts, each code still recognisable | its design note |
 | **Self-play** | which code each drone gets, against saved and present teams | LS2 or, if the pilot shows room, head training | to be written in its design note; read against opponents never trained against, including new held-out scripts | its design note |

@@ -1,0 +1,31 @@
+== guard
+float64 forward vs float64 all_codes: 5.551115123125783e-16
+golden (torch all_codes f32)     vs float64: max 1.01e-06  per code max: 0.0e+00 1.0e-06 4.7e-07 5.8e-07 3.6e-07
+torch forward f32                vs float64: max 1.01e-06  per code max: 0.0e+00 1.0e-06 4.7e-07 5.8e-07 3.6e-07
+onnxruntime                      vs float64: max 9.48e-07  per code max: 0.0e+00 9.5e-07 5.1e-07 6.5e-07 3.3e-07
+onnx.reference                   vs float64: max 1.17e-06  per code max: 0.0e+00 1.2e-06 2.7e-07 4.0e-07 3.3e-07
+onnxruntime vs golden per code: 0.0e+00 7.8e-07 4.2e-07 6.6e-07 3.0e-07
+skills: ['guard_parked_centre', 'guard_parked_ring', 'guard_mark_edge', 'guard_mirror', 'guard_field']
+|pre-clamp| check: max |ref| 1.0
+onnxruntime vs golden: max 7.82e-07
+onnx.reference vs golden: max 1.25e-06
+== strike
+float64 forward vs float64 all_codes: 4.06135529651408e-08
+golden (torch all_codes f32)     vs float64: max 7.50e-06  per code max: 3.7e-07 7.5e-06 3.2e-07 2.9e-07 5.6e-06 1.1e-06
+torch forward f32                vs float64: max 7.50e-06  per code max: 3.7e-07 7.5e-06 3.2e-07 2.9e-07 4.7e-06 1.1e-06
+onnxruntime                      vs float64: max 8.67e-06  per code max: 3.7e-07 6.1e-06 3.0e-07 2.4e-07 8.7e-06 1.3e-06
+onnx.reference                   vs float64: max 6.36e-06  per code max: 1.4e-07 6.4e-06 1.0e-07 1.4e-07 5.7e-06 1.3e-06
+onnxruntime vs golden per code: 2.4e-07 2.5e-06 3.0e-07 1.2e-07 4.8e-06 1.3e-06
+skills: ['strike_straight', 'strike_flank', 'strike_high', 'strike_low', 'strike_sacrifice', 'strike_converge']
+|pre-clamp| check: max |ref| 1.0
+onnxruntime vs golden: max 4.77e-06
+onnx.reference vs golden: max 6.56e-06
+== strike normaliser
+in_mean/in_std shape torch.Size([71]) torch.Size([71]) feat_mean torch.Size([6, 198])
+strike_straight extra feats 127 worst |mean|/std 1000.0 at 23 mean -10 std 0.01 min std 0.01
+strike_flank extra feats 127 worst |mean|/std 1000.0 at 23 mean -10 std 0.01 min std 0.01
+strike_high extra feats 127 worst |mean|/std 1000.0 at 23 mean -10 std 0.01 min std 0.01
+strike_low extra feats 127 worst |mean|/std 1000.0 at 23 mean -10 std 0.01 min std 0.01
+strike_sacrifice extra feats 127 worst |mean|/std 1000.0 at 23 mean -10 std 0.01 min std 0.01
+strike_converge extra feats 127 worst |mean|/std 1000.0 at 23 mean -10 std 0.01 min std 0.01
+raw obs worst |mean|/std 325.0 min std 0.01

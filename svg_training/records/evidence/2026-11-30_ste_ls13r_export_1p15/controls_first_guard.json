@@ -1,0 +1,12 @@
+{
+ "ctl_net_equals_export": {
+  "status": "PASS",
+  "phase": "export",
+  "detail": "the skill network loaded from runs/2026-11-30_ste_ls11r_distil_1p15_guard_b/skill_net_guard.pt (torch, every code for every drone) against the exported golden rows: max abs diff 0.00e+00 (tolerance 1e-06 + 1e-06 * max |golden row|, commands up to 1), 8 games x 3 drones x 5 codes"
+ },
+ "ctl_reload_fresh_process": {
+  "status": "PASS",
+  "phase": "export",
+  "detail": "export.reload_check in a new process: 120 rows on ['onnxruntime', 'onnx.reference'], max abs diff 1.2516975402832031e-06"
+ }
+}

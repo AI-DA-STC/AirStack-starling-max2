@@ -209,6 +209,8 @@ it (step D, MEASURED: random noise 0.02 on the Strike copy changes up to 31 game
 | LS1.1 | distillation, both teams side by side | GPU | the controls of the driver (labels, C8, C9) |
 | LS1.2 | copy check of record | GPU with a same-device reference (R63; CPU is the fallback) | R52's limits and C1 to C7; DISTILLED or NOT DISTILLED per team |
 
+**Gate file of record (fixed 30 Nov 2026, after M6a and M6b merged, `ce44b4b4`; before any run of record):** `configs/ste_ls1/distil_gates_1p15.toml` sha256 `6563b24bcc6b98d1464cbcc17c33ae0f120dd58839490d1f33ae02b5fbd5c24d` (its pins: `skills_gates_1p15.toml` `9d5bcf92…`, `cells.toml` `464fa2db…`, the scripts `b7ccafde…`, the game `tag_1p15.toml` `b2e09683…`). Every launch of LS1.0, the timing smoke, LS1.1 and LS1.2 passes `--expect-gates-sha256` with it. The C1 measurement before M6b's last commit ran on `7faf34c0…`, which differs only by one comment (LS1.0's cap). A later change to the file is a new file of record, announced first.
+
 New run folders `runs/<date>_ste_ls11r_distil_1p15_{guard,strike}`, `runs/<date>_ste_ls12r_read_1p15_{guard,strike}`,
 new ledger rows and one record. Videos as STANDARDS section 8 (LS1.1's clips).
 

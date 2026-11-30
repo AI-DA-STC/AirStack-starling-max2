@@ -108,7 +108,7 @@ closed = false            # FIXED (owner, R42, 25 Nov 2026): the word for the bu
 phase_cap_gpu_h = 200.0   # FIXED (owner, R43, 25 Nov 2026): the number the launcher needs for route 3 (PLAN.md section 9)
 
 [budget_ls.task_cap_gpu_h]
-"LS1.0" = 0.0             # PROPOSED (workflow v3 section 5; CPU): smoke of the distillation and the read
+"LS1.0" = 0.05            # PROPOSED (lead, 30 Nov 2026, LS1-R build M6a: the smoke trains on the GPU, owner R62; to be checked against the timing smoke; was 0.0, CPU): smoke of the distillation and the read
 "LS1.1" = 0.8             # PROPOSED (lead, 25 Nov 2026: the split of R36's 1.0 GPU-h; route 3 has no cap, R39 and R43): distil both teams
 "LS1.2" = 0.0             # PROPOSED (workflow v3 section 5; CPU): equivalence read, both teams
 "LS1.3" = 0.0             # PROPOSED (workflow v3 section 5; CPU): export and reload of both skill networks

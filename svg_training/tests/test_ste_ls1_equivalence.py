@@ -19,11 +19,20 @@
 * The one end-to-end read with real control judgments (nothing stubbed), outside --smoke on a STAND_IN gate file:
   ``test_a_read_outside_smoke_judges_every_control_and_ends_with_its_word`` (C1 to C7 judged, the verdict word, the
   exit code and the last stdout line agree).
+* LS1-R build merge M6b (owner R63, 30 Nov 2026): the smoke plays on ``[smoke] device``, the read on ``[read] device``
+  (``--cpu-fallback``: the CPU with the same gate file, a new folder); the job must match the device; C1 on cuda reads
+  the distil file's own ``[read]`` CUDA tolerances; every reference is this read's own scripted arm; main runs
+  deterministic. GPU-only tests (skipped without CUDA, run by hand on the RTX 5090): a scripts batch played twice gives
+  identical games, the oracle equals the same-device scripts arm (the record's mixed cell included), a smoke read on
+  cuda passes its plumbing.
 """
 import contextlib
+import dataclasses
+import inspect
 import io
 import json
 import math
+import os
 import sys
 
 import numpy as np
@@ -289,8 +298,10 @@ def test_the_error_accumulators_match_a_direct_recomputation(g, side):
             assert math.isclose(math.sqrt(sum(v * v * c for v, c in parts) / t["rows"]), pooled, rel_tol=1e-9)
 
 
-def test_the_unfitted_net_is_the_fit_start(g):
-    """C4's network is the same initialisation the fit starts from ([fit] seed under fork_rng), the global RNG kept."""
+def test_the_unfitted_net_is_the_floor_controls_network(g):
+    """C4 is a floor control: its network is ``distil.initial_net`` from ``[fit] seed`` under fork_rng with no output
+    mask (every channel on, the global RNG kept), not the fit's exact start: since M6a's pilot init the fit's start
+    differs in the last layer of the skills whose vz channel round 0's mask turns off (QC M6a)."""
     spec = g.specs["strike"]
     before = torch.random.get_rng_state()
     a, b = eq.unfitted_net(spec, g), distil.initial_net(spec, _cfg(g), g.net, g.fit["seed"])
@@ -922,7 +933,8 @@ def test_a_smoke_on_24_starts_ends_with_not_run_and_per_game_arrays(g, smoke_rea
 
 def test_layout_names_every_batch_and_cell(g, ref, smoke_read):
     """layout.json lists every batch in play order with its cells (index, arm, codes, opponent, player) and how it was
-    played (device, seed, tick cap, hold, n, the gate file's and, for the network's own arms, the network's sha256)."""
+    played (device: a smoke's ``[smoke] device``; seed, tick cap, hold, n, the gate file's and, for the network's own
+    arms, the network's sha256)."""
     run_dir = smoke_read["run_dir"]
     layout = _json(run_dir / eq.LAYOUT_FILE)
     assert list(layout) == ["batches"]
@@ -934,7 +946,7 @@ def test_layout_names_every_batch_and_cell(g, ref, smoke_read):
     for b in layout["batches"]:
         assert set(b) == set(eq.LAYOUT_BATCH_KEYS), b
         assert (b["side"], b["device"], b["seed"], b["ticks_cap"], b["hold_ticks"], b["n"], b["gates_sha256"]) == (
-            READ_SIDE, g.read["device"], int(ref.meta["seed"]), int(sg.run["ticks_cap"]), eq.HOLD_TICKS,
+            READ_SIDE, g.smoke["device"], int(ref.meta["seed"]), int(sg.run["ticks_cap"]), eq.HOLD_TICKS,
             g.smoke["read_games"], g.sha256)
         assert b["net_sha256"] == (smoke_read["net_sha"] if b["arm"] in (eq.NET, eq.PERMUTED) else None)
         assert isinstance(b["seconds"], float) and b["seconds"] > 0
@@ -1049,7 +1061,7 @@ def test_a_failed_control_exits_6_and_again_6_on_the_same_folder(tmp_path, monke
 def test_a_net_from_another_gate_file_or_side_is_refused(tmp_path):
     """Exit 2 before anything is written: a network distilled from another gate file, the other side's network, no
     complete fit_report.json beside it or one naming another network or gate file, a smoke network outside --smoke, the
-    owner's keys FILL_ outside --smoke, a GPU job."""
+    owner's keys FILL_ outside --smoke, a GPU job on a CPU device (the test file's smoke device)."""
     filled = h.write_distil_gates(tmp_path)
 
     def refused(argv, run_dir):
@@ -1089,3 +1101,278 @@ def test_a_net_from_another_gate_file_or_side_is_refused(tmp_path):
     job_net, _ = h.read_net(tmp_path / "job_net", READ_SIDE, h.DISTIL_GATES)
     assert _launch(_read_argv(h.DISTIL_GATES, job_net, job_dir))[0] == EXIT_REFUSED
     assert sorted(p.name for p in job_dir.iterdir()) == ["job.json"]
+
+
+# ================================================================================================ LS1-R build merge M6b
+# The read on the GPU (owner R63, 30 Nov 2026; plan LS1R_BUILD_1P15_PLAN.md section 3): the smoke plays on [smoke]
+# device, the full read on [read] device; a cuda device needs a GPU job (--gpu-h above 0, equal to --cap-h), a CPU
+# device a CPU job; C1 on the GPU reads the distil file's own CUDA tolerances; main runs deterministic. The CPU tests
+# below never touch a GPU (a cuda case is refused or checked without play); the GPU-only tests at the end are run by
+# hand on the RTX 5090.
+C1_CUDA = {"replay_count_tol_cuda_games": "c1_count_tol_cuda_games",
+           "replay_differ_tol_cuda_games": "c1_differ_tol_cuda_games"}
+
+
+def _devices_file(tmp_path, smoke: str, read: str, data: dict | None = None):
+    data = copy_of(data if data is not None else h.committed_distil())
+    data["smoke"]["device"], data["read"]["device"] = smoke, read
+    return h.write_distil_gates(tmp_path, data, name=f"distil_gates_{smoke}_{read}.toml")
+
+
+def copy_of(data: dict) -> dict:
+    return json.loads(json.dumps(data))
+
+
+def test_the_smoke_plays_on_the_smoke_device_and_the_read_on_the_read_device(tmp_path, monkeypatch):
+    """R63: ``--smoke`` plays on ``[smoke] device``, the read of record on ``[read] device`` (the network is loaded
+    there too); a cuda read where PyTorch sees no GPU, or launched as a CPU job (job.json gpu_h 0), is refused before
+    anything is written."""
+    gates = _devices_file(tmp_path, "cpu", "cuda")
+    net, _ = h.read_net(tmp_path / "net", READ_SIDE, gates, of_record=True)
+    ctx, why = eq.prepare(eq.parse(_read_argv(gates, net, tmp_path / "smoke")))
+    assert why is None and ctx.device == "cpu"
+    assert {p.device.type for p in ctx.net.parameters()} == {"cpu"}
+    monkeypatch.setattr(eq.torch.cuda, "is_available", lambda: False)
+    ctx, why = eq.prepare(eq.parse(_read_argv(gates, net, tmp_path / "read", smoke=False)))
+    assert ctx is None and "sees no GPU" in why
+    job_dir = tmp_path / "cpu_job"
+    job_dir.mkdir()
+    (job_dir / eq.JOB_FILE).write_text(json.dumps({"gpu_h": 0}))
+    assert _launch(_read_argv(gates, net, job_dir, smoke=False))[0] == EXIT_REFUSED
+    assert sorted(p.name for p in job_dir.iterdir()) == [eq.JOB_FILE]
+
+
+def test_the_cpu_fallback_is_a_new_folder_with_the_same_gate_file(tmp_path, monkeypatch):
+    """Plan section 3's fallback (R63): ``--cpu-fallback`` plays the same gate file (same sha256, of record) on the CPU,
+    recorded in run.json; a folder started on the GPU refuses it (run.json's device), so the fallback is a new folder."""
+    gates = _devices_file(tmp_path, "cpu", "cuda", h.filled_distil())
+    net, _ = h.read_net(tmp_path / "net", READ_SIDE, gates, of_record=True)
+    monkeypatch.setattr(eq.torch.cuda, "is_available", lambda: False)
+    gpu_dir = tmp_path / "gpu_read"
+    ctx, why = eq.prepare(eq.parse(_read_argv(gates, net, gpu_dir, smoke=False, extra=("--cpu-fallback",))))
+    assert why is None and ctx.device == "cpu" and ctx.g.read["device"] == "cuda"
+    assert {p.device.type for p in ctx.net.parameters()} == {"cpu"}
+    record = eq.run_record(ctx)
+    assert record["device"] == "cpu" and record["cpu_fallback"] is True
+    gpu_dir.mkdir()
+    (gpu_dir / eq.RUN_FILE).write_text(json.dumps({**record, "device": "cuda", "cpu_fallback": False}))
+    code = _launch(_read_argv(gates, net, gpu_dir, smoke=False, extra=("--cpu-fallback",)))[0]
+    assert code == EXIT_REFUSED and sorted(p.name for p in gpu_dir.iterdir()) == [eq.RUN_FILE]
+
+
+def test_the_job_must_match_the_device(tmp_path, monkeypatch):
+    """``_job_problem`` (as the M6a driver's): a cuda device needs a GPU job with --gpu-h equal to --cap-h and a GPU
+    PyTorch sees; a CPU device a CPU job (gpu_h 0); no job.json (a direct launch) checks the GPU only."""
+    monkeypatch.setattr(eq.torch.cuda, "is_available", lambda: True)
+
+    def problem(gpu_h, device, cap_h=0.5):
+        run_dir = tmp_path / f"{gpu_h}_{device}_{cap_h}"
+        run_dir.mkdir(exist_ok=True)
+        if gpu_h is not None:
+            (run_dir / eq.JOB_FILE).write_text(json.dumps({"gpu_h": gpu_h}))
+        return eq._job_problem(argparse_ns(run_dir, cap_h), device)
+
+    assert problem(0.5, "cuda") is None and problem(0.5, "cuda:0") is None
+    assert problem(0, "cpu") is None and problem(None, "cpu") is None and problem(None, "cuda") is None
+    assert "0 GPU-h" in problem(0, "cuda")
+    assert "keep the two equal" in problem(0.5, "cuda", cap_h=1.0)
+    assert "a GPU job" in problem(0.5, "cpu")
+    monkeypatch.setattr(eq.torch.cuda, "is_available", lambda: False)
+    assert "sees no GPU" in problem(0.5, "cuda") and "sees no GPU" in problem(None, "cuda")
+    assert problem(0, "cpu") is None
+
+
+def argparse_ns(run_dir, cap_h):
+    return eq.argparse.Namespace(run_dir=run_dir, cap_h=cap_h)
+
+
+def test_c1_on_cuda_reads_the_distil_files_own_tolerances(g, smoke_read, monkeypatch):
+    """R63: on a cuda device C1 calls ``exploit.replay_ok`` with the distil file's ``[read]`` c1_count_tol_cuda_games
+    and c1_differ_tol_cuda_games under replay_ok's key names (not the skills gate file's [controls]); on the CPU C1
+    stays exact. On the smoke's own C1 batch (CPU games equal to T44): PASS on both devices; one outcome changed fails
+    at tolerance 0 on cuda and passes at tolerance 1."""
+    ctx, why = eq.prepare(eq.parse(_read_argv(h.DISTIL_GATES, smoke_read["net"], smoke_read["run_dir"],
+                                              mixed=READ_MIXED)))
+    assert why is None
+    assert eq.c1_controls(ctx.g) == {k: ctx.g.read[v] for k, v in C1_CUDA.items()} == {k: 0 for k in C1_CUDA}
+    batches = eq.plan_batches(ctx)
+    reader = eq.Reader(ctx, batches)
+    c1 = next(b for b in batches if b.stage == eq.STAGE_C1)
+    pg = reader.load(c1)
+    on_gpu = dataclasses.replace(ctx, device="cuda")
+    seen = []
+    real = exploit.replay_ok
+
+    def spy(mine, t44, device, controls, ticks_cap=None):
+        seen.append((device, dict(controls)))
+        return real(mine, t44, device, controls, ticks_cap=ticks_cap)
+
+    monkeypatch.setattr(eq.exploit, "replay_ok", spy)
+    assert eq.batch_control(on_gpu, c1, pg, reader)["parts"]["replay_t44"]["status"] == eq.PASS
+    assert seen and all(d == "cuda" and c == eq.c1_controls(ctx.g) for d, c in seen)
+    assert eq.batch_control(ctx, c1, pg, reader)["parts"]["replay_t44"]["status"] == eq.PASS     # CPU: exact
+    changed = {k: v.copy() if isinstance(v, np.ndarray) else v for k, v in pg.items()}
+    first = int(np.flatnonzero(np.isin(changed["outcome"][:ctx.n], (GUARD_WIN, STRIKE_WIN)))[0])
+    changed["outcome"][first] = STRIKE_WIN if changed["outcome"][first] == GUARD_WIN else GUARD_WIN
+    part = eq.batch_control(on_gpu, c1, changed, reader)["parts"]["replay_t44"]
+    assert part["status"] == eq.FAIL and "c1_differ_tol_cuda_games 0" in part["detail"]
+    loose = dataclasses.replace(ctx.g, read={**ctx.g.read, "c1_count_tol_cuda_games": 1, "c1_differ_tol_cuda_games": 1})
+    part = eq.batch_control(dataclasses.replace(on_gpu, g=loose), c1, changed, reader)["parts"]["replay_t44"]
+    assert part["status"] == eq.PASS and "within" in part["detail"]
+    assert eq.batch_control(ctx, c1, changed, reader)["parts"]["replay_t44"]["status"] == eq.FAIL   # CPU: exact
+
+
+def test_every_reference_is_this_reads_own_scripted_arm(smoke_read):
+    """R63 (plan section 3): every network arm is paired with the scripted arms played in this read, on its device and
+    batch shape (C1, C1m, R2S), never with T44's games: ``Reader.where`` holds only this run's reference batches."""
+    ctx, why = eq.prepare(eq.parse(_read_argv(h.DISTIL_GATES, smoke_read["net"], smoke_read["run_dir"],
+                                              mixed=READ_MIXED)))
+    assert why is None
+    batches = eq.plan_batches(ctx)
+    reader = eq.Reader(ctx, batches)
+    assert reader.where and {b.stage for b, _ in reader.where.values()} <= set(eq.REFERENCE_STAGES)
+    for batch in batches:
+        if batch.stage in eq.REFERENCE_STAGES:
+            continue
+        for c in batch.cells:
+            ref_batch, i = reader.where[("info" if c.kind == cells.INFO else "gated", c.index)]
+            assert reader.path(ref_batch).parent == smoke_read["run_dir"] / eq.GAMES_DIR
+            assert ref_batch.cells[i].index == c.index
+            assert reader.reference(c)["outcome"].shape == (ctx.n,)
+
+
+def test_main_runs_deterministic_and_restores_the_setting(tmp_path, monkeypatch):
+    """Plan section 3: ``CUBLAS_WORKSPACE_CONFIG`` is set before torch is imported (a resumed process too) and main runs
+    with ``torch.use_deterministic_algorithms(True)``, restored afterwards (tests call main in-process)."""
+    seen = []
+
+    def spy(args):
+        seen.append(torch.are_deterministic_algorithms_enabled())
+        return EXIT_DONE
+
+    monkeypatch.setattr(eq, "_main", spy)
+    before = torch.are_deterministic_algorithms_enabled()
+    assert eq.main(["--gates", "x", "--side", "guard", "--skill-net", "y", "--run-dir", str(tmp_path), "--cap-h",
+                    "1"]) == EXIT_DONE
+    assert seen == [True] and torch.are_deterministic_algorithms_enabled() == before
+    assert os.environ.get("CUBLAS_WORKSPACE_CONFIG") == ":4096:8"
+    text = (SCRIPTS / "ste_ls1_equivalence.py").read_text()
+    assert text.index('os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG"') < text.index("import torch")
+
+
+def test_the_docstring_states_the_gpu_read_and_its_fallback():
+    """R63's wording: no 'CPU job' refusal left; the docstring says the reference plays on the read's device and that a
+    CPU fallback after a GPU start is a new run folder with the same gate file."""
+    doc = eq.__doc__
+    assert "a CPU job: job.json" not in doc and "is a CPU job (exact replay" not in inspect.getsource(eq.prepare)
+    assert "new run folder" in doc and "same gate file" in doc and "same device" in doc
+
+
+# ------------------------------------------------------------------------------------------------ GPU only (RTX 5090)
+GPU = pytest.mark.skipif(not torch.cuda.is_available(), reason="GPU-only (M6b, R63): run by hand on the RTX 5090")
+GPU_GAMES = 48
+GPU_OPPONENT = "strike_converge"           # the record's GPU-against-CPU detail difference was a Guard cell against it
+RECORD_MIXED = ["guard_mirror", "guard_parked_centre", "guard_mark_edge"]
+
+
+@pytest.fixture(scope="module")
+def g_1p15():
+    return distil.load_distil_gates(h.DISTIL_GATES_1P15)
+
+
+def _gpu_cells(g1):
+    every = [c for c in cells.side_cells(g1.specs["guard"], g1.cells, g1.skills_gates) if c.kind != cells.INFO]
+    fixed = [c for c in every if c.opponent == GPU_OPPONENT and c.kind == cells.FIXED][:3]
+    mixed = [c for c in every if c.opponent == GPU_OPPONENT and c.choice["flies"] == RECORD_MIXED]
+    assert len(fixed) == 3 and len(mixed) == 1
+    return fixed, mixed
+
+
+def _play_arm(g1, kind, among, ref_):
+    """One batch of arm ``kind`` on ``among`` on the GPU, hold 1, T44's starts, as the read plays it."""
+    sg = g1.skills_gates
+    cfg = exploit.variant_cfg(sg, distil.VARIANT)
+    players = eq.arms("guard", kind, g=g1, among=among, cfg=cfg, n=GPU_GAMES, device="cuda", seed=int(ref_.meta["seed"]))
+    pairs = [cells.cell_of("guard", name, c.opponent) for name, c in zip(players, among)]
+    pg = exploit.play_cells(cfg, sg.run["size"], ref_, pairs, GPU_GAMES, "cuda", int(ref_.meta["seed"]),
+                            int(sg.run["ticks_cap"]), hold_ticks=eq.HOLD_TICKS, players=players)
+    pg["pos_at"] = np.concatenate([p.paths()[0] for p in players.values()])
+    return pg
+
+
+@contextlib.contextmanager
+def _deterministic():
+    was = torch.are_deterministic_algorithms_enabled()
+    torch.use_deterministic_algorithms(True)
+    try:
+        yield
+    finally:
+        torch.use_deterministic_algorithms(was)
+
+
+def _same(x, y) -> bool:
+    """Equal values of a batch record: arrays bit for bit (NaN where both are NaN), lists and dicts element by element."""
+    if isinstance(x, np.ndarray) or isinstance(y, np.ndarray):
+        x, y = np.asarray(x), np.asarray(y)
+        nan = x.dtype.kind == "f" and y.dtype.kind == "f"
+        return x.shape == y.shape and x.dtype == y.dtype and bool(np.array_equal(x, y, equal_nan=nan))
+    if isinstance(x, dict):
+        return isinstance(y, dict) and set(x) == set(y) and all(_same(x[k], y[k]) for k in x)
+    if isinstance(x, (list, tuple)):
+        return isinstance(y, (list, tuple)) and len(x) == len(y) and all(_same(a, b) for a, b in zip(x, y))
+    return x == y
+
+
+@GPU
+def test_gpu_a_scripts_batch_played_twice_gives_identical_games(g_1p15):
+    """Plan section 3: one batch of the scripts arm (three fixed cells and the record's mixed cell, 1.15 m, T50's
+    starts) played twice on the GPU under the read's determinism gives identical games: every per-game array and the
+    recorded positions equal."""
+    ref_ = exploit.load_reference(ROOT / g_1p15.skills_gates.reference["file"])
+    fixed, mixed = _gpu_cells(g_1p15)
+    with _deterministic():
+        for among in (fixed, mixed):
+            a, b = (_play_arm(g_1p15, eq.SCRIPTS, among, ref_) for _ in range(2))
+            assert set(a) == set(b)
+            for key in a:
+                assert _same(a[key], b[key]), key
+
+
+@GPU
+def test_gpu_the_oracle_equals_the_scripts_arm_on_the_same_device(g_1p15):
+    """C2 on the GPU (plan section 3): the scripts as a network (``ScriptOracle`` through ``NetTwoLevelDispatch``)
+    equal the GPU scripts arm game for game, on three fixed cells and the record's mixed cell (the one that differed in
+    a detail between GPU and CPU games), with the oracle's command error within ``[data] label_check_atol``."""
+    ref_ = exploit.load_reference(ROOT / g_1p15.skills_gates.reference["file"])
+    fixed, mixed = _gpu_cells(g_1p15)
+    with _deterministic():
+        for among in (fixed, mixed):
+            scr, orc = _play_arm(g_1p15, eq.SCRIPTS, among, ref_), _play_arm(g_1p15, eq.ORACLE, among, ref_)
+            for i, c in enumerate(among):
+                ag = exploit.agreement(exploit.slice_cell(orc, i, GPU_GAMES), exploit.slice_cell(scr, i, GPU_GAMES))
+                assert ag["differ"] == 0, (c.choice["name"], ag)
+            assert np.array_equal(orc["pos_at"], scr["pos_at"])
+
+
+@GPU
+def test_gpu_a_smoke_read_on_cuda_passes_its_plumbing(tmp_path):
+    """The read end to end on the GPU (a copy of the test file with ``[smoke] device`` cuda, launched as a GPU job):
+    every batch is played on cuda (layout.json), C1, C1m and C2 PASS, the smoke ends exit 0 with NOT_RUN. The copy's
+    C1 tolerances are set to the games per cell, so this checks the plumbing, not C1's tolerance at 1.6 m (the
+    measurement before hand-back reads C1 at 1.15 m)."""
+    data = h.committed_distil()
+    data["smoke"]["device"] = "cuda"
+    data["read"]["c1_count_tol_cuda_games"] = data["read"]["c1_differ_tol_cuda_games"] = 4
+    gates = h.write_distil_gates(tmp_path, data, name="distil_gates_cuda_smoke.toml")
+    net, _ = h.read_net(tmp_path / "net", READ_SIDE, gates)
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    (run_dir / eq.JOB_FILE).write_text(json.dumps({"gpu_h": 1}))
+    code, lines = _launch(_read_argv(gates, net, run_dir, mixed=READ_MIXED, games=4))
+    assert code == EXIT_DONE and lines[-1] == eq.NOT_RUN
+    layout = _json(run_dir / eq.LAYOUT_FILE)["batches"]
+    assert layout and {b["device"] for b in layout} == {"cuda"}
+    assert {eq.STAGE_C4, eq.STAGE_C5} <= {eq.stage_of(b["name"]) for b in layout}
+    res = _json(run_dir / eq.RESULTS)
+    for name in (eq.CTL_C1, eq.CTL_C1M, eq.CTL_C2):
+        assert res["controls"][name]["status"] == eq.PASS, (name, res["controls"][name])

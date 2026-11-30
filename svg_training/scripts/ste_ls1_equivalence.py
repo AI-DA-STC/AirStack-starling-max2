@@ -3,38 +3,59 @@
 ste_learning/drafts/LS1_TASK_PLAN.md, merge M2; the design check of M2). This file holds the read's importable part
 (task LS1-M2-T5): its players and its verdict functions; and the read itself (task LS1-M2-T6), at the end of the file:
 
-    ste_ls1_equivalence.py --gates configs/ste_ls1/distil_gates.toml --side guard|strike
-                           --skill-net runs/<date>_ste_ls1_<side>/skill_net_<side>.pt --run-dir runs/<date>_ste_ls1_read_<side>
-                           --cap-h <H> [--expect-gates-sha256 <hex>] [--smoke] [--allow-code-change] [--chunk K]
-                           [--games N] [--opponents NAME ...] [--mixed N]          (the last three test-only)
+    ste_ls1_equivalence.py --gates configs/ste_ls1/distil_gates_1p15.toml --side guard|strike
+                           --skill-net runs/<date>_ste_ls11r_distil_1p15_<side>/skill_net_<side>.pt
+                           --run-dir runs/<date>_ste_ls12r_read_1p15_<side>
+                           --cap-h <H> [--expect-gates-sha256 <hex>] [--smoke] [--cpu-fallback] [--allow-code-change]
+                           [--chunk K] [--games N] [--opponents NAME ...] [--mixed N]      (the last three test-only)
 
-Launch: ``scripts/ste_job.py launch --task LS1.2 --gpu-h 0 ... -- <this command>`` (a CPU job: job.json ``gpu_h`` must
-be 0; ``[read] device`` must not be cuda). Under ``--smoke`` (job LS1.0's read, not of record) the cells play ``[smoke]
-read_games`` starts each (``distil.SMOKE_RULE``); otherwise cells.toml ``[read] games_per_cell`` (one ruler, B-6). Every
-batch plays hold 1 on T44's starts: seed ``ref.meta["seed"]`` and ``[run] ticks_cap`` of the pinned skills gate file,
-the cap checked every ``[run] cap_check_every_ticks`` ticks (CA-3).
+Launch: ``scripts/ste_job.py launch --task LS1.2 --gpu-h <H> ... -- <this command> --cap-h <H>`` (the same H; ``[read]
+device``, cuda on the committed file since the LS1-R build's merge M6b, owner R63, 30 Nov 2026). A cuda device needs a
+GPU job (job.json ``gpu_h`` above 0, equal to --cap-h) and a GPU PyTorch sees; a CPU device a CPU job (``gpu_h`` 0), as
+the M6a driver (``scripts/ste_ls1_distil.py``). Under ``--smoke`` (job LS1.0's read, not of record) the cells play
+``[smoke] read_games`` starts each (``distil.SMOKE_RULE``) on ``[smoke] device``; otherwise cells.toml ``[read]
+games_per_cell`` (one ruler, B-6) on ``[read] device``; the network is loaded on that device. Every batch plays hold 1
+on T44's starts: seed ``ref.meta["seed"]`` and ``[run] ticks_cap`` of the pinned skills gate file, the cap checked
+every ``[run] cap_check_every_ticks`` ticks (CA-3).
+
+The device (R63; plan ste_learning/drafts/LS1R_BUILD_1P15_PLAN.md section 3). The GPU and the CPU round differently in
+the last place and a game amplifies it, so every arm is compared with a reference played on the same device at the same
+batch shape: the scripted arms C1 (fixed cells), C1m (mixed cells) and R2S (info cells) are played in this read, on its
+device, and every network or near-miss arm (C2, C4 to C7, R1, R2N) is paired with them (``Reader.reference`` reads only
+this run's own scripted batches), never with T44's CPU games. T44 is read only by C1 (the scripted fixed cells against
+T44, ``exploit.replay_ok``), C3 (the permuted scripts from T44, no play) and the paired-starts check. On the CPU, C1 is
+exact (every game equal); on cuda, C1 is ``replay_ok``'s CUDA branch with this gate file's own ``[read]``
+c1_count_tol_cuda_games and c1_differ_tol_cuda_games (a detail-only difference ignored by design; not the skills gate
+file's ``[controls]``). C2 stays exact on either device (game for game against the same-device scripted arm). The
+read is deterministic on the GPU: ``CUBLAS_WORKSPACE_CONFIG=:4096:8`` is set at the top of this file, before torch is
+imported (a resumed process has it too), and ``main`` runs with ``torch.use_deterministic_algorithms(True)`` (restored
+when it returns: tests call it in-process). ``layout.json`` records each batch's device and a resume refuses a changed
+one. **Fallback:** a read that must move to the CPU after a GPU start (C2 not exact or the determinism test failing on
+the GPU, plan section 3) is a new run folder with the same gate file and ``--cpu-fallback`` (the device cpu in place of
+the file's, recorded in run.json and layout.json, a CPU job; no limit moves): never resumed in the GPU folder, which
+refuses the changed device.
 
 The network (refused, exit 2, before anything is written; design check of M2): a ``fit_report.json`` must lie beside the
 file, complete, naming the file's sha256 (``net_sha256``) and this gate file's (``gates_sha256``), and outside --smoke of
 record; the network's provenance must name this gate file's sha256 (and outside --smoke be of record); that sha256 is
 the one ``skill_net.net_problems`` (team, skills, team size, game constants, the scripts' and the game file's sha256)
 and ``load_skill_net`` check. Also refused: a pin off (the skills gate file, cells.toml, opponents/scripted.py, the
-game file, T44), the owner's FILL_ keys outside --smoke (R38), a GPU job, a changed gate file, network, side or option
-set in a started folder, another layout.
+game file, T44), the owner's FILL_ keys outside --smoke (R38), a job that does not match the device (above), a
+changed gate file, network, side or option set in a started folder, another layout (the device included).
 
 The batches (``plan_batches``), in this order, each a game batch of at most ``chunk_cells`` cells of one opponent and
 one kind (fixed, mixed, info), so every arm is played at its scripted arm's batch shape (plan constraint 8):
-C1 the scripts through the dispatch on the fixed cells (each equals T44 game for game, ``exploit.replay_ok``; the
-scripted arm of every fixed cell); C1m the scripts' ``Composite`` on the mixed cells (plumbing; the scripted arm of
-every mixed cell); C2 the scripts as a network (``cells.ScriptOracle`` through ``NetTwoLevelDispatch``) on C1's and
-C1m's cells (game for game equal to them, its command error within ``[data] label_check_atol``); C3 the permuted
-scripts from T44 (no play); C4 the unfitted network and C5 the permuted network on the gated fixed cells (OP-20); C6
-(bias, turn, each switch player of the side) and C7 (noise on each skill's active channels, from C2's labels) on
-``[read] near_miss_cells``, played only outside --smoke; then R1, the network on the gated cells
-(fixed and mixed) with its command error against the scripts' labels, and R2 (INFO, the Strike team against
-cells.toml ``[info_opponents]``: the scripts, then the network, paired with each other, not gated). The scripted arms
-hold the gated and the near-miss cells (under the test-only options the near-miss cells of the read's opponents are
-played even when ``--mixed`` leaves their combination out).
+C1 the scripts through the dispatch on the fixed cells (each equals T44, ``exploit.replay_ok``: game for game on the
+CPU, within the ``[read]`` CUDA tolerances on cuda; the scripted arm of every fixed cell); C1m the scripts'
+``Composite`` on the mixed cells (plumbing; the scripted arm of every mixed cell); C2 the scripts as a network
+(``cells.ScriptOracle`` through ``NetTwoLevelDispatch``) on C1's and C1m's cells (game for game equal to them, its
+command error within ``[data] label_check_atol``); C3 the permuted scripts from T44 (no play); C4 the unfitted network
+and C5 the permuted network on the gated fixed cells (OP-20); C6 (bias, turn, each switch player of the side) and C7
+(noise on each skill's active channels, from C2's labels) on ``[read] near_miss_cells``, played only outside --smoke;
+then R1, the network on the gated cells (fixed and mixed) with its command error against the scripts' labels, and R2
+(INFO, the Strike team against cells.toml ``[info_opponents]``: the scripts, then the network, paired with each other,
+not gated). The scripted arms hold the gated and the near-miss cells (under the test-only options the near-miss cells
+of the read's opponents are played even when ``--mixed`` leaves their combination out).
 
 Controls first (OP-19): every batch's own controls (paired starts, tags one for one, no non-finite action, every game
 finished, and C1's and C2's checks) and the named controls (``control_names``: C1, C1m, C2, C3 to C5 at least the
@@ -72,8 +93,10 @@ ticks ``round(t / TICK_S)`` of ``path_times_s`` (``[read] path_times_s``):
   (sums of squares, max |error|, rows, the label's max |.|) and per code by the number of live drones (batched);
 * :class:`RecordingPlayer`: the same position record around any other player (a ``cells.Composite``, a changed
   script of ``opponents/perturbed.py``), and for the near-miss arms the per-slot recorders of the changed players;
-* :class:`PermutedNet`: code k flies code ``perm[k]`` (C5; ``cells.toml [permutation]``); :func:`unfitted_net`: the
-  distillation's fit start (C4: ``distil.initial_net`` from ``[fit] seed`` under ``fork_rng``, no new seed).
+* :class:`PermutedNet`: code k flies code ``perm[k]`` (C5; ``cells.toml [permutation]``); :func:`unfitted_net`: C4's
+  floor control, a fresh network as ``distil.initial_net`` builds it from ``[fit] seed`` under ``fork_rng`` with no
+  output mask (no new seed). It is not the fit's exact start: since M6a's pilot init the fit's start differs in the last
+  layer of the skills whose vz channel round 0's mask turns off (QC M6a).
 
 :func:`arms` builds an arm's players over a list of cells (``cells.Cell``): ``scripts`` (C1, C1m: fixed choices through
 the scripts' dispatch, mixed ones a ``Composite`` of the scripts), ``oracle`` (C2: ``cells.ScriptOracle`` through
@@ -106,6 +129,8 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")       # before torch: deterministic cuBLAS (R63, as R62)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "source"))
@@ -335,8 +360,10 @@ class PermutedNet(nn.Module):
 
 
 def unfitted_net(spec: cells.CellSpec, g: distil.DistilGates):
-    """C4: a fresh skill network of the side with the gate file's ``[net]`` sizes, initialised as every fit starts
-    (``distil.initial_net`` from ``[fit] seed`` under ``torch.random.fork_rng``): no new seed (design check of M2)."""
+    """C4 (a floor control): a fresh skill network of the side with the gate file's ``[net]`` sizes, built by
+    ``distil.initial_net`` from ``[fit] seed`` under ``torch.random.fork_rng`` (no new seed, design check of M2) with no
+    output mask, every channel on. Not the fit's exact start: since M6a's pilot init the fit's start differs in the last
+    layer of the skills whose vz channel round 0's mask turns off (QC M6a). On the CPU (:func:`arms` moves it)."""
     return distil.initial_net(spec, exploit.variant_cfg(g.skills_gates, distil.VARIANT), g.net, g.fit["seed"])
 
 
@@ -428,7 +455,7 @@ def arms(side: str, kind: str, *, g: distil.DistilGates, among: list[cells.Cell]
         if kind == ORACLE and net is None:
             net = cells.ScriptOracle(cfg, side, list(spec.players), spec.drones)
         elif kind == UNFITTED and net is None:
-            net = unfitted_net(spec, g)
+            net = unfitted_net(spec, g).to(device)
         elif kind == PERMUTED:
             net = PermutedNet(net, g.cells["permutation"][side])
         for cell in mine:
@@ -766,6 +793,10 @@ CONTROLS_FILE, RESULTS, RESULTS_MD, LAYOUT_FILE = "controls.json", "results.json
 RUN_FILE, PINNED_SHA, GATES_COPY, JOB_FILE, FIT_REPORT = "run.json", "gates.sha256", "gates.toml", "job.json", \
     "fit_report.json"
 HOUR_S = 3600.0
+CPU = "cpu"
+GPU_H_TOLERANCE = 1e-9                       # job.json's GPU-hours against --cap-h (as scripts/ste_ls1_distil.py)
+REPLAY_KEY = {"c1_count_tol_cuda_games": "replay_count_tol_cuda_games",       # [read] key -> exploit.replay_ok's key
+              "c1_differ_tol_cuda_games": "replay_differ_tol_cuda_games"}
 SCRIPTED_FILE = ROOT / "source" / "svg_training" / "opponents" / "scripted.py"
 PAIR_SAME, PAIR_B, PAIR_C = 0, 1, 2          # pair_class: the same result, b (the arm lost a reference win), c (reverse)
 FIXED, MIXED, INFO = cells.FIXED, cells.MIXED, cells.INFO
@@ -901,10 +932,13 @@ def parse(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--side", choices=cells.SIDES, required=True)
     ap.add_argument("--skill-net", type=Path, required=True, help="the network file; its fit_report.json beside it")
     ap.add_argument("--run-dir", type=Path, required=True)
-    ap.add_argument("--cap-h", type=float, required=True, help="cap in effective hours (a CPU job: the launcher's "
-                                                               "--gpu-h is 0)")
+    ap.add_argument("--cap-h", type=float, required=True, help="cap in effective hours (a GPU job: the launcher's "
+                                                               "--gpu-h, the same number; a CPU job: --gpu-h 0)")
     ap.add_argument("--expect-gates-sha256", help="refuse unless the gate file has this sha256")
-    ap.add_argument("--smoke", action="store_true", help="job LS1.0's read: [smoke] read_games starts, not of record")
+    ap.add_argument("--smoke", action="store_true", help="job LS1.0's read: [smoke] read_games starts on [smoke] "
+                                                         "device, not of record")
+    ap.add_argument("--cpu-fallback", action="store_true",
+                    help="the plan's fallback (R63): play on the CPU with this same gate file, in a new run folder")
     ap.add_argument("--allow-code-change", action="store_true",
                     help="resume although the code differs from the first launch's (recorded in code.json)")
     ap.add_argument("--chunk", type=int, default=None, help="cells per game batch (default [read] chunk_cells)")
@@ -916,17 +950,43 @@ def parse(argv: list[str]) -> argparse.Namespace:
 
 
 # ------------------------------------------------------------------------------------------------ pre-flight
-def _job_problem(args: argparse.Namespace) -> str | None:
+def read_device(args: argparse.Namespace, g: distil.DistilGates) -> str:
+    """The device the read plays on: cpu under ``--cpu-fallback``, else ``[smoke] device`` under --smoke and ``[read]
+    device`` otherwise (R63)."""
+    if args.cpu_fallback:
+        return CPU
+    return str(g.smoke["device"] if args.smoke else g.read["device"])
+
+
+def _job_problem(args: argparse.Namespace, device: str) -> str | None:
+    """job.json (written by ``ste_job.py launch``) against the device and the cap (the M6a driver's rule): a cuda device
+    needs a GPU job (--gpu-h above 0, equal to --cap-h) and a GPU PyTorch sees, a CPU device a CPU job; no job.json (a
+    direct launch) checks the GPU only."""
     path = args.run_dir / JOB_FILE
+    cuda = str(device).startswith("cuda")
     if path.is_file():
         gpu_h = json.loads(path.read_text()).get("gpu_h", 0)
-        if gpu_h != 0:
-            return f"the read (LS1.2) is a CPU job: launch it at --gpu-h 0, not {gpu_h}"
+        if gpu_h > 0:
+            if abs(gpu_h - args.cap_h) > GPU_H_TOLERANCE:
+                return f"the launcher asked for {gpu_h} GPU-h, --cap-h is {args.cap_h}: keep the two equal"
+            if not cuda:
+                return f"a GPU job (--gpu-h {gpu_h}) with device {device!r}: a CPU read is launched at --gpu-h 0"
+        elif cuda:
+            return f"the read plays on {device} but the launcher asked for 0 GPU-h (a CPU job)"
+    if cuda and not torch.cuda.is_available():
+        return f"the read plays on {device} and PyTorch sees no GPU"
     return None
 
 
+def c1_controls(g: distil.DistilGates) -> dict:
+    """C1's tolerances on cuda under ``exploit.replay_ok``'s key names, from this gate file's ``[read]`` (R63; not the
+    skills gate file's ``[controls]``): {"replay_count_tol_cuda_games", "replay_differ_tol_cuda_games"}."""
+    return {REPLAY_KEY[key]: int(g.read[key]) for key in distil.C1_CUDA_KEYS}
+
+
 def net_check(args: argparse.Namespace, g: distil.DistilGates, cfg) -> tuple[tuple | None, str | None]:
-    """The network and its report (design check of M2): ((net, sha256), None) or (None, why it is refused)."""
+    """The network and its report (design check of M2), loaded on the read's device (:func:`read_device`): ((net,
+    sha256), None) or (None, why it is refused)."""
     side, spec, src = args.side, g.specs[args.side], g.source
     path = Path(args.skill_net)
     report_file = path.parent / FIT_REPORT
@@ -949,7 +1009,8 @@ def net_check(args: argparse.Namespace, g: distil.DistilGates, cfg) -> tuple[tup
                                       cfg=cfg, game_file=src["game_file"], game_sha256=src["game_sha256"])
     if problems:
         return None, "; ".join(problems)
-    net, meta = skill_net.load_skill_net(path, team=side, skills=list(spec.players), cfg=cfg, device=g.read["device"],
+    net, meta = skill_net.load_skill_net(path, team=side, skills=list(spec.players), cfg=cfg,
+                                         device=read_device(args, g),
                                          team_size=spec.drones, file_sha256=sha, game_sha256=src["game_sha256"])
     prov = meta.get("provenance") or {}
     if prov.get("distil_gates_sha256") != g.sha256:
@@ -1009,10 +1070,8 @@ def prepare(args: argparse.Namespace) -> tuple[Ctx | None, str | None]:
                       f"--smoke runs without them, not of record")
     if not (math.isfinite(args.cap_h) and args.cap_h > 0):
         return None, f"--cap-h must be a finite number of hours above 0, got {args.cap_h!r}"
-    device = str(g.read["device"])
-    if device.startswith("cuda"):
-        return None, f"[read] device is {device!r}: the read (LS1.2) is a CPU job (exact replay against T44)"
-    problem = _job_problem(args)
+    device = read_device(args, g)
+    problem = _job_problem(args, device)
     if problem:
         return None, problem
     side, spec = args.side, g.specs[args.side]
@@ -1052,7 +1111,8 @@ def prepare(args: argparse.Namespace) -> tuple[Ctx | None, str | None]:
 
 
 def run_record(ctx: Ctx) -> dict:
-    return {"side": ctx.side, "smoke": bool(ctx.args.smoke), "games_per_cell": ctx.n, "chunk_cells": ctx.chunk,
+    return {"side": ctx.side, "smoke": bool(ctx.args.smoke), "device": ctx.device,
+            "cpu_fallback": bool(ctx.args.cpu_fallback), "games_per_cell": ctx.n, "chunk_cells": ctx.chunk,
             "overrides": ctx.overrides, "of_record": ctx.of_record, "gates_file": rel(ctx.args.gates),
             "gates_sha256": ctx.g.sha256, "skill_net_file": rel(ctx.args.skill_net), "net_sha256": ctx.net_sha}
 
@@ -1210,7 +1270,8 @@ class Reader:
 
 def batch_control(ctx: Ctx, batch: Batch, pg: dict, reader: Reader) -> dict:
     """A batch's own controls: paired starts, tags one for one, no non-finite action (``scoring.plumbing_controls``) and
-    every game finished; C1 batches: every fixed cell equals T44 game for game (``exploit.replay_ok``, CPU); C2
+    every game finished; C1 batches: every fixed cell equals T44 (``exploit.replay_ok``: game for game on the CPU; on
+    cuda its CUDA branch with :func:`c1_controls`, this gate file's ``[read]`` tolerances); C2
     batches: every cell equals the scripted arm game for game (``exploit.agreement``) and the oracle's command error
     against the scripts' labels is at most ``[data] label_check_atol`` (the scripts run on another batch layout in the
     oracle and in the labeller: equal to the last bits, not bit for bit, plan constraint 8; the game-for-game equality is
@@ -1221,15 +1282,18 @@ def batch_control(ctx: Ctx, batch: Batch, pg: dict, reader: Reader) -> dict:
     parts["all_games_finished"] = {"status": PASS if unfinished == 0 else FAIL, "phase": phase,
                                    "detail": f"{unfinished} unfinished games of {len(pg['outcome'])}"}
     if batch.stage == STAGE_C1:
-        bad = []
+        bad, tol = [], c1_controls(ctx.g)
+        cuda = str(ctx.device).startswith("cuda")
+        rule = (f"within c1_count_tol_cuda_games {tol['replay_count_tol_cuda_games']} and c1_differ_tol_cuda_games "
+                f"{tol['replay_differ_tol_cuda_games']} ([read], on {ctx.device})" if cuda else "game for game")
         for i, cell in enumerate(batch.cells):
-            good, text = exploit.replay_ok(exploit.slice_cell(pg, i, ctx.n), t44_of(ctx, cell), ctx.device,
-                                           ctx.g.skills_gates.controls, ticks_cap=ctx.ticks)
+            good, text = exploit.replay_ok(exploit.slice_cell(pg, i, ctx.n), t44_of(ctx, cell), ctx.device, tol,
+                                           ticks_cap=ctx.ticks)
             if not good:
                 bad.append(f"{cell.choice['name']}@{cell.opponent}: {text}")
         parts["replay_t44"] = {"status": PASS if not bad else FAIL, "phase": phase,
-                               "detail": (f"{len(batch.cells)} fixed cells equal T44 game for game" if not bad
-                                          else "; ".join(bad))}
+                               "detail": (f"{len(batch.cells)} fixed cells equal T44 {rule}" if not bad
+                                          else f"not equal T44 {rule}: " + "; ".join(bad))}
     if batch.stage == STAGE_C2:
         bad = []
         for i, cell in enumerate(batch.cells):
@@ -1338,7 +1402,8 @@ def judge(ctx: Ctx, stage_batches: dict, controls: dict, reader: Reader, active:
     out = {}
     if STAGE_C1 in stage_batches:
         out[CTL_C1] = _aggregate(CTL_C1, [controls[b.name]["status"] for b in stage_batches[STAGE_C1]],
-                                 "the scripts through the dispatch equal T44 game for game on the fixed cells")
+                                 "the scripts through the dispatch equal T44 on the fixed cells (game for game on "
+                                 "the CPU, within [read]'s CUDA tolerances on cuda)")
     if STAGE_C1M in stage_batches:
         out[CTL_C1M] = _aggregate(CTL_C1M, [controls[b.name]["status"] for b in stage_batches[STAGE_C1M]],
                                   "the scripted mixed cells (Composite) play cleanly")
@@ -1586,7 +1651,16 @@ def run(ctx: Ctx, guard: RunGuard, batches: list[Batch]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parse(list(sys.argv[1:] if argv is None else argv))
+    """The read (module docstring) under ``torch.use_deterministic_algorithms(True)``; the previous setting restored."""
+    was = torch.are_deterministic_algorithms_enabled()
+    torch.use_deterministic_algorithms(True)
+    try:
+        return _main(parse(list(sys.argv[1:] if argv is None else argv)))
+    finally:
+        torch.use_deterministic_algorithms(was)
+
+
+def _main(args: argparse.Namespace) -> int:
     ctx, why = prepare(args)
     if why:
         return refuse(why)

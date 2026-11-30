@@ -1377,3 +1377,24 @@ def test_gpu_smoke_runs_end_to_end_deterministic(drv, fast_gates, tmp_path):
         assert drv.main(_argv(gates, out, "strike", "--smoke", "--no-clips", cap_h="0.05")) == EXIT_DONE
         nets.append(torch.load(out / "skill_net_strike.pt", weights_only=True, map_location="cpu")["state_dict"])
     assert all(torch.equal(nets[0][k], nets[1][k]) for k in nets[0])
+
+
+def test_a_mixed_size_strike_run_stopped_after_round_0_resumes_to_the_same_net(drv, tmp_path):
+    """The layout LS1.1 checkpoints: two size groups (``stacks.*`` keys) and the R3 skills; stopped after round 0's
+    fit, resumed, the same mask, groups and network as the uninterrupted run."""
+    data = _fast_data()
+    data["net"]["hidden"]["strike_converge"] = [48, 48]
+    gates = _write(tmp_path, h.toml_text(data))
+    whole, part = tmp_path / "whole", tmp_path / "part"
+    assert drv.main(_argv(gates, whole, "strike", "--smoke", "--no-clips")) == EXIT_DONE
+    argv = _argv(gates, part, "strike", "--smoke", "--no-clips")
+    assert drv.main(argv + ["--stop-after-step", "1"]) == EXIT_INTERRUPTED
+    meta = torch.load(part / CHECKPOINT_NAME, weights_only=False)["state"]["net_meta"]
+    assert len(meta["groups"]) == 2 and meta["hidden"]["strike_converge"] == [48, 48]
+    assert drv.main(argv) == EXIT_DONE
+    a, b = _net_state(part, "strike"), _net_state(whole, "strike")
+    assert any(k.startswith("stacks.1.") for k in a)
+    assert list(a) == list(b) and all(torch.equal(a[k], b[k]) for k in a)
+    fa = torch.load(part / "skill_net_strike.pt", weights_only=True)
+    fb = torch.load(whole / "skill_net_strike.pt", weights_only=True)
+    assert fa["out_mask"] == fb["out_mask"] == meta["out_mask"] and fa["groups"] == fb["groups"] == meta["groups"]

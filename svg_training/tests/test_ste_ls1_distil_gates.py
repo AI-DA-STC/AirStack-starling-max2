@@ -20,7 +20,8 @@ LS1-R build merge M6a: the committed file of record is ``configs/ste_ls1/distil_
 
 * ``[net.hidden]``, ``[net.rung]`` and ``[fit.final_epochs]`` are full per-skill tables (every skill of both teams, no
   unknown skill, no default); ``[net]`` arch, features and out_mask are the built ones; ``[fit]`` schedule,
-  lr_final, warmup_share and own_row_weight; ``[data] features_check_atol``.
+  lr_final, warmup_share and own_row_weight; ``[data] features_check_atol`` and ``features_check_max_tie_share``
+  (QC M6a: C9's tie ceiling).
 * The committed values: the B result's sizes and epochs, R53 and R54's rungs, R62's smoke device, R59's stop text.
 
 Synthetic owner values come from ``_ste_ls1.STAND_IN`` (constraint 5): no limit is typed here. CPU only, no play."""
@@ -409,14 +410,14 @@ def test_the_committed_build_values():
                                                                      distil.OUT_MASK_RULE)
     assert (g.fit["epochs"], g.fit["lr"], g.fit["lr_final"], g.fit["schedule"], g.fit["warmup_share"],
             g.fit["own_row_weight"], g.fit["batch"]) == (40, 1e-3, 1e-5, "cosine", 0.02, 2.0, 8192)
-    assert g.data["features_check_atol"] == 5e-5
+    assert g.data["features_check_atol"] == 5e-5 and g.data["features_check_max_tie_share"] == 0.001
     text = GATES.read_text()
     for section in ("[net.hidden]", "[net.rung]", "[fit.final_epochs]"):  # every value of the new tables labelled
         block = text.split(f"\n{section}\n")[1].split("\n[")[0]
         lines = [ln for ln in block.splitlines() if "=" in ln and not ln.startswith("#")]
         assert len(lines) == len(every) and all("PROPOSED (" in ln for ln in lines), section
     for key in ("arch", "features", "out_mask", "lr_final", "schedule", "warmup_share", "own_row_weight",
-                "features_check_atol"):
+                "features_check_atol", "features_check_max_tie_share"):
         line = next(ln for ln in text.splitlines() if ln.startswith(f"{key} ="))
         assert "PROPOSED (" in line, key
 
@@ -473,3 +474,6 @@ def test_the_new_net_and_fit_keys_are_checked(tmp_path):
     for bad in (0, -5e-5, True, "5e-5"):
         with pytest.raises(ValueError, match="features_check_atol"):
             distil.load_distil_gates(write(tmp_path, _set(data, ("data", "features_check_atol"), bad)))
+    for bad in (-0.001, 1.5, True, "0.001"):                                # a share in [0, 1]
+        with pytest.raises(ValueError, match="features_check_max_tie_share"):
+            distil.load_distil_gates(write(tmp_path, _set(data, ("data", "features_check_max_tie_share"), bad)))

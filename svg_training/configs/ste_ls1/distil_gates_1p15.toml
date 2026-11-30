@@ -70,6 +70,9 @@ label_check_atol = 1e-05           # PROPOSED (the builder's, from that measurem
 # strike_sacrifice and strike_converge rebuilt from the R3 features with the ported closed forms equal the labels on
 # every kept row, each channel within this; ties (a switch quantity within this of its threshold) excluded and counted.
 features_check_atol = 5e-05        # PROPOSED (LS1_REDESIGN.md 3.3 and 3.8; the pilots' stage 0d: 5.2e-06 at most at 1.6 m)
+# C9's tie ceiling: a skill whose ties exceed this share of its checked rows fails C9 (exit 6, as a miss), so a broken R3
+# column sitting at its threshold cannot make every row a tie and pass vacuously.
+features_check_max_tie_share = 0.001  # PROPOSED (lead, 30 Nov 2026: QC M6a; measured 2e-05 and 8e-05 on the 1.15 m check's round 0, Strike)
 
 [dagger]
 # The script-flown share of each relabelling round, round 0 first (bridge plan): round 0 is flown by the scripts only.

@@ -59,7 +59,9 @@ within ``features_check_atol`` of its threshold (sacrifice, an active non-decoy 
 half angle``, and while circling the bearing sine that picks the way round; converge, two or more live: the gather
 margin, the commit margin, and when not running in the circle margin ``|wrap D| - CIRCLE_UNTIL_RAD``, and while
 circling ``D`` that picks the way round); ties are excluded and counted. A row that differs and is no tie: FAIL, exit 6
-(``EXIT_CONTROL_FAILED``), the round's data not written (terminal). ``--features-check <rows.pt>`` runs it alone on a
+(``EXIT_CONTROL_FAILED``), the round's data not written (terminal). **Tie ceiling** (QC M6a): a skill whose ties exceed
+``[data] features_check_max_tie_share`` of its checked rows fails the same way, so a broken R3 column sitting at its
+threshold cannot make every row a tie and pass vacuously (measured on the 1.15 m check's round 0: 2e-05 and 8e-05). ``--features-check <rows.pt>`` runs it alone on a
 stored rows file (the format of ``data/round_<r>.pt``) on ``--features-device`` (default cpu: the device its labels
 were computed on; see ``features_check_file``) and prints the result: exit 0 PASS, 6 a miss.
 
@@ -448,7 +450,11 @@ def net_meta_of(net) -> dict:
 def rebuild_net(ctx: Ctx, state_dict: dict, meta: dict):
     """The fitted net of a checkpoint: ``distil.initial_net`` with the checkpoint's sizes, groups and output mask
     (``meta``, :func:`net_meta_of`), the saved weights and normaliser, on the run's device, flying (``eval()``, no
-    gradients), as ``distil.fit`` leaves it."""
+    gradients), as ``distil.fit`` leaves it. ValueError when ``meta`` is missing (a checkpoint without ``net_meta``:
+    the mask and sizes cannot be rebuilt; ``run`` refuses the resume, exit 2)."""
+    if not isinstance(meta, dict) or set(meta) != {"out_mask", "hidden", "groups"}:
+        raise ValueError(f"the checkpoint has a fitted network but no net_meta (output mask, sizes, groups; got "
+                         f"{meta!r}): it cannot be rebuilt; start a new run folder")
     g = ctx.g
     net_cfg = {**g.net, "hidden": {**g.net["hidden"], **meta["hidden"]}}
     net = distil.initial_net(g.specs[ctx.side], exploit.variant_cfg(g.skills_gates, distil.VARIANT), net_cfg,
@@ -473,7 +479,11 @@ def run(ctx: Ctx, guard: RunGuard) -> int:
         if got != sha:
             return refuse(f"{path} is {got}, the checkpoint pins {sha}: the kept rows changed; start a new run folder")
     kept = [load_rows(data_file(run_dir, r)) for r in range(len(state["data_sha256"]))]
-    net = rebuild_net(ctx, state["net_state"], state["net_meta"]) if state["net_state"] is not None else None
+    try:
+        net = (rebuild_net(ctx, state["net_state"], state.get("net_meta")) if state["net_state"] is not None
+               else None)
+    except ValueError as err:
+        return refuse(str(err))
     if found is not None:
         say(f"resumed at step {last} (rounds collected {len(kept)}, fitted {len(state['summaries'])})")
 
@@ -504,7 +514,8 @@ def run(ctx: Ctx, guard: RunGuard) -> int:
                 c9 = c9_skills(g, side)
                 if c9:
                     check9 = features_check(rows, exploit.variant_cfg(g.skills_gates, distil.VARIANT), g.specs[side],
-                                            side, g.net["rung"], ctx.device, g.data["features_check_atol"])
+                                            side, g.net["rung"], ctx.device, g.data["features_check_atol"],
+                                            g.data["features_check_max_tie_share"])
                     if note_features(run_dir, r, check9) != PASS:
                         say(f"CONTROL FAILED: {CTL_FEATURES}, round {r}: {c9_text(check9)} (exit "
                             f"{EXIT_CONTROL_FAILED}, terminal)")
@@ -602,10 +613,12 @@ def closed_command(feats: skill_features.SkillFeatures, x: torch.Tensor, obs: to
     return cmd * obs[:, 12:13], tie
 
 
-def features_check(rows: distil.Rows, cfg, spec: cells.CellSpec, side: str, rungs: dict, device, atol: float) -> dict:
+def features_check(rows: distil.Rows, cfg, spec: cells.CellSpec, side: str, rungs: dict, device, atol: float,
+                   max_tie_share: float) -> dict:
     """C9 on every row (module docstring): per checked skill {"checked", "ties", "misses" (a channel off by more than
-    ``atol`` on a row that is no tie), "max_abs_diff" (over the rows that are no tie)}; ``status`` PASS when no skill
-    misses. The features are ``skill_features.SkillFeatures`` of the side at ``rungs`` (the gate file's ``[net.rung]``),
+    ``atol`` on a row that is no tie), "max_abs_diff" (over the rows that are no tie), "tie_share" (ties / checked),
+    "too_many_ties" (``tie_share`` above ``max_tie_share``, the gate file's ``[data] features_check_max_tie_share``)};
+    ``status`` PASS when no skill misses and none has too many ties. The features are ``skill_features.SkillFeatures`` of the side at ``rungs`` (the gate file's ``[net.rung]``),
     in chunks of ``distil.EVAL_ROWS`` on ``device``."""
     dev = torch.device(device)
     players = list(spec.players)
@@ -629,13 +642,18 @@ def features_check(rows: distil.Rows, cfg, spec: cells.CellSpec, side: str, rung
                 o["misses"] += int(((diff > atol) & ~tie).sum())
                 if bool((~tie).any()):
                     o["max_abs_diff"] = max(o["max_abs_diff"], float(diff[~tie].max()))
-    status = PASS if all(o["misses"] == 0 for o in out.values()) else FAIL
+    for o in out.values():
+        o["tie_share"] = o["ties"] / o["checked"] if o["checked"] else 0.0
+        o["too_many_ties"] = o["tie_share"] > max_tie_share
+    status = PASS if all(o["misses"] == 0 and not o["too_many_ties"] for o in out.values()) else FAIL
     return {"status": status, "skills": out}
 
 
 def c9_text(check: dict) -> str:
     return "; ".join(f"{s}: {o['misses']} of {o['checked']} rows off by more than [data] features_check_atol, "
-                     f"{o['ties']} ties excluded, largest |difference| {o['max_abs_diff']:.3g}"
+                     f"{o['ties']} ties excluded (tie share {o['tie_share']:.2g}"
+                     f"{', above [data] features_check_max_tie_share' if o['too_many_ties'] else ''}), largest "
+                     f"|difference| {o['max_abs_diff']:.3g}"
                      for s, o in check["skills"].items())
 
 
@@ -670,7 +688,7 @@ def features_check_file(args: argparse.Namespace) -> int:
     if device.startswith("cuda") and not torch.cuda.is_available():
         return refuse(f"--features-device {device}: PyTorch sees no GPU")
     check = features_check(rows, exploit.variant_cfg(g.skills_gates, distil.VARIANT), g.specs[args.side], args.side,
-                           g.net["rung"], device, g.data["features_check_atol"])
+                           g.net["rung"], device, g.data["features_check_atol"], g.data["features_check_max_tie_share"])
     print(json.dumps({"file": rel(args.features_check), "gates_sha256": g.sha256, "device": device, **check},
                      indent=1), flush=True)
     return EXIT_DONE if check["status"] == PASS else EXIT_CONTROL_FAILED
@@ -862,6 +880,9 @@ def results_md(ctx: Ctx, report: dict, net_file: Path, clip_lines: list[str]) ->
             f"- mean tick-to-tick command change: {final['delta_cmd']}",
             f"- game-steps per second (the report's collection): {_f(final['game_steps_per_s'])}",
             "", "## Row marks (the report's fresh net-flown rows, each skill on its own rows; design 3.7)", "",
+            "The screen r7 here is not comparable with the 1.15 m check's 0.10 eligibility cut: these are the report's "
+            "net-flown rows, with no 2 cm switch-margin filter (the check read held-out rows of its own rounds); no cut "
+            "is applied. It ranks the fix round's candidates.", "",
             "| skill | rows | bias (active) | turn deg | speed ratio | debiased RMSE | screen r7 |",
             "|---|---|---|---|---|---|---|"]
     for name, m in final["row_marks"].items():

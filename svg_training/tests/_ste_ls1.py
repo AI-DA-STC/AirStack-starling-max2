@@ -24,8 +24,8 @@ ste_learning/drafts/LS1_TASK_PLAN.md, section 0 constraint 5; created in task LS
   ``tmp_path`` (relative ``[source]`` paths still resolve from the ``svg_training/`` root).
 * ``committed_distil``, ``DISTIL_GATES`` (LS1-R build merge M6a): the test gate file, the committed 1.6 m
   ``distil_gates.toml`` (its [source] on the 1.6 m skills gate file and base game, which the tiny networks pin) with
-  the build's keys (``[net]`` and ``[fit]`` whole, ``[data] features_check_atol``) taken from the committed
-  ``distil_gates_1p15.toml``; ``DISTIL_GATES`` is that file written once per test process to a temporary folder (the
+  the build's keys (``[net]`` and ``[fit]`` whole, ``[data]`` features_check_atol and max_tie_share) taken from the
+  committed ``distil_gates_1p15.toml``; ``DISTIL_GATES`` is that file written once per test process to a temporary folder (the
   strict loader refuses the 1.6 m file itself, a frozen record). ``tiny_net`` takes a per-skill ``hidden`` dict and
   ``groups``.
 * ``unfilled_distil``, ``write_unfilled_distil_gates`` (lead, 26 Nov 2026, after the owner filled the committed file,
@@ -65,7 +65,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS_GATES = ROOT / "configs" / "ste_l3" / "skills_gates.toml"
 DISTIL_GATES_1P6 = ROOT / "configs" / "ste_ls1" / "distil_gates.toml"        # frozen record (R51); the M6a loader refuses it
 DISTIL_GATES_1P15 = ROOT / "configs" / "ste_ls1" / "distil_gates_1p15.toml"   # the build's file of record (R49, M6a)
-M6A_KEYS = {"net": None, "fit": None, "data": ("features_check_atol",)}    # what committed_distil() takes from 1.15 m
+M6A_KEYS = {"net": None, "fit": None, "data": ("features_check_atol", "features_check_max_tie_share")}    # what committed_distil() takes from 1.15 m
 STD_FLOOR = 0.0029                       # synthetic meta value (the real one is distil_gates.toml [net] std_floor)
 READING_IN_NET_FILES = True              # set by LS1-M4-T1 (a net gate file's [reading] section is required)
 CHOICE_ANCHOR = re.compile(r'^choice = "two_level".*$', re.MULTILINE)   # the whole line, its comment included

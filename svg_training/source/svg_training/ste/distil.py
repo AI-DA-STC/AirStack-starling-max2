@@ -88,7 +88,7 @@ SECTIONS = {
                "game_sha256"),
     "data": ("games", "ticks_per_round", "hold", "uniform_share", "mix_share", "random_share", "absent_min_share",
              "keep_rows", "switch_jump", "switch_window_ticks", "switch_floor", "seed", "pool_seed",
-             "label_check_atol", "features_check_atol"),
+             "label_check_atol", "features_check_atol", "features_check_max_tie_share"),
     "dagger": ("script_share",),
     "net": ("arch", "features", "out_mask", "hidden", "rung", "zeroed_inputs", "std_floor"),
     "fit": ("epochs", "final_epochs", "lr", "lr_final", "schedule", "warmup_share", "own_row_weight", "batch",
@@ -218,6 +218,7 @@ def _check_data(d: dict, dagger: dict, skills_gates: exploit.ExploitGates) -> No
     _positive(d["switch_floor"], "[data] switch_floor")
     _positive(d["label_check_atol"], "[data] label_check_atol")
     _positive(d["features_check_atol"], "[data] features_check_atol")
+    _share(d["features_check_max_tie_share"], "[data] features_check_max_tie_share")
     decision = skills_gates.trainer["decision_ticks"]
     if d["hold"] != decision:
         raise ValueError(f"[data] hold must be the skills gate file's [trainer] decision_ticks ({decision}), got "
@@ -1208,8 +1209,11 @@ def row_marks(net, rows: Rows, device) -> dict:
     :data:`TURN_MIN_SPEED`), "speed_ratio" (mean |command xy| / |label xy| on those rows), "rmse_debiased" [4] (the
     RMSE with the bias removed, None where off; over all its rows: the pilots' r5 also dropped rows within 2 cm of a
     switch margin, which needs per-skill margins M5 builds for two skills only), "rmse" [4] (r7), "screen" (the
-    largest active-channel ``rmse``: the eligibility screen the fix round ranks by; None for a skill with no active
-    channel)}}; None for a value with no row. JSON-ready."""
+    largest active-channel ``rmse``: the fix round ranks its candidates by it; None for a skill with no active
+    channel)}}; None for a value with no row. JSON-ready. The screen is not comparable with the 1.15 m check's 0.10
+    eligibility cut (QC M6a): the check read held-out rows of its own rounds, script-flown and net-flown, and dropped no
+    switch rows from r7 but its r5 used the 2 cm filter; here the rows are the report's net-flown ones and no filter is
+    applied, so no cut is applied to it either."""
     dev = torch.device(device)
     out = torch.zeros(rows.obs.shape[0], net.k, skill_net.COMMAND_DIM)
     with torch.no_grad():

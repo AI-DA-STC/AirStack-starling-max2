@@ -1224,8 +1224,9 @@ def test_c9_rebuilds_sacrifice_and_converge_from_the_features(drv, dg, cfg, stri
     """C9 (LS1_REDESIGN.md 3.3): the ported closed forms on M5's R3 columns give each kept row's label of
     strike_sacrifice and strike_converge within [data] features_check_atol (ties excluded, counted)."""
     atol, spec = dg.data["features_check_atol"], dg.specs["strike"]
+    ties = dg.data["features_check_max_tie_share"]
     assert drv.c9_skills(dg, "strike") == ["strike_sacrifice", "strike_converge"] and drv.c9_skills(dg, "guard") == []
-    check = drv.features_check(strike_long_rows, cfg, spec, "strike", dg.net["rung"], "cpu", atol)
+    check = drv.features_check(strike_long_rows, cfg, spec, "strike", dg.net["rung"], "cpu", atol, ties)
     assert check["status"] == scoring.PASS, check
     for name in ("strike_sacrifice", "strike_converge"):
         o = check["skills"][name]
@@ -1236,11 +1237,11 @@ def test_c9_rebuilds_sacrifice_and_converge_from_the_features(drv, dg, cfg, stri
     row = int(torch.nonzero(label[:, k, :2].abs().sum(-1) > 0.1)[0])
     label[row, k, 0] += 4 * atol
     bad = drv.features_check(dataclasses.replace(strike_long_rows, label=label), cfg, spec, "strike", dg.net["rung"],
-                             "cpu", atol)
+                             "cpu", atol, ties)
     assert bad["status"] == scoring.FAIL and bad["skills"]["strike_converge"]["misses"] == 1
     assert bad["skills"]["strike_sacrifice"]["misses"] == 0
     rungs = {**dg.net["rung"], "strike_converge": "R2"}                      # only the R3 skills are checked
-    assert list(drv.features_check(strike_long_rows, cfg, spec, "strike", rungs, "cpu", atol)["skills"]) == [
+    assert list(drv.features_check(strike_long_rows, cfg, spec, "strike", rungs, "cpu", atol, ties)["skills"]) == [
         "strike_sacrifice"]
 
 
@@ -1398,3 +1399,55 @@ def test_a_mixed_size_strike_run_stopped_after_round_0_resumes_to_the_same_net(d
     fa = torch.load(part / "skill_net_strike.pt", weights_only=True)
     fb = torch.load(whole / "skill_net_strike.pt", weights_only=True)
     assert fa["out_mask"] == fb["out_mask"] == meta["out_mask"] and fa["groups"] == fb["groups"] == meta["groups"]
+
+
+
+def test_c9_fails_when_ties_exceed_their_share(drv, dg, cfg, strike_long_rows, monkeypatch):
+    """QC M6a (lead, 30 Nov 2026): a broken R3 column sitting at its threshold (here strike_converge's gather and commit
+    margins zeroed) makes every row a tie; C9 must not pass vacuously: a skill whose ties exceed [data]
+    features_check_max_tie_share of its rows fails (exit 6, as a miss), and the tie share is in c9_text."""
+    atol, cap, spec = dg.data["features_check_atol"], dg.data["features_check_max_tie_share"], dg.specs["strike"]
+    good = drv.features_check(strike_long_rows, cfg, spec, "strike", dg.net["rung"], "cpu", atol, cap)
+    assert good["status"] == scoring.PASS
+    real = skill_features.SkillFeatures._converge
+
+    def broken(self, obs, slot):
+        out = real(self, obs, slot).clone()
+        out[:, 2:4] = 0.0                                                    # the gather and commit margins at 0
+        return out
+
+    monkeypatch.setattr(skill_features.SkillFeatures, "_converge", broken)
+    bad = drv.features_check(strike_long_rows, cfg, spec, "strike", dg.net["rung"], "cpu", atol, cap)
+    conv = bad["skills"]["strike_converge"]
+    assert bad["status"] == scoring.FAIL and conv["ties"] > cap * conv["checked"]
+    assert conv["tie_share"] == conv["ties"] / conv["checked"] and conv["too_many_ties"] is True
+    assert bad["skills"]["strike_sacrifice"]["too_many_ties"] is False
+    text = drv.c9_text(bad)
+    assert "tie share" in text and "above [data] features_check_max_tie_share" in text
+    assert "tie share" in drv.c9_text(good)
+
+
+def test_rebuild_net_refuses_a_checkpoint_without_net_meta(drv, fast_gates, tmp_path):
+    """QC M6a: a checkpoint written before net_meta existed (or without it) is refused with a clear message, not an
+    AttributeError; the driver refuses (exit 2) on such a resume."""
+    out = tmp_path / "run"
+    argv = _argv(fast_gates, out, "guard", "--smoke", "--no-clips")
+    assert drv.main(argv + ["--stop-after-step", "1"]) == EXIT_INTERRUPTED
+    ctx, why = drv.prepare(drv.parse(argv))
+    assert why is None
+    state = torch.load(out / CHECKPOINT_NAME, weights_only=False)["state"]
+    with pytest.raises(ValueError, match="net_meta"):
+        drv.rebuild_net(ctx, state["net_state"], None)
+    blob = torch.load(out / CHECKPOINT_NAME, weights_only=False)
+    blob["state"]["net_meta"] = None
+    torch.save(blob, out / CHECKPOINT_NAME)
+    assert drv.main(argv) == EXIT_REFUSED
+
+
+def test_the_fit_report_says_its_screen_is_not_the_checks(drv, fast_run):
+    """QC M6a: results.md says the row marks' screen is not comparable with the check's 0.10 eligibility cut (the
+    report's net-flown rows, no 2 cm switch-margin filter) and applies no cut."""
+    text = (fast_run["dir"] / "results.md").read_text()
+    assert "not comparable with the 1.15 m check's 0.10 eligibility cut" in text
+    assert "eligible" not in text.lower().replace("eligibility cut", "")
+    assert "not comparable" in distil.row_marks.__doc__

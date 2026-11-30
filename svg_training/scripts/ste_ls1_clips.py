@@ -20,8 +20,12 @@ run.json's), ``games/<batch>.npz``. The read's own context is rebuilt by the rea
 every pin the read checks is checked again; then ``eq.plan_batches`` must give the very layout of ``layout.json``
 (``eq.layout_problem``). The network file: run.json's ``skill_net_file`` when it lies inside ``svg_training/``, else a
 ``--skill-net`` file with the read's ``net_sha256`` (a network outside the repository, a test's ``tmp_path``). The read
-is a CPU job (``eq.prepare`` refuses a cuda ``[read] device``), so the replays run on the CPU inside this job; a CUDA
-record on a machine without CUDA is refused all the same (``ste_l5_clips3d.py``'s rule).
+plays on its device (since the LS1-R build's merge M6b, owner R63: ``[read] device``, cuda on the committed file, or
+the CPU under the read's ``--cpu-fallback``), and the replays run on that same device inside this job. The rebuilt
+command passes the read's own job check (``eq._job_problem`` on the read folder's ``job.json``): ``--cap-h`` is that
+file's ``gpu_h`` when above 0 (a GPU read is launched with the two equal), else 1 as before; ``--cpu-fallback`` is
+passed when the read's ``run.json`` has it. A CUDA record on a machine without CUDA is refused all the same
+(``ste_l5_clips3d.py``'s rule).
 
 **The picks** (:data:`RULE`, fixed in this code before anything is rendered; OP-27 as the lead settled it, OQ-4):
 see RULE. ``--picks-per-side`` N (default 3, at least ``MIN_PICKS_PER_SIDE`` = 2) keeps the first N picks of each
@@ -78,6 +82,7 @@ TAG = "[ls1.6 clips]"
 EXIT_DONE, EXIT_MISMATCH, EXIT_REFUSED, EXIT_RENDER, EXIT_GPU_BUSY = (l5.EXIT_DONE, l5.EXIT_MISMATCH, l5.EXIT_REFUSED,
                                                                       l5.EXIT_RENDER, l5.EXIT_GPU_BUSY)
 CLIPS_JSON = "clips_ls1.json"
+REBUILT_CAP_H = "1"                  # the rebuilt read's --cap-h when its job.json asks no GPU-hours (it never plays)
 TRAJ_DIR = "trajectories"
 MIN_PICKS_PER_SIDE = 2               # R2 RC-5, OA-8: one fixed-cell and one mixed-cell game per side, both arms each
 DEFAULT_PICKS_PER_SIDE = 3           # OP-27: filled to 3 per side
@@ -158,11 +163,22 @@ def _net_file(folder: Path, run: dict, net_sha: str, given: list[Path]) -> Path:
                   f"{run.get('skill_net_file')!r}; give it with --skill-net)")
 
 
+def _read_cap_h(folder: Path) -> str:
+    """The read's --cap-h for its rebuilt command: the read folder's job.json ``gpu_h`` when above 0 (a GPU read is
+    launched with --gpu-h equal to --cap-h, and ``eq.prepare`` checks the two), else ``REBUILT_CAP_H`` (a CPU read, or
+    no job.json)."""
+    path = folder / eq.JOB_FILE
+    gpu_h = json.loads(path.read_text()).get("gpu_h", 0) if path.is_file() else 0
+    return repr(float(gpu_h)) if gpu_h > 0 else REBUILT_CAP_H
+
+
 def _read_argv(folder: Path, run: dict, net: Path) -> list[str]:
     argv = ["--gates", str(folder / eq.GATES_COPY), "--side", str(run["side"]), "--skill-net", str(net), "--run-dir",
-            str(folder), "--cap-h", "1", "--chunk", str(int(run["chunk_cells"]))]
+            str(folder), "--cap-h", _read_cap_h(folder), "--chunk", str(int(run["chunk_cells"]))]
     if run.get("smoke"):
         argv.append("--smoke")
+    if run.get("cpu_fallback"):
+        argv.append("--cpu-fallback")
     over = run.get("overrides") or {}
     if "games" in over:
         argv += ["--games", str(int(over["games"]))]

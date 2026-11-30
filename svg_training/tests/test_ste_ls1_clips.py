@@ -9,10 +9,14 @@ design check says: the read loads its network from a file), and a Guard read wit
 ``tests/test_make_ste_3d.py`` (``l5.render_stage`` patched, as tests/test_ste_l5_clips3d.py does); the encode is real
 (ffmpeg), on a small frame.
 
+Since the LS1-R build's merge M6b (owner R63): the rebuilt read of a GPU read passes the read's own job check
+(``--cap-h`` = its job.json ``gpu_h``), a ``--cpu-fallback`` read is rebuilt on the CPU; a GPU-only test (skipped
+without CUDA, run by hand on the RTX 5090) rebuilds a real GPU read on cuda.
+
 Checked: both arms of each pick are replayed on the read's own batches and drawn (with the oracle as the network the
 two trajectories are equal frame for frame); a replay that differs from the read's record is not drawn, nor its pair
 (exit 1); the picks of one batch share one replay; the pick rule (``RULE``, hand-made ``pair_class`` arrays); the plan
-only writes nothing and every refusal exits 2. CPU only."""
+only writes nothing and every refusal exits 2. CPU only, but for the one GPU-only test."""
 import argparse
 import contextlib
 import hashlib
@@ -347,3 +351,87 @@ def test_plan_only_writes_nothing_and_refusals_exit_2(oracle_reads, drawn, tmp_p
         cli.device_check("cuda:0")
     assert cli.device_check("cpu") is None
     assert {r["folder"]: _tree(r["folder"]) for r in (guard, strike)} == before
+
+
+# ================================================================================================ LS1-R build merge M6b
+# The read on the GPU (owner R63): the rebuilt read must pass the read's own job check (a GPU read's job.json asks
+# gpu_h = its --cap-h) and play on the read's device (a --cpu-fallback read on the CPU with a cuda gate file).
+def _run_and_job(folder, run: dict, gpu_h=None):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / eq.RUN_FILE).write_text(json.dumps(run))
+    if gpu_h is not None:
+        (folder / eq.JOB_FILE).write_text(json.dumps({"gpu_h": gpu_h}))
+    return folder
+
+
+def test_the_rebuilt_read_passes_a_gpu_reads_job_check(tmp_path, monkeypatch):
+    """A GPU read's folder (job.json gpu_h 0.5, launched at --cap-h 0.5): the rebuilt command asks --cap-h 0.5, so the
+    read's own job check passes on cuda (with --cap-h 1, as before, it would refuse: "keep the two equal"); a CPU read
+    (gpu_h 0) or a folder with no job.json keeps --cap-h 1."""
+    run = {"side": "guard", "chunk_cells": 26, "smoke": False, "overrides": {}}
+    monkeypatch.setattr(eq.torch.cuda, "is_available", lambda: True)
+    gpu = _run_and_job(tmp_path / "gpu", run, gpu_h=0.5)
+    argv = cli._read_argv(gpu, run, tmp_path / "net.pt")
+    assert argv[argv.index("--cap-h") + 1] == "0.5" and "--cpu-fallback" not in argv
+    assert eq._job_problem(eq.parse(argv), "cuda") is None
+    old = argv[:argv.index("--cap-h") + 1] + ["1"] + argv[argv.index("--cap-h") + 2:]
+    assert "keep the two equal" in eq._job_problem(eq.parse(old), "cuda")
+    for name, gpu_h in (("cpu", 0), ("none", None)):
+        folder = _run_and_job(tmp_path / name, run, gpu_h=gpu_h)
+        argv = cli._read_argv(folder, run, tmp_path / "net.pt")
+        assert argv[argv.index("--cap-h") + 1] == "1"
+        assert eq._job_problem(eq.parse(argv), "cpu") is None
+
+
+def test_a_cpu_fallback_read_is_rebuilt_on_the_cpu(tmp_path):
+    """A --cpu-fallback read (the plan's fallback: the same gate file, its smoke device cuda, played on the CPU as a CPU
+    job): run.json carries cpu_fallback, the rebuilt command passes --cpu-fallback, and load_read rebuilds the read on
+    the CPU with the very layout of layout.json (without the flag the rebuilt read would play on cuda: refused)."""
+    data = h.committed_distil()
+    data["smoke"]["device"] = "cuda"
+    gates = h.write_distil_gates(tmp_path, data, name="distil_gates_cuda_smoke.toml")
+    path, _ = h.read_net(tmp_path / "net_guard", "guard", gates)
+    folder = tmp_path / "read_fallback"
+    folder.mkdir()
+    (folder / eq.JOB_FILE).write_text(json.dumps({"gpu_h": 0}))
+    argv = ["--gates", str(gates), "--side", "guard", "--skill-net", str(path), "--run-dir", str(folder), "--cap-h",
+            "1", "--opponents", OPPONENT["guard"], "--mixed", str(MIXED), "--games", str(GAMES), "--smoke",
+            "--cpu-fallback"]
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert eq.main(argv) == EXIT_DONE
+    run = json.loads((folder / eq.RUN_FILE).read_text())
+    assert run["cpu_fallback"] is True and run["device"] == "cpu"
+    assert "--cpu-fallback" in cli._read_argv(folder, run, path)
+    read = cli.load_read(folder, [path])
+    assert read.ctx.device == "cpu" and read.ctx.args.cpu_fallback
+    without = [a for a in cli._read_argv(folder, run, path) if a != "--cpu-fallback"]
+    ctx, why = eq.prepare(eq.parse(without))
+    assert ctx is None or ctx.device != "cpu"                        # the flag is what keeps it on the CPU
+
+
+def test_the_docstring_no_longer_calls_the_read_a_cpu_job():
+    assert "The read\nis a CPU job" not in cli.__doc__ and "refuses a cuda ``[read] device``" not in cli.__doc__
+    assert "--cpu-fallback" in cli.__doc__ and "gpu_h" in cli.__doc__
+
+
+GPU = pytest.mark.skipif(not eq.torch.cuda.is_available(), reason="GPU-only (M6b, R63): run by hand on the RTX 5090")
+
+
+@GPU
+def test_gpu_a_gpu_read_is_rebuilt_on_cuda(tmp_path):
+    """A real GPU read (a copy of the test gate file with [smoke] device cuda, launched as a GPU job at 0.5 GPU-h,
+    --cap-h 0.5): load_read rebuilds it on cuda, passing the read's own job check, with the layout of layout.json."""
+    data = h.committed_distil()
+    data["smoke"]["device"] = "cuda"
+    data["read"]["c1_count_tol_cuda_games"] = data["read"]["c1_differ_tol_cuda_games"] = GAMES
+    gates = h.write_distil_gates(tmp_path, data, name="distil_gates_cuda_smoke.toml")
+    path, _ = h.read_net(tmp_path / "net_guard", "guard", gates)
+    folder = tmp_path / "read_gpu"
+    folder.mkdir()
+    (folder / eq.JOB_FILE).write_text(json.dumps({"gpu_h": 0.5}))
+    argv = ["--gates", str(gates), "--side", "guard", "--skill-net", str(path), "--run-dir", str(folder), "--cap-h",
+            "0.5", "--opponents", OPPONENT["guard"], "--mixed", str(MIXED), "--games", str(GAMES), "--smoke"]
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert eq.main(argv) == EXIT_DONE
+    read = cli.load_read(folder, [path])
+    assert read.ctx.device == "cuda" and {e["device"] for e in read.layout.values()} == {"cuda"}

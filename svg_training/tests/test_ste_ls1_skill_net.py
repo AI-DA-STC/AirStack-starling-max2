@@ -18,6 +18,11 @@ its payload keys), and
 14. The ONNX graph at opset 17 (features and network) equals torch within 1e-5.
 15. The contract of 3.1 (forward, one_code, all_codes, the attributes) is unchanged; the output mask starts all ones.
 
+LS1-R build merge M6a: per-skill sizes and the pilot's normaliser rule (tests 3 and 8 changed with them), and
+16. Mixed sizes: one stack per size group, outputs back in code order (equal sizes keep M5's layout); the payload
+    stores the per-skill dict and the groups; a list ``hidden`` still loads; ONNX within 1e-5 with mixed sizes.
+17. The normaliser leaves the columns found all 0 or 1 in the training data as they are (no fixed flag list).
+
 No training: the networks are fixed (``tests/_ste_ls1.tiny_net``). CPU only."""
 import ast
 import dataclasses
@@ -129,13 +134,14 @@ def test_normaliser_clamps_a_constant_input(gates, obs_of):
         assert torch.isfinite(net(rows, slot, z)).all()
     with pytest.raises(ValueError, match="mean and std"):
         net.set_normaliser(torch.zeros(OBS_DIM - 1), std, FLOOR)
-    # the feature normaliser [K, d_max]: floored, and it leaves the raw block, flags, one-hots and padding alone
+    # the feature normaliser [K, d_max]: floored, and it leaves the columns the caller marks raw alone (M6a: the
+    # pilot's data rule, test 17; here the padding)
     shape = (net.k, net.features.d_max)
     fstd = torch.full(shape, 2.0)
     fstd[:, -1] = 0.0
-    net.set_feature_normaliser(torch.full(shape, 0.5), fstd, FLOOR)
+    raw = ~net.features.input_mask
+    net.set_feature_normaliser(torch.full(shape, 0.5), fstd, FLOOR, raw)
     assert net.feat_std.min() == torch.tensor(FLOOR) and net.feat_std.shape == shape
-    raw = net.features.raw_cols
     assert torch.equal(net.feat_mean[raw], torch.zeros(int(raw.sum()))) and bool((net.feat_std[raw] == 1).all())
     with torch.no_grad():
         assert torch.isfinite(net(rows, slot, z)).all()
@@ -236,7 +242,7 @@ def test_round_trip_and_refusals(tmp_path, gates, cfg, obs_of):
     assert set(payload) == {"format", "team", "skills", "team_size", "guards", "strikes", "slot_width", "obs_dim",
                             "interface_version", "hidden", "zeroed_inputs", "std_floor", "scripted_sha256",
                             "game_file", "game_sha256", "game_constants", "provenance", "state_dict",
-                            "arch", "features", "rung", "out_mask"}
+                            "arch", "features", "rung", "out_mask", "groups"}
     assert payload["format"] == skill_net.FORMAT == "ste-ls1-skill-net-2" and payload["obs_dim"] == OBS_DIM
     assert (payload["arch"], payload["features"]) == (skill_net.ARCH, skill_net.FEATURES)
     assert (skill_net.ARCH, skill_net.FEATURES) == ("per_skill_v1", "frame_v1")
@@ -536,3 +542,146 @@ def test_the_contract_is_unchanged(gates, cfg):
         assert net.rungs == {s: ("R3" if s in skill_features.R3_SKILLS else "R2") for s in names}
     with pytest.raises(ValueError, match="R4"):
         tiny_net("strike", gates, rungs={s: "R4" for s in skills.team_skills(gates.players, "strike")})
+
+
+# ------------------------------------------------------------------------------------------------ 16 (M6a)
+SMALL, BIG = [8, 8], [12, 12]                             # two size groups (the B result's 3x128 and 3x256 shape)
+
+
+def mixed_hidden(side, gates) -> dict:
+    """Per-skill sizes of two groups: the second and the last skill of the team big, the others small."""
+    names = skills.team_skills(gates.players, side)
+    return {s: (BIG if i in (1, len(names) - 1) else SMALL) for i, s in enumerate(names)}
+
+
+@pytest.mark.parametrize("side", SIDES)
+def test_mixed_sizes_are_one_stack_per_group_in_code_order(side, gates, obs_of):
+    hidden = mixed_hidden(side, gates)
+    net = tiny_net(side, gates, hidden=hidden)
+    names = list(net.skills)
+    assert net.hidden == hidden
+    assert net.groups == [tuple(s for s in names if hidden[s] == SMALL), tuple(s for s in names if hidden[s] == BIG)]
+    keys = set(net.state_dict())
+    assert "stacks.0.0.weight" in keys and "stacks.1.0.weight" in keys and not any(k.startswith("mlp.") for k in keys)
+    assert tuple(net.stacks[1][0].weight.shape) == (2, net.features.d_max, BIG[0])
+    rows = live_rows(obs_of[side])
+    slot = torch.arange(rows.shape[0]) % 3
+    with torch.no_grad():
+        every = net.all_codes_flat(rows, slot, clip=False)
+        for gi, group in enumerate(net.groups):          # each group's skills = a uniform net of that size, same weights
+            alone = tiny_net(side, gates, hidden=list(hidden[group[0]]))
+            for i, s in enumerate(group):
+                k = names.index(s)
+                for layer_alone, layer in zip(alone.mlp, net.stacks[gi]):
+                    if isinstance(layer, skill_net.StackedLinear):
+                        layer_alone.weight[k].copy_(layer.weight[i])
+                        layer_alone.bias[k].copy_(layer.bias[i])
+            want = alone.all_codes_flat(rows, slot, clip=False)
+            for s in group:
+                k = names.index(s)
+                torch.testing.assert_close(every[:, k], want[:, k], rtol=0, atol=1e-6)
+        net.stacks[1][0].weight[0].add_(0.5)              # the first big skill's own first layer: only it moves
+        after = net.all_codes_flat(rows, slot, clip=False)
+        j = names.index(net.groups[1][0])
+        others = [k for k in range(net.k) if k != j]
+        assert torch.equal(after[:, others], every[:, others]) and not torch.equal(after[:, j], every[:, j])
+        for k in range(net.k):                           # forward still gathers the row's code
+            assert torch.equal(net(rows, slot, torch.full((rows.shape[0],), k)), net.all_codes_flat(rows, slot)[:, k])
+
+
+def test_equal_sizes_keep_the_m5_layout(gates, obs_of):
+    names = skills.team_skills(gates.players, "strike")
+    as_list, as_dict = tiny_net("strike", gates), tiny_net("strike", gates, hidden={s: [16] for s in names})
+    assert as_dict.groups == [tuple(names)] and set(as_dict.state_dict()) == set(as_list.state_dict())
+    assert any(k.startswith("mlp.") for k in as_dict.state_dict())
+    rows = live_rows(obs_of["strike"])
+    slot = torch.arange(rows.shape[0]) % 3
+    with torch.no_grad():
+        assert torch.equal(as_list.all_codes_flat(rows, slot), as_dict.all_codes_flat(rows, slot))
+    split = tiny_net("strike", gates, groups=[names[:2], names[2:]])   # equal sizes, two groups (other final epochs)
+    assert split.groups == [tuple(names[:2]), tuple(names[2:])] and "stacks.1.0.weight" in split.state_dict()
+    for bad in ([names[:2]], [names, names[:1]], [names[:2], names[2:] + ["strike_nope"]]):
+        with pytest.raises(ValueError, match="groups"):
+            tiny_net("strike", gates, groups=bad)
+    with pytest.raises(ValueError, match="hidden"):
+        tiny_net("strike", gates, hidden={s: [16] for s in names[1:]})
+    with pytest.raises(ValueError, match="groups"):                    # a group must share one size
+        tiny_net("strike", gates, hidden={s: ([8] if i else [16]) for i, s in enumerate(names)}, groups=[names])
+
+
+def test_mixed_sizes_round_trip_and_a_list_hidden_still_loads(tmp_path, gates, cfg, obs_of):
+    side = "strike"
+    names = skills.team_skills(gates.players, side)
+    hidden = mixed_hidden(side, gates)
+    path, sha = save_tiny_net(tmp_path, side, cfg, gates, hidden=hidden)
+    payload = torch.load(path, weights_only=True)
+    assert payload["hidden"] == hidden and payload["groups"] == [list(g) for g in tiny_net(side, gates,
+                                                                                           hidden=hidden).groups]
+    net, meta = skill_net.load_skill_net(path, team=side, skills=names, cfg=cfg, device="cpu", file_sha256=sha)
+    assert net.hidden == hidden and meta["hidden"] == hidden
+    obs = obs_of[side]
+    assert torch.equal(skill_net.all_codes(net, obs), skill_net.all_codes(tiny_net(side, gates, hidden=hidden), obs))
+    uniform, _ = save_tiny_net(tmp_path / "u", side, cfg, gates)
+    up = torch.load(uniform, weights_only=True)
+    assert up["hidden"] == {s: [16] for s in names}                 # the payload stores the dict
+    as_list, _ = _rewrite(uniform, tmp_path / "list.pt", hidden=[16])
+    del_groups = torch.load(as_list, weights_only=True)
+    del del_groups["groups"]
+    torch.save(del_groups, as_list)                                 # an older payload: a list, no groups
+    old, _ = skill_net.load_skill_net(as_list, team=side, skills=names, cfg=cfg, device="cpu")
+    assert old.groups == [tuple(names)] and torch.equal(skill_net.all_codes(old, obs),
+                                                         skill_net.all_codes(tiny_net(side, gates), obs))
+    bad, _ = _rewrite(path, tmp_path / "badgroups.pt", groups=[names[:1]])
+    with pytest.raises(ValueError, match="groups"):
+        skill_net.load_skill_net(bad, team=side, skills=names, cfg=cfg, device="cpu")
+    bad_hidden, _ = _rewrite(path, tmp_path / "badhidden.pt", hidden={names[0]: [8]})
+    with pytest.raises(ValueError, match="hidden"):
+        skill_net.load_skill_net(bad_hidden, team=side, skills=names, cfg=cfg, device="cpu")
+
+
+@pytest.mark.parametrize("side", SIDES)
+def test_onnx_equals_torch_with_mixed_sizes(side, gates, obs_of):
+    pytest.importorskip("onnx")
+    from svg_training.ste import export
+    net = tiny_net(side, gates, hidden=mixed_hidden(side, gates))
+    net.set_out_mask(game_mask(net))
+    obs = obs_of[side]
+    n, m = obs.shape[:2]
+    rows, slot = obs.reshape(-1, OBS_DIM), torch.arange(m).repeat(n)
+    sess = onnx_session(export.skill_net_onnx(net, side, list(net.skills)))
+    with torch.no_grad():
+        for k in range(net.k):
+            zk = torch.full((n * m,), k)
+            got = sess.run(None, {"obs": rows.numpy(), "slot": slot.numpy(), "z": zk.numpy()})[0]
+            np.testing.assert_allclose(got, net(rows, slot, zk).numpy(), rtol=0, atol=ONNX_ATOL)
+
+
+# ------------------------------------------------------------------------------------------------ 17 (M6a)
+def test_the_normaliser_leaves_the_data_raw_columns_alone(gates, obs_of):
+    """The pilot's rule (M6a): every column normalised, floored, except the columns the caller found all 0 or 1 in the
+    training data (``raw``), which keep mean 0 and std 1; no fixed flag list."""
+    net = tiny_net("strike", gates)
+    shape = (net.k, net.features.d_max)
+    gen = torch.Generator().manual_seed(3)
+    mean, std = torch.randn(shape, generator=gen), torch.rand(shape, generator=gen) * 0.001
+    raw = torch.zeros(shape, dtype=torch.bool)
+    raw[:, OBS_DIM + 1] = True
+    net.set_feature_normaliser(mean, std, FLOOR, raw)
+    assert bool((net.feat_mean[raw] == 0).all()) and bool((net.feat_std[raw] == 1).all())
+    assert torch.equal(net.feat_mean[~raw], mean[~raw]) and bool((net.feat_std[~raw] == FLOOR).all())
+    net.set_feature_normaliser(mean, std, FLOOR)                    # no raw mask: every column normalised
+    assert torch.equal(net.feat_mean, mean) and bool((net.feat_std == FLOOR).all())
+    omean, ostd = torch.randn(OBS_DIM, generator=gen), torch.rand(OBS_DIM, generator=gen) + 1
+    oraw = torch.zeros(OBS_DIM, dtype=torch.bool)
+    oraw[V.alive] = True
+    net.set_normaliser(omean, ostd, FLOOR, oraw)
+    assert net.in_mean[V.alive] == 0 and net.in_std[V.alive] == 1 and net.in_mean[0] == omean[0]
+    rows = live_rows(obs_of["strike"])
+    slot = torch.arange(rows.shape[0]) % 3
+    with torch.no_grad():                                           # a raw column reaches the network as it is
+        x = net.features(rows, slot)
+        raw_in = torch.where(net.keep > 0, (rows - net.in_mean) / net.in_std, torch.zeros_like(rows))
+        assert torch.equal(raw_in[:, V.alive], rows[:, V.alive])
+        assert x.shape == (rows.shape[0], net.k, net.features.d_max)
+    with pytest.raises(ValueError, match="raw"):
+        net.set_feature_normaliser(mean, std, FLOOR, raw[:, :-1])

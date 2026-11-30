@@ -139,18 +139,21 @@ def build_rungs(side, names) -> dict:
 
 
 def tiny_net(side, gates=None, team_size=3, hidden=(16,), zeroed_inputs=(6, 7, 10, 11), seed=5,
-             rungs: dict | None = None) -> skill_net.SkillNet:
+             rungs: dict | None = None, groups: list | None = None) -> skill_net.SkillNet:
     """A small skill network of ``side``: skills = the gate file's ``[players]`` list of the side (default the skills
     gate file), slot width = the pad of its base variant's game, the features of that game at ``rungs`` (default
     ``build_rungs``), weights and biases from ``torch.manual_seed(seed)`` (the global generator is restored
-    afterwards); the output mask all ones (as ``distil.initial_net``)."""
+    afterwards); the output mask all ones (as ``distil.initial_net``). ``hidden``: one list of widths for every skill,
+    or a per-skill dict (M6a); ``groups``: the size groups (default: by size)."""
     gates = _gates(gates)
     cfg = exploit.variant_cfg(gates, "base")
     names = skills.team_skills(gates.players, side)
+    sizes = {s: list(h) for s, h in hidden.items()} if isinstance(hidden, dict) else list(hidden)
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(seed)
-        return skill_net.SkillNet(side, names, team_size, slot_width(cfg, side), list(hidden), list(zeroed_inputs),
-                                  cfg=cfg, rungs=rungs if rungs is not None else build_rungs(side, names))
+        return skill_net.SkillNet(side, names, team_size, slot_width(cfg, side), sizes, list(zeroed_inputs),
+                                  cfg=cfg, rungs=rungs if rungs is not None else build_rungs(side, names),
+                                  groups=groups)
 
 
 def save_tiny_net(tmp_path, side, cfg, gates=None, provenance: dict | None = None, **tiny_kw) -> tuple[Path, str]:

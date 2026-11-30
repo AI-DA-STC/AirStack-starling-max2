@@ -188,7 +188,7 @@ games = 16                         # PROPOSED (workflow section 5 row LS1.0)
 rounds = 2                         # PROPOSED (workflow section 5 row LS1.0)
 ticks = 120                        # PROPOSED (the builder's)
 read_games = 24                    # PROPOSED (workflow section 5 row LS1.0)
-device = "cuda"                    # PROPOSED (owner R62, 30 Nov 2026: every PyTorch fit trains on the GPU; LS1.0 at 0.05 GPU-h)
+device = "cuda"                    # PROPOSED (owner R62, 30 Nov 2026: every PyTorch fit trains on the GPU; LS1.0 at 0.3 GPU-h, configs/ste_learning.toml, was 0.05)
 
 [read]
 # The equivalence read (tasks LS1-M2-T5, T6). Its game count per cell is cells.toml [read] games_per_cell (one ruler,

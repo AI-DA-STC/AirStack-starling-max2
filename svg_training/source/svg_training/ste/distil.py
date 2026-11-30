@@ -31,8 +31,13 @@ draws the rows a round keeps, weighted, without replacement, with a quota of row
 Per-round seeds come from :func:`round_seed` (a mixing function, never ``seed + round``: that would give round 3 the
 ``[report] seed``). Batched: the loops run over ticks, the K skills and the M drones only, never over games.
 
-The fit (task LS1-M2-T3). :func:`fit` fits a skill network to the rows' labels (every code on every row, mean squared
-error on the unclipped command, Adam, a seeded shuffle; the input normaliser from the rows). The relabelling rounds
+The fit (task LS1-M2-T3; since the LS1-R build's merge M6a the 1.15 m check's ``lsr.fit_skill``, checked step by
+step against it by tests/test_ste_ls1_fit_golden.py). :func:`fit` fits a skill network (SkillNet v2) to the rows'
+labels: the pilots' normaliser over the features (:func:`feature_stats`), the pilots' initial weights
+(:func:`initial_net`), each size group in its own loop (Adam, ``ceil(E x R / batch)`` steps of batches drawn with
+replacement from a CPU generator, warm-up then cosine, every code on every row with the masked per-skill loss and the
+own-row weight); the output mask from round 0's labels (:func:`out_mask_from_labels`); the final round of a run fits
+``[fit.final_epochs]`` per skill (:func:`round_epochs`). The relabelling rounds
 (DAgger, OP-17): round r collects with ``[dagger] script_share[r]`` (the rest of the games flown by the round r-1
 network), weights each row by that network's error, keeps ``keep_rows`` (:func:`round_rows`), and refits a fresh
 network from ``[fit] seed`` on every round's kept rows so far (:func:`refit`); :func:`dagger` runs them all in one
@@ -60,7 +65,7 @@ from torch import Tensor
 from ..core.game import SvgGame
 from ..core.observations import OBS_DIM
 from ..opponents.perturbed import SWITCHES
-from . import cells, exploit, pool, skill_net, skills, sweep
+from . import cells, exploit, pool, skill_features, skill_net, skills, sweep
 from .config import TASK_IDS
 
 ROUTE = "LS"                                     # the route's phase key (C1): [run] task is one of its task IDs
@@ -83,10 +88,11 @@ SECTIONS = {
                "game_sha256"),
     "data": ("games", "ticks_per_round", "hold", "uniform_share", "mix_share", "random_share", "absent_min_share",
              "keep_rows", "switch_jump", "switch_window_ticks", "switch_floor", "seed", "pool_seed",
-             "label_check_atol"),
+             "label_check_atol", "features_check_atol"),
     "dagger": ("script_share",),
-    "net": ("hidden", "zeroed_inputs", "std_floor"),
-    "fit": ("epochs", "lr", "batch", "seed"),
+    "net": ("arch", "features", "out_mask", "hidden", "rung", "zeroed_inputs", "std_floor"),
+    "fit": ("epochs", "final_epochs", "lr", "lr_final", "schedule", "warmup_share", "own_row_weight", "batch",
+            "seed"),
     "report": ("games", "ticks", "seed", "hold_bins_ticks"),
     "clips": ("games", "keep", "codes", "seed", "max_ticks", "speed", "fps", "dpi"),
     "smoke": ("games", "rounds", "ticks", "read_games", "device"),
@@ -97,11 +103,14 @@ SECTIONS = {
     "stop": STOP_KEYS,
 }
 NEAR_MISS_CELL_KEYS = ("codes", "opponent")
+PER_SKILL = (("net", "hidden"), ("net", "rung"), ("fit", "final_epochs"))   # full per-skill tables (M6a), both teams
+OUT_MASK_RULE = "from_labels"                    # [net] out_mask: round 0's kept labels, cells.active_rule (design 3.6)
+SCHEDULES = ("cosine",)                          # [fit] schedule: the built ones (warm-up then cosine, design 3.7)
 SMOKE_RULE = ("Under --smoke (job LS1.0, not of record): collection plays [smoke] games x ticks for the first [smoke] "
               "rounds entries of [dagger] script_share; keep() takes min(keep_rows, the rows collected) rows and an "
               "absent quota of at most the absent rows there are; the report plays [smoke] games and ticks; the clips "
               "play [smoke] games and ticks with at most one code; the read plays [smoke] read_games starts per cell; "
-              "on [smoke] device.")
+              "on [smoke] device. The run's final round is its last (round 1 under --smoke): it fits [fit.final_epochs].")
 
 
 @dataclass(frozen=True)
@@ -208,6 +217,7 @@ def _check_data(d: dict, dagger: dict, skills_gates: exploit.ExploitGates) -> No
     _positive(d["switch_jump"], "[data] switch_jump")
     _positive(d["switch_floor"], "[data] switch_floor")
     _positive(d["label_check_atol"], "[data] label_check_atol")
+    _positive(d["features_check_atol"], "[data] features_check_atol")
     decision = skills_gates.trainer["decision_ticks"]
     if d["hold"] != decision:
         raise ValueError(f"[data] hold must be the skills gate file's [trainer] decision_ticks ({decision}), got "
@@ -222,12 +232,33 @@ def _check_data(d: dict, dagger: dict, skills_gates: exploit.ExploitGates) -> No
                          f"{script_share!r}")
 
 
-def _check_net_fit_report(net: dict, fit: dict, report: dict) -> None:
-    hidden = net["hidden"]
-    if not isinstance(hidden, list) or not hidden:
-        raise ValueError(f"[net] hidden must be a non-empty list of layer widths, got {hidden!r}")
-    for w in hidden:
-        _whole(w, "[net] hidden")
+def _check_net_fit_report(net: dict, fit: dict, report: dict, every: list) -> None:
+    """``every``: every skill of both teams (the skills gate file's ``[players]``), the keys of the per-skill tables."""
+    if (net["arch"], net["features"], net["out_mask"]) != (skill_net.ARCH, skill_net.FEATURES, OUT_MASK_RULE):
+        raise ValueError(f"[net] arch, features and out_mask must be the built {skill_net.ARCH!r}, "
+                         f"{skill_net.FEATURES!r} and {OUT_MASK_RULE!r}, got {net['arch']!r}, {net['features']!r} and "
+                         f"{net['out_mask']!r}")
+    for section, key in PER_SKILL:
+        _exact({"net": net, "fit": fit}[section][key], every, f"{section}.{key}", "skill")
+    for skill, hidden in net["hidden"].items():
+        if not isinstance(hidden, list) or not hidden:
+            raise ValueError(f"[net.hidden] {skill} must be a non-empty list of layer widths, got {hidden!r}")
+        for w in hidden:
+            _whole(w, f"[net.hidden] {skill}")
+    for skill, rung in net["rung"].items():
+        if rung not in skill_features.RUNGS:
+            raise ValueError(f"[net.rung] {skill} must be one of the built rungs {skill_features.RUNGS}, got {rung!r}")
+        if rung == "R3" and skill not in skill_features.R3_SKILLS:
+            raise ValueError(f"[net.rung] {skill}: R3 is built for {list(skill_features.R3_SKILLS)} only, got R3")
+    for skill, epochs in fit["final_epochs"].items():
+        _whole(epochs, f"[fit.final_epochs] {skill}")
+    if fit["schedule"] not in SCHEDULES:
+        raise ValueError(f"[fit] schedule must be one of the built {SCHEDULES}, got {fit['schedule']!r}")
+    lr = _positive(fit["lr"], "[fit] lr")
+    if _positive(fit["lr_final"], "[fit] lr_final") > lr:
+        raise ValueError(f"[fit] lr_final ({fit['lr_final']!r}) must not exceed lr ({fit['lr']!r}): the cosine decays")
+    _share(fit["warmup_share"], "[fit] warmup_share")
+    _positive(fit["own_row_weight"], "[fit] own_row_weight")
     zeroed = net["zeroed_inputs"]
     if (not isinstance(zeroed, list) or any(isinstance(i, bool) or not isinstance(i, int) or not 0 <= i < OBS_DIM
                                              for i in zeroed) or len(set(zeroed)) != len(zeroed)):
@@ -235,7 +266,6 @@ def _check_net_fit_report(net: dict, fit: dict, report: dict) -> None:
     _positive(net["std_floor"], "[net] std_floor")
     _whole(fit["epochs"], "[fit] epochs")
     _whole(fit["batch"], "[fit] batch")
-    _positive(fit["lr"], "[fit] lr")
     _whole(report["games"], "[report] games")
     _whole(report["ticks"], "[report] ticks")
     bins = _increasing(report["hold_bins_ticks"], "[report] hold_bins_ticks", lambda x, w: _whole(x, w, 0))
@@ -363,7 +393,8 @@ def load_distil_gates(path: str | Path) -> DistilGates:
         raise ValueError(f"[source] game_file and game_sha256 must be the skills gate file's {VARIANT} game "
                          f"({base.file}, {base.sha256}), got ({src['game_file']}, {src['game_sha256']})")
     _check_data(parts["data"], parts["dagger"], skills_gates)
-    _check_net_fit_report(parts["net"], parts["fit"], parts["report"])
+    every = skills.team_skills(skills_gates.players, SIDES[0]) + skills.team_skills(skills_gates.players, SIDES[1])
+    _check_net_fit_report(parts["net"], parts["fit"], parts["report"], every)
     _check_clips(parts["clips"], specs)
     _check_smoke(parts["smoke"], parts["dagger"])
     seeds = {"[data] seed": parts["data"]["seed"], "[data] pool_seed": parts["data"]["pool_seed"],
@@ -399,7 +430,8 @@ def unfilled_limits(g: DistilGates) -> list[str]:
 MODES = ("uniform", "mix", "random")             # a game's mode; Rows.mode and CodeSchedule.mode hold the index
 UNIFORM, MIX, RANDOM = 0, 1, 2
 SEED_PURPOSES = ("game", "schedule", "pool", "keep", "shuffle")   # round_seed's purposes: the game's starts, the
-# schedule, the pool (T2); the keep's draw and the fit's shuffle (T3), appended so T2's seeds stay as they were
+# schedule, the pool (T2); the keep's draw and the fit's shuffle (T3), appended so T2's seeds stay as they were; since
+# M6a the fit draws its rows from [fit] seed itself (the 1.15 m check's fit_skill), so "shuffle" is no longer drawn
 _SEED_BITS = 63
 SEED_RANGE = (1 << _SEED_BITS) - 1               # round seeds lie in [0, SEED_RANGE): non-negative, below 2^63
 HOST_COPY_TICKS = 64                             # ticks of rows copied to the CPU at once (memory only, not a result)
@@ -713,9 +745,12 @@ def keep(rows: Rows, err: Tensor | None, keep_rows: int, absent_min_share: float
 P99 = 0.99                                       # the report's upper percentile of |error| (nearest rank)
 EVAL_ROWS = 65536                                # rows per forward pass when a net reads stored rows (memory only)
 ROUND_KEYS = ("round", "rows", "kept", "shares_by_mode", "absent_share", "near_switch_share", "prev_net_rmse", "loss",
-              "seconds")
+              "steps", "seconds")
 FINAL_KEYS = ("per_skill", "unused_max_abs", "zero_skill", "rmse_by_n_live", "rmse_by_hold_bin", "delta_cmd",
-              "game_steps_per_s")
+              "row_marks", "game_steps_per_s")
+TURN_MIN_SPEED = 0.2                             # row marks: turn and speed ratio on rows whose label |xy| is above this
+                                                 # (the pilots' row marks, lsr.row_marks)
+MARK_KEYS = ("rows", "bias", "turn_deg", "speed_ratio", "rmse_debiased", "rmse", "screen")
 
 
 def take_rows(rows: Rows, idx: Tensor) -> Rows:
@@ -731,23 +766,61 @@ def cat_rows(parts: list[Rows]) -> Rows:
                 team_size=parts[0].team_size)
 
 
-def initial_net(spec: cells.CellSpec, cfg, net_cfg: dict, seed: int) -> skill_net.SkillNet:
+def initial_net(spec: cells.CellSpec, cfg, net_cfg: dict, seed: int, *, out_mask: Tensor | None = None,
+                groups: list | None = None) -> skill_net.SkillNet:
     """A fresh skill network of the side (C2), on the CPU: the side's ``[players]`` as codes, its drones as team size,
     the team's pad (``cfg.pad_guards`` or ``cfg.pad_strikes``) as slot width, ``net_cfg`` (the gate file's ``[net]``)
-    ``hidden``, ``zeroed_inputs`` and ``rung`` (absent until M6 of the LS1-R build: every skill at R1), the features of
-    ``cfg``; the output mask all ones. Until M6 nothing fits the feature normaliser (``set_feature_normaliser``), so
-    a ``rung`` above R1 here would train on unnormalised features. Its weights are drawn under ``torch.random.fork_rng`` seeded with ``seed`` (the
-    ``[fit] seed``): the same net for the same seed, and the global generator is left as it was. Every round's fit
-    starts from it (OP-17), and the read's unfitted-net control (M2-T5) is this same initialisation."""
+    ``hidden`` and ``rung`` (per-skill tables of both teams: the side's entries are taken) and ``zeroed_inputs``, the
+    features of ``cfg``; ``groups`` the size groups (None: by size; :func:`refit` splits them by final epochs too).
+
+    The weights are the pilots' (LS1-R build M6a; the 1.15 m check's ``lsr.fit_skill``): per skill, in code order,
+    ``torch.manual_seed(seed)`` then an ``nn.Linear`` chain ``d_k -> h_1 -> ... -> h_L -> out_k`` as ``fit_skill``
+    draws it (``d_k`` the skill's own feature width, ``out_k`` = 3 where the mask's vz channel is on, else 2), copied
+    into the skill's slot of its size group's stack: the first layer's rows past ``d_k`` and the last layer's columns
+    past ``out_k`` are 0 (the input mask and the output mask make them inert). ``out_mask`` [K, 4] (round 0's labels,
+    :func:`out_mask_from_labels`) is set on the net; None leaves it all ones, so every skill's last layer is drawn 3
+    wide: that start is C4's unfitted network (``scripts/ste_ls1_equivalence.unfitted_net`` calls this with no mask),
+    the fit's start differs from it only in the last layer of the skills whose vz channel the mask turns off. Drawn under
+    ``torch.random.fork_rng``: the global generator is left as it was; the same net for the same seed."""
     slot_width = cfg.pad_guards if spec.side == SIDES[0] else cfg.pad_strikes
+    players = list(spec.players)
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(int(seed))
-        return skill_net.SkillNet(spec.side, list(spec.players), spec.drones, slot_width, list(net_cfg["hidden"]),
-                                  list(net_cfg["zeroed_inputs"]), cfg=cfg, rungs=net_cfg.get("rung"))
+        net = skill_net.SkillNet(spec.side, players, spec.drones, slot_width,
+                                 {s: list(net_cfg["hidden"][s]) for s in players}, list(net_cfg["zeroed_inputs"]),
+                                 cfg=cfg, rungs={s: net_cfg["rung"][s] for s in players}, groups=groups)
+        if out_mask is not None:
+            net.set_out_mask(out_mask)
+        vz_on = net.out_mask[:, skill_net.FRAME_OUT - 1] > 0
+        with torch.no_grad():
+            for g, group in enumerate(net.groups):
+                stack = [m for m in net.group_stack(g) if isinstance(m, skill_net.StackedLinear)]
+                for i, skill in enumerate(group):              # K skills, at construction only
+                    k = players.index(skill)
+                    widths = [net.features.widths[k]] + net.hidden_of[skill]
+                    outs = net.hidden_of[skill] + [skill_net.FRAME_OUT if bool(vz_on[k]) else skill_net.FRAME_OUT - 1]
+                    torch.manual_seed(int(seed))
+                    for layer, n_in, n_out in zip(stack, widths, outs):
+                        drawn = torch.nn.Linear(n_in, n_out)
+                        layer.weight[i].zero_()
+                        layer.bias[i].zero_()
+                        layer.weight[i, :n_in, :n_out].copy_(drawn.weight.t())
+                        layer.bias[i, 0, :n_out].copy_(drawn.bias)
+    return net
+
+
+def out_mask_from_labels(label: Tensor) -> Tensor:
+    """The output mask [K, 4] bool from labels [R, K, 4] (``[net] out_mask = "from_labels"``, design 3.6): a channel
+    is on where any label on it is not 0.0 (``cells.active_rule``)."""
+    top = label.abs().amax(dim=0) if label.shape[0] else torch.zeros(label.shape[1:])
+    return torch.tensor([cells.active_rule(row) for row in top.tolist()], dtype=torch.bool)
 
 
 def _flat_codes(net, obs: Tensor, slot: Tensor, clip: bool) -> Tensor:
-    """obs [B, OBS_DIM], slot [B] -> every code's command [B, K, 4] (one forward over B x K rows)."""
+    """obs [B, OBS_DIM], slot [B] -> every code's command [B, K, 4]: ``SkillNet.all_codes_flat`` (each skill once per
+    row) when the net has it; any other stand-in through ``forward`` on B x K rows."""
+    if hasattr(net, "all_codes_flat"):
+        return net.all_codes_flat(obs, slot, clip)
     b, k = obs.shape[0], net.k
     z = torch.arange(k, device=obs.device).repeat(b)
     out = net(obs.repeat_interleave(k, dim=0), slot.repeat_interleave(k), z, clip=clip)
@@ -780,69 +853,137 @@ def row_error(net, rows: Rows, device) -> Tensor:
     return _per_chunk(net, rows, device, lambda cmd, label: ((cmd - label) ** 2).mean(dim=(1, 2)).sqrt(), ())
 
 
-def _mean_std(obs: Tensor) -> tuple[Tensor, Tensor]:
-    """obs [R, D] on the CPU -> its mean and population std [D] (float64 sums in chunks of :data:`EVAL_ROWS` rows, two
-    passes; no float64 copy of the whole aggregate on the device), as float32."""
-    r = obs.shape[0]
-    total = torch.zeros(obs.shape[1], dtype=torch.float64)
+def feature_stats(net: skill_net.SkillNet, rows: Rows, device) -> tuple[Tensor, Tensor, Tensor]:
+    """The normaliser's statistics of ``net``'s features on the rows (the pilots' rule, ``skill_net`` module
+    docstring): per skill and column [K, d_max] the mean, the unbiased std (not floored) and whether every value is 0
+    or 1 (``raw``; the padding is). Two passes over the rows in chunks of :data:`EVAL_ROWS` on ``device``, float64
+    sums; returned float32 (mean, std) and bool on the CPU."""
+    dev = torch.device(device)
+    r = rows.obs.shape[0]
+    k, d = net.k, net.features.d_max
+    total = torch.zeros(k, d, dtype=torch.float64, device=dev)
+    binary = torch.ones(k, d, dtype=torch.bool, device=dev)
     for start in range(0, r, EVAL_ROWS):
-        total += obs[start:start + EVAL_ROWS].double().sum(dim=0)
+        x = net.features(rows.obs[start:start + EVAL_ROWS].to(dev), rows.slot[start:start + EVAL_ROWS].to(dev))
+        total += x.double().sum(dim=0)
+        binary &= ((x == 0) | (x == 1)).all(dim=0)
     mean = total / r
     sq = torch.zeros_like(total)
     for start in range(0, r, EVAL_ROWS):
-        sq += ((obs[start:start + EVAL_ROWS].double() - mean) ** 2).sum(dim=0)
-    return mean.float(), (sq / r).sqrt().float()
+        x = net.features(rows.obs[start:start + EVAL_ROWS].to(dev), rows.slot[start:start + EVAL_ROWS].to(dev))
+        sq += ((x.double() - mean) ** 2).sum(dim=0)
+    std = (sq / max(r - 1, 1)).sqrt()
+    return mean.float().cpu(), std.float().cpu(), binary.cpu()
 
 
-def fit(net, rows: Rows, epochs: int, lr: float, batch: int, seed: int, device,
+def set_normaliser_from_rows(net: skill_net.SkillNet, rows: Rows, device, std_floor: float) -> None:
+    """:func:`feature_stats` into the net: the raw observation block from skill 0's first ``OBS_DIM`` columns (the
+    block is the same for every skill), the other columns per skill; the std floored at ``std_floor``."""
+    mean, std, raw = feature_stats(net, rows, device)
+    dev = net.in_mean.device
+    net.set_normaliser(mean[0, :OBS_DIM].to(dev), std[0, :OBS_DIM].to(dev), std_floor, raw[0, :OBS_DIM])
+    net.set_feature_normaliser(mean.to(dev), std.to(dev), std_floor, raw)
+
+
+def lr_at(step: int, steps: int, lr: float, lr_final: float, warmup_share: float) -> float:
+    """The schedule (design 3.7, the pilots' ``fit_skill``): a linear warm-up over ``max(1, int(warmup_share x
+    steps))`` steps, ``lr x (step + 1) / warm``, then a cosine from ``lr`` to ``lr_final`` over the remaining steps."""
+    warm = max(1, int(warmup_share * steps))
+    if step < warm:
+        return lr * (step + 1) / warm
+    return lr_final + (lr - lr_final) * (1 + math.cos(math.pi * (step - warm) / max(1, steps - warm))) / 2
+
+
+def group_epochs(net: skill_net.SkillNet, epochs) -> list[int]:
+    """The epochs of each size group of ``net``: ``epochs`` one whole number (every skill) or {skill: epochs} with the
+    same value inside each group (ValueError otherwise)."""
+    out = []
+    for group in net.groups:
+        values = {int(epochs[s]) for s in group} if isinstance(epochs, dict) else {int(epochs)}
+        if len(values) != 1:
+            raise ValueError(f"the size group {list(group)} has several epochs {sorted(values)}: split the groups by "
+                             f"epochs (refit does)")
+        out.append(values.pop())
+    return out
+
+
+def fit(net, rows: Rows, epochs, lr: float, batch: int, seed: int, device,
         should_stop: Callable[[], bool] | None = None, check: Callable[..., None] | None = None, *,
-        std_floor: float) -> dict:
-    """Fit ``net`` (a :class:`skill_net.SkillNet`) to the rows' labels, in place; returns ``{"loss": [per epoch]}``.
+        std_floor: float, lr_final: float, warmup_share: float, own_row_weight: float, steps: int | None = None,
+        record: Callable[[tuple, int, list], None] | None = None) -> dict:
+    """Fit ``net`` (a :class:`skill_net.SkillNet`) to the rows' labels, in place, as the 1.15 m check's
+    ``lsr.fit_skill`` fits each skill (LS1-R build M6a; LS1_REDESIGN.md 3.7). Returns ``{"loss": {skill: [the mean
+    loss of each epoch]}, "steps": {skill: steps}}``.
 
-    The rows (obs, slot, label) move to ``device`` once. The normaliser is the rows' mean and standard deviation
-    (population, float64 sums on the CPU, the std floored at ``std_floor``, the gate file's ``[net] std_floor``). Adam at ``lr``; each
-    epoch a shuffle from a CPU ``torch.Generator`` seeded ``seed`` (the order does not depend on the device), minibatches
-    of ``batch`` rows, each expanded to rows x K codes; loss = mean squared error over the K codes x 4 channels of
-    ``forward(..., clip=False)`` (a clamp gives zero gradient on overshoot). An epoch's loss is the row-weighted mean of
-    its minibatch losses, read to the host once per epoch. ``should_stop`` is asked before each epoch (yes raises
-    ``sweep.SweepStopped``); ``check(loss=float)`` is called after each (the driver's ``RunGuard.check_finite``). The
-    net ends in ``eval()`` with no gradients (it flies next). Keyword-only ``std_floor``: the plan's signature has none."""
+    The rows (obs, slot, label, flown) move to ``device`` once; the normaliser from the rows
+    (:func:`set_normaliser_from_rows`, floor ``std_floor``). Then **each size group in its own loop** (own Adam at
+    ``lr``, own schedule): ``steps = ceil(E x R / batch)`` (E its epochs, :func:`group_epochs`; ``steps`` overrides
+    it, tests only), each step ``torch.randint(0, R, (batch,))`` with replacement from a CPU generator seeded ``seed``
+    (re-seeded the same way for each group, so each skill sees the draws a pilot fit of it saw), the rate
+    :func:`lr_at`, the loss of skill k ``(w_row x sum_c ((out - y) x mask)^2).mean() / max(n_active, 1)`` on the
+    unclipped command (``all_codes_flat(clip=False)``: the output mask zeroes the channels that are off), ``w_row = 1 +
+    (own_row_weight - 1) x [flown == k]``, a group's loss the sum of its skills'. An epoch here is ``ceil(R / batch)``
+    steps: ``should_stop`` is asked before each (yes raises ``sweep.SweepStopped``), ``check(loss=float)`` (the
+    group's mean loss over it) after each. ``record(group, step, [loss of each skill])``: a test hook, one host read
+    per step. The net ends in ``eval()`` with no gradients (it flies next)."""
     r = rows.obs.shape[0]
     if r == 0:
         raise ValueError("fit needs at least one row, got 0 rows")
     if rows.label.shape[1:] != (net.k, skill_net.COMMAND_DIM):
         raise ValueError(f"the labels are {tuple(rows.label.shape[1:])}, the net has {net.k} codes")
+    per_group = group_epochs(net, epochs)
     dev = torch.device(device)
-    mean, std = _mean_std(rows.obs)
-    obs, slot, label = rows.obs.to(dev), rows.slot.to(dev), rows.label.to(dev)
     net.to(dev)
-    net.set_normaliser(mean.to(dev), std.to(dev), std_floor)
+    set_normaliser_from_rows(net, rows, dev, std_floor)
+    obs, slot, label, flown = rows.obs.to(dev), rows.slot.to(dev), rows.label.to(dev), rows.flown.to(dev)
+    mask = (net.out_mask > 0).to(label.dtype)                                    # [K, 4]
+    unit = math.ceil(r / int(batch))
+    losses, n_steps = {}, {}
     net.train()
-    net.requires_grad_(True)
-    opt = torch.optim.Adam(net.parameters(), lr=float(lr))
-    gen = torch.Generator()
-    gen.manual_seed(int(seed))
-    losses = []
-    for _ in range(int(epochs)):
-        if should_stop is not None and should_stop():
-            raise sweep.SweepStopped("stop requested before an epoch")
-        order = torch.randperm(r, generator=gen).to(dev)
-        total = torch.zeros((), dtype=torch.float64, device=dev)
-        for start in range(0, r, int(batch)):
-            idx = order[start:start + int(batch)]
-            out = _flat_codes(net, obs[idx], slot[idx], False)
-            loss = torch.nn.functional.mse_loss(out, label[idx])
+    for g, group in enumerate(net.groups):                                       # size groups (fixed count)
+        codes = torch.tensor(net.group_codes(g), device=dev)
+        total = int(steps) if steps is not None else math.ceil(per_group[g] * r / int(batch))
+        n_act = mask[codes].sum(dim=-1).clamp(min=1)                             # [Kg]
+        params = list(net.group_stack(g).parameters())
+        net.requires_grad_(False)
+        for p in params:
+            p.requires_grad_(True)
+        opt = torch.optim.Adam(params, lr=float(lr))
+        gen = torch.Generator()
+        gen.manual_seed(int(seed))
+        acc = torch.zeros(len(group), dtype=torch.float64, device=dev)
+        counted = 0
+        for skill in group:
+            losses[skill], n_steps[skill] = [], total
+        for st in range(total):
+            if st % unit == 0 and should_stop is not None and should_stop():
+                raise sweep.SweepStopped("stop requested before an epoch")
+            for pg in opt.param_groups:
+                pg["lr"] = lr_at(st, total, float(lr), float(lr_final), float(warmup_share))
+            idx = torch.randint(0, r, (int(batch),), generator=gen).to(dev)
+            out = net.all_codes_flat(obs[idx], slot[idx], clip=False).index_select(1, codes)   # [B, Kg, 4]
+            err = (out - label[idx].index_select(1, codes)) * mask[codes]
+            w_row = 1 + (float(own_row_weight) - 1) * (flown[idx][:, None] == codes[None]).to(err.dtype)
+            per_skill = (w_row * (err ** 2).sum(dim=-1)).mean(dim=0) / n_act               # [Kg]
+            loss = per_skill.sum()
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
-            total = total + loss.detach().double() * idx.numel()
-        epoch_loss = float(total / r)
-        losses.append(epoch_loss)
-        if check is not None:
-            check(loss=epoch_loss)
+            acc += per_skill.detach().double()
+            counted += 1
+            if record is not None:
+                record(tuple(group), st, per_skill.detach().double().cpu().tolist())
+            if counted == unit or st == total - 1:
+                mean = (acc / counted).cpu().tolist()
+                for skill, v in zip(group, mean):
+                    losses[skill].append(float(v))
+                if check is not None:
+                    check(loss=float(sum(mean)))
+                acc.zero_()
+                counted = 0
     net.eval()
     net.requires_grad_(False)
-    return {"loss": losses}
+    return {"loss": losses, "steps": n_steps}
 
 
 # ================================================================================================ the rounds (T3)
@@ -901,25 +1042,56 @@ def round_rows(g: DistilGates, side: str, round_index: int, prev_net, device, *,
     return kept, stats
 
 
-def refit(g: DistilGates, side: str, kept: list[Rows], device, *, should_stop: Callable[[], bool] | None = None,
-          check: Callable[..., None] | None = None) -> tuple[skill_net.SkillNet, dict]:
-    """A round's fit (the second step): a fresh net from ``[fit] seed`` (:func:`initial_net`, OP-17: refit from scratch)
-    fitted on every round's kept rows so far (``kept``, round 0 first), ``[fit]`` epochs, lr and batch, the shuffle
-    from ``round_seed([fit] seed, round, "shuffle")`` (round = the last round), ``[net] std_floor``. Returns the net (on
+def fit_groups(g: DistilGates, side: str) -> list[list[str]]:
+    """The side's size groups: its skills of one ``[net.hidden]`` size and one ``[fit.final_epochs]`` value, each group
+    in code order, the groups ordered by their first skill (one stack and one fit loop each, every round)."""
+    out: dict = {}
+    for s in g.specs[side].players:
+        out.setdefault((tuple(g.net["hidden"][s]), int(g.fit["final_epochs"][s])), []).append(s)
+    return list(out.values())
+
+
+def round_epochs(g: DistilGates, side: str, round_index: int, *, smoke: bool):
+    """The epochs of round ``round_index``: ``[fit.final_epochs]`` of the side's skills in the run's final round (the
+    last entry of :func:`run_sizes`' ``script_share``: round 1 under ``--smoke``), ``[fit] epochs`` before it."""
+    if round_index == len(run_sizes(g, smoke)["script_share"]) - 1:
+        return {s: int(g.fit["final_epochs"][s]) for s in g.specs[side].players}
+    return int(g.fit["epochs"])
+
+
+def refit(g: DistilGates, side: str, kept: list[Rows], device, *, smoke: bool,
+          should_stop: Callable[[], bool] | None = None, check: Callable[..., None] | None = None,
+          out_mask: Tensor | None = None) -> tuple[skill_net.SkillNet, dict]:
+    """A round's fit (the second step): a fresh net from ``[fit] seed`` (:func:`initial_net`, OP-17: refit from scratch;
+    the size groups of :func:`fit_groups`; the output mask ``out_mask``, by default :func:`out_mask_from_labels` of
+    round 0's kept rows, ``kept[0]``) fitted on every round's kept rows so far (``kept``, round 0 first): the epochs
+    of :func:`round_epochs` for the round ``len(kept) - 1``, ``[fit]`` lr, lr_final, warm-up, own-row weight and batch,
+    the row draws from a generator seeded ``[fit] seed`` itself (the 1.15 m check's ``fit_skill``; the
+    ``"shuffle"`` purpose of :func:`round_seed` is no longer drawn), ``[net] std_floor``. Returns the net (on
     ``device``) and ``fit``'s dict."""
     rows = cat_rows(kept)
-    net = initial_net(g.specs[side], exploit.variant_cfg(g.skills_gates, VARIANT), g.net, g.fit["seed"])
+    mask = out_mask_from_labels(kept[0].label) if out_mask is None else out_mask
+    net = initial_net(g.specs[side], exploit.variant_cfg(g.skills_gates, VARIANT), g.net, g.fit["seed"],
+                      out_mask=mask, groups=fit_groups(g, side))
     f = g.fit
-    out = fit(net, rows, f["epochs"], f["lr"], f["batch"], round_seed(f["seed"], len(kept) - 1, "shuffle"), device,
-              should_stop, check, std_floor=g.net["std_floor"])
+    out = fit(net, rows, round_epochs(g, side, len(kept) - 1, smoke=smoke), f["lr"], f["batch"], f["seed"], device,
+              should_stop, check, std_floor=g.net["std_floor"], lr_final=f["lr_final"],
+              warmup_share=f["warmup_share"], own_row_weight=f["own_row_weight"])
     return net, out
 
 
-def round_summary(stats: dict, loss: list, seconds: float) -> dict:
+def round_summary(stats: dict, fitted: dict, seconds: float) -> dict:
     """One entry of ``fit_report.json`` ``rounds`` (:data:`ROUND_KEYS` in order): the round's statistics, the fit's
-    loss per epoch and the round's seconds (collection, keep and fit)."""
-    out = {k: stats[k] for k in ROUND_KEYS if k not in ("loss", "seconds")}
-    return {**out, "loss": list(loss), "seconds": float(seconds)}
+    loss per epoch of each skill ({skill: [...]}) and steps of each skill, and the round's seconds (collection, keep and
+    fit)."""
+    out = {k: stats[k] for k in ROUND_KEYS if k not in ("loss", "steps", "seconds")}
+    return {**out, "loss": {k: list(v) for k, v in fitted["loss"].items()}, "steps": dict(fitted["steps"]),
+            "seconds": float(seconds)}
+
+
+def last_loss(summary: dict) -> float:
+    """The sum over the skills of each skill's last epoch loss (a round's one number for a progress line)."""
+    return float(sum(v[-1] for v in summary["loss"].values()))
 
 
 def dagger(g: DistilGates, side: str, device, *, smoke: bool, should_stop: Callable[[], bool] | None = None,
@@ -932,8 +1104,8 @@ def dagger(g: DistilGates, side: str, device, *, smoke: bool, should_stop: Calla
         rows, stats = round_rows(g, side, r, net, device, smoke=smoke, should_stop=should_stop)
         kept.append(rows)
         started = time.monotonic()
-        net, out = refit(g, side, kept, device, should_stop=should_stop, check=check)
-        summaries.append(round_summary(stats, out["loss"], stats["seconds"] + time.monotonic() - started))
+        net, out = refit(g, side, kept, device, smoke=smoke, should_stop=should_stop, check=check)
+        summaries.append(round_summary(stats, out, stats["seconds"] + time.monotonic() - started))
     return net, summaries
 
 
@@ -1028,18 +1200,68 @@ def summarise(net, rows: Rows, hold_bins_ticks: list[int], device) -> dict:
             "rmse_by_hold_bin": by_hold, "delta_cmd": delta}
 
 
+def row_marks(net, rows: Rows, device) -> dict:
+    """The row marks per skill (design 3.7, the fit report; the pilots' ``lsr.row_marks`` r2 to r5 and r7): each skill
+    on its own rows (``flown == k``, the drone alive), the net's unclipped command with the output mask (as the
+    pilots read it) less the scripts' label. {skill: {"rows", "bias" [4] (mean error per channel, None where the mask
+    is off), "turn_deg" (mean signed angle from the label's xy to the command's, on rows with |label xy| above
+    :data:`TURN_MIN_SPEED`), "speed_ratio" (mean |command xy| / |label xy| on those rows), "rmse_debiased" [4] (the
+    RMSE with the bias removed, None where off; over all its rows: the pilots' r5 also dropped rows within 2 cm of a
+    switch margin, which needs per-skill margins M5 builds for two skills only), "rmse" [4] (r7), "screen" (the
+    largest active-channel ``rmse``: the eligibility screen the fix round ranks by; None for a skill with no active
+    channel)}}; None for a value with no row. JSON-ready."""
+    dev = torch.device(device)
+    out = torch.zeros(rows.obs.shape[0], net.k, skill_net.COMMAND_DIM)
+    with torch.no_grad():
+        for start in range(0, rows.obs.shape[0], EVAL_ROWS):
+            stop = min(start + EVAL_ROWS, rows.obs.shape[0])
+            out[start:stop] = _flat_codes(net, rows.obs[start:stop].to(dev), rows.slot[start:stop].to(dev),
+                                          False).float().cpu()
+    active = (net.out_mask > 0).cpu()
+    alive = rows.obs[:, skills._V.alive] > skills.ALIVE_FLAG_MIN
+    marks = {}
+    for k, name in enumerate(net.skills):                         # the K skills
+        sel = (rows.flown == k) & alive
+        n = int(sel.sum())
+        act = active[k]
+        if n == 0:
+            marks[name] = {"rows": 0, "bias": None, "turn_deg": None, "speed_ratio": None, "rmse_debiased": None,
+                           "rmse": None, "screen": None}
+            continue
+        o, y = out[sel, k].double(), rows.label[sel, k].double()
+        e = o - y
+        bias = e.mean(dim=0)
+        big = y[:, :2].norm(dim=-1) > TURN_MIN_SPEED
+        turn = (torch.atan2(o[big, 1], o[big, 0]) - torch.atan2(y[big, 1], y[big, 0]))
+        turn = torch.atan2(turn.sin(), turn.cos())
+        rmse = e.pow(2).mean(dim=0).sqrt()
+        deb = (e - bias).pow(2).mean(dim=0).sqrt()
+        pick = lambda v: [float(v[c]) if bool(act[c]) else None for c in range(skill_net.COMMAND_DIM)]  # noqa: E731
+        marks[name] = {"rows": n, "bias": pick(bias),
+                       "turn_deg": float(torch.rad2deg(turn).mean()) if bool(big.any()) else None,
+                       "speed_ratio": float((o[big, :2].norm(dim=-1) / y[big, :2].norm(dim=-1)).mean())
+                       if bool(big.any()) else None,
+                       "rmse_debiased": pick(deb), "rmse": pick(rmse),
+                       "screen": max(float(rmse[c]) for c in range(skill_net.COMMAND_DIM) if bool(act[c]))
+                       if bool(act.any()) else None}
+    return marks
+
+
 def report(net, cfg, spec: cells.CellSpec, players: dict, side: str, games: int, ticks: int, seed: int,
            hold_bins_ticks: list[int], device, *, size: str, shares, hold: int, switch_jump: float,
            switch_window_ticks: int) -> dict:
     """The fit report's final read (``fit_report.json`` ``final``, :data:`FINAL_KEYS`): :func:`report_collect` (fresh,
     unweighted, net-flown, on ``seed``) then :func:`summarise`, plus ``game_steps_per_s`` = games x ticks / the
     collection's seconds (review A F9.6; the speed of the whole collection loop: the game, the net flying, the opponent
-    pool and the K scripts' labels, so a lower bound of the net-backed dispatch's speed). Keyword-only, the collection's
+    pool and the K scripts' labels, so a lower bound of the net-backed dispatch's speed), and ``row_marks``
+    (:func:`row_marks` on the same rows: fresh, net-flown, of a seed no round plays, so rows no fit saw; the pilots'
+    held-out rows were a fifth of their training rounds' games). Keyword-only, the collection's
     arguments the plan's signature lacks (as ``collect``)."""
     rows, seconds = report_collect(net, cfg, spec, players, side, games, ticks, seed, device, size=size, shares=shares,
                                    hold=hold, switch_jump=switch_jump, switch_window_ticks=switch_window_ticks)
     out = summarise(net, rows, hold_bins_ticks, device)
-    return {**out, "game_steps_per_s": float(games * ticks / seconds) if seconds > 0 else None}
+    return {**out, "row_marks": row_marks(net, rows, device),
+            "game_steps_per_s": float(games * ticks / seconds) if seconds > 0 else None}
 
 
 def final_report(g: DistilGates, side: str, net, device, *, smoke: bool) -> dict:

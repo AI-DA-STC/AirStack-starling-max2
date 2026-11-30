@@ -297,7 +297,9 @@ def test_the_unfitted_net_is_the_fit_start(g):
     assert torch.equal(torch.random.get_rng_state(), before)
     for (ka, va), (kb, vb) in zip(a.state_dict().items(), b.state_dict().items()):
         assert ka == kb and torch.equal(va, vb)
-    assert a.hidden == list(g.net["hidden"]) and a.zeroed_inputs == list(g.net["zeroed_inputs"])
+    assert a.hidden_of == {s: g.net["hidden"][s] for s in spec.players}     # M6a: per-skill sizes
+    assert a.zeroed_inputs == list(g.net["zeroed_inputs"])
+    assert torch.equal(a.out_mask, torch.ones(a.k, 4))                       # C4: no mask, every channel on
 
 
 def test_the_permuted_net_flies_code_perm_k_and_keeps_the_codes(g):

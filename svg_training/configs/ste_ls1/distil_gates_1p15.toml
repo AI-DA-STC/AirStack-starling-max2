@@ -6,6 +6,13 @@
 # checks it equals that file except those keys and this header. The build rewrites it (R49). Below: the 1.6 m file's
 # own header.
 #
+# LS1-R build, merge M6a (30 Nov 2026; plan ste_learning/drafts/LS1R_BUILD_1P15_PLAN.md sections 1, 2 and 7, design
+# ste_learning/drafts/LS1_REDESIGN.md 3.7 and 3.8): [net] (arch, features, out_mask, per-skill [net.hidden] and
+# [net.rung]), [fit] (lr_final, schedule, warmup_share, own_row_weight, per-skill [fit.final_epochs]), [data]
+# features_check_atol, [smoke] device (owner R62: the smoke trains on the GPU) and [stop] (owner R59) changed; every new
+# value PROPOSED with its source on its line; the owner's keys (R52) untouched. The 1.6 m file stays a frozen record:
+# the M6a loader refuses it. The lead hashes this file once, after M6b and its measured values.
+#
 # Route 3, stage LS1: the distillation gate file (task LS1-M2-T1; plan ste_learning/drafts/LS1_TASK_PLAN.md, section 3;
 # workflow ste_learning/drafts/LS_EXECUTION_WORKFLOW.md section 5). Loaded by ste/distil.load_distil_gates: every key
 # below is required, none has a code default, no unknown key or section is accepted.
@@ -59,21 +66,85 @@ pool_seed = 150002                 # PROPOSED (C8): the opponent pool's draws
 # 2026: at most 7.2e-07 over about 8.7 million rows of both teams (net-flown games included), 8.3e-07 in one smoke round
 # of 4,858 rows; headroom, not a bound. Not measured on CUDA.
 label_check_atol = 1e-05           # PROPOSED (the builder's, from that measurement): the largest |difference| per channel
+# The control ctl_features_are_the_scripts (C9, LS1_REDESIGN.md 3.3; LS1R_BUILD_1P15_PLAN.md section 1): the commands of
+# strike_sacrifice and strike_converge rebuilt from the R3 features with the ported closed forms equal the labels on
+# every kept row, each channel within this; ties (a switch quantity within this of its threshold) excluded and counted.
+features_check_atol = 5e-05        # PROPOSED (LS1_REDESIGN.md 3.3 and 3.8; the pilots' stage 0d: 5.2e-06 at most at 1.6 m)
 
 [dagger]
 # The script-flown share of each relabelling round, round 0 first (bridge plan): round 0 is flown by the scripts only.
 script_share = [1.0, 0.5, 0.25, 0.0]
 
 [net]
-hidden = [256, 256, 256]           # PROPOSED (bridge plan)
+# The per-skill networks of the LS1-R design (LS1_REDESIGN.md 3.4 to 3.6): one MLP per skill (Linear + ELU), the skill's
+# own features at its rung, outputs in the zone-line frame, a [K, 4] output mask set from round 0's labels.
+arch = "per_skill_v1"              # PROPOSED (LS1_REDESIGN.md 3.8): ste/skill_net.ARCH
+features = "frame_v1"              # PROPOSED (LS1_REDESIGN.md 3.8): ste/skill_net.FEATURES
+out_mask = "from_labels"           # PROPOSED (LS1_REDESIGN.md 3.6, 3.8): active channels of round 0's kept labels (cells.active_rule)
 zeroed_inputs = [6, 7, 10, 11]     # PROPOSED (workflow section 3, OP-5): yaw sine and cosine, time left, team flag
-std_floor = 0.01                   # PROPOSED (the builder's): the input normaliser's least standard deviation
+std_floor = 0.01                   # PROPOSED (the builder's; the pilots' and the 1.15 m check's 0.01): the input normaliser's least standard deviation
+
+[net.hidden]
+# Hidden widths per skill, every skill of both teams (no default). 3x256 for the three skills of the 1.15 m check's B
+# test (owner R61; lead's decision, LS1R_BUILD_1P15_PLAN.md section 2: M6 carries 3x256 from the start), 3x128 for the
+# others (the pilots' size, LS1_REDESIGN.md 3.4). The one fix round may change these (R59).
+guard_parked_centre = [128, 128, 128]  # PROPOSED (pilots, LS1_REDESIGN.md 3.4)
+guard_parked_ring = [128, 128, 128]    # PROPOSED (pilots; the 1.15 m check)
+guard_mark_edge = [256, 256, 256]      # PROPOSED (the 1.15 m check's B test, R61, PASS 30 Nov 2026)
+guard_mirror = [256, 256, 256]         # PROPOSED (the 1.15 m check's B test, R61, PASS 30 Nov 2026)
+guard_field = [128, 128, 128]          # PROPOSED (pilots; the 1.15 m check)
+strike_straight = [128, 128, 128]      # PROPOSED (pilots; the 1.15 m check)
+strike_flank = [128, 128, 128]         # PROPOSED (pilots; the 1.15 m check)
+strike_high = [128, 128, 128]          # PROPOSED (pilots; the 1.15 m check)
+strike_low = [128, 128, 128]           # PROPOSED (pilots; the 1.15 m check)
+strike_sacrifice = [128, 128, 128]     # PROPOSED (pilots; the 1.15 m check)
+strike_converge = [256, 256, 256]      # PROPOSED (the 1.15 m check's B test, R61, PASS 30 Nov 2026)
+
+[net.rung]
+# The inputs per skill (LS1_REDESIGN.md 3.3; LS1R_BUILD_1P15_PLAN.md section 1): Guard every skill R2
+# (guard_parked_centre's channels masked to exact 0 by out_mask; owner R54 for guard_field), Strike R2 but R3 on
+# strike_sacrifice and strike_converge (owner R53). Not changed by the fix round (R59: new inputs are a later build).
+guard_parked_centre = "R2"         # PROPOSED (pilot S1; plan section 1)
+guard_parked_ring = "R2"           # PROPOSED (pilot S1; plan section 1)
+guard_mark_edge = "R2"             # PROPOSED (pilot S1; plan section 1)
+guard_mirror = "R2"                # PROPOSED (pilot S1; plan section 1)
+guard_field = "R2"                 # PROPOSED (pilot S1; owner R54)
+strike_straight = "R2"             # PROPOSED (pilot S2; plan section 1)
+strike_flank = "R2"                # PROPOSED (pilot S2; plan section 1)
+strike_high = "R2"                 # PROPOSED (pilot S2; plan section 1)
+strike_low = "R2"                  # PROPOSED (pilot S2; plan section 1)
+strike_sacrifice = "R3"            # PROPOSED (pilot S2; owner R53)
+strike_converge = "R3"             # PROPOSED (pilot S2; owner R53)
 
 [fit]
-epochs = 40                        # PROPOSED (bridge plan)
-lr = 0.001                         # PROPOSED (bridge plan)
-batch = 8192                       # PROPOSED (bridge plan)
-seed = 150003                      # PROPOSED (C8)
+# The fit of every round (LS1_REDESIGN.md 3.7, as the 1.15 m check's lsr.fit_skill): per size group, Adam, steps =
+# ceil(epochs x rows / batch), each step a batch drawn with replacement from a CPU generator seeded with seed, a linear
+# warm-up over warmup_share of the steps then a cosine from lr to lr_final, the masked per-skill loss with the own-row
+# weight. Rounds before the last fit epochs; the last round of the run fits [fit.final_epochs] per skill.
+epochs = 40                        # PROPOSED (bridge plan; LS1_REDESIGN.md 3.7: rounds 0 to 2)
+lr = 0.001                         # PROPOSED (bridge plan; the pilots)
+lr_final = 1e-05                   # PROPOSED (LS1_REDESIGN.md 3.7; the pilots' and the 1.15 m check's cosine end)
+schedule = "cosine"                # PROPOSED (LS1_REDESIGN.md 3.7; the pilots)
+warmup_share = 0.02                # PROPOSED (LS1_REDESIGN.md 3.7; the pilots' 2 % warm-up)
+own_row_weight = 2.0               # PROPOSED (LS1_REDESIGN.md 3.7; the pilots)
+batch = 8192                       # PROPOSED (bridge plan; the pilots)
+seed = 150003                      # PROPOSED (C8; the 1.15 m check's fit seed)
+
+[fit.final_epochs]
+# The last round's epochs per skill, every skill of both teams (no default): E = 1.5 x steps x 8,192 / 8,000,000 rows,
+# rounded up (LS1_REDESIGN.md 3.7's rule): 62 for 40,000 steps (the pilots), 123 for 80,000 steps (the B test's three
+# 3x256 skills; LS1R_BUILD_1P15_PLAN.md sections 1 and 2). The one fix round may change these (R59).
+guard_parked_centre = 62           # PROPOSED (40,000 steps, pilots; plan section 1)
+guard_parked_ring = 62             # PROPOSED (40,000 steps, pilots; plan section 1)
+guard_mark_edge = 123              # PROPOSED (80,000 steps, the B test; plan section 2)
+guard_mirror = 123                 # PROPOSED (80,000 steps, the B test; plan section 2)
+guard_field = 62                   # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_straight = 62               # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_flank = 62                  # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_high = 62                   # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_low = 62                    # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_sacrifice = 62              # PROPOSED (40,000 steps, pilots; plan section 1)
+strike_converge = 123              # PROPOSED (80,000 steps, the B test; plan section 2)
 
 [report]
 # The fit report's final read: a fresh, unweighted, net-flown collection (task LS1-M2-T3). Sizes the builder's.
@@ -98,7 +169,7 @@ guard = ["guard_parked_ring", "guard_field", "guard_mark_edge", "guard_mirror"] 
 strike = ["strike_sacrifice", "strike_converge", "strike_flank", "strike_straight"]     # PROPOSED (the builder's)
 
 [smoke]
-# Job LS1.0 (OP-15): --smoke runs this same file on the CPU, not of record (R2 B1). The rule (design check of M2):
+# Job LS1.0 (OP-15): --smoke runs this same file on [smoke] device (the GPU since R62), not of record (R2 B1). The rule (design check of M2):
 # collection plays [smoke] games x ticks for the first [smoke] rounds entries of [dagger] script_share; the keep takes
 # min(keep_rows, the rows collected) rows and an absent quota of at most the absent rows there are; the report plays
 # [smoke] games and ticks; the clips play [smoke] games and ticks with at most one code; the read plays [smoke]
@@ -107,7 +178,7 @@ games = 16                         # PROPOSED (workflow section 5 row LS1.0)
 rounds = 2                         # PROPOSED (workflow section 5 row LS1.0)
 ticks = 120                        # PROPOSED (the builder's)
 read_games = 24                    # PROPOSED (workflow section 5 row LS1.0)
-device = "cpu"
+device = "cuda"                    # PROPOSED (owner R62, 30 Nov 2026: every PyTorch fit trains on the GPU; LS1.0 at 0.05 GPU-h)
 
 [read]
 # The equivalence read (tasks LS1-M2-T5, T6). Its game count per cell is cells.toml [read] games_per_cell (one ruler,
@@ -184,6 +255,7 @@ field_range_m = 1.5  # FIXED (owner, R52, 27 Nov 2026: "31", the rest as R48; st
 # The stop rules of LS1 (workflow section 5), as the owner acknowledged them on 25 Nov 2026 (R47): pre-registered with
 # this file's hash.
 control_fails = "A control fails: the verdict is INCONCLUSIVE (exit 6). The cause is found and fixed on the CPU, and the read is repeated once, announced with its cost."
-not_distilled = "NOT DISTILLED: no limit is moved. One announced fix round is allowed (fix_round). If it still fails, LS1 stops and the record says which skills do not copy and why."
-fix_round = "The one fix round may change only items of this file: the data mix ([data]), the relabelling rounds ([dagger]), the network size ([net] hidden) and [net] zeroed_inputs. It cannot add network inputs: added inputs (each drone's and its team-mates' bearing and distance from the zone) are a named later build if the first fit fails (R47)."
+# not_distilled: the owner's wording (R59, 28 Nov 2026: "a, fix round as drafted"); fix_round agrees with it.
+not_distilled = "NOT DISTILLED: no limit is moved. One announced fix round is allowed. It may change only `[data]`, `[dagger]`, `[net] hidden`, `[net] zeroed_inputs` and `[fit] final_epochs`; not `[net.rung]` (new inputs are a named later build, R47). If it still fails, LS1 stops and the record says which skills do not copy and why."
+fix_round = "The one fix round (R59) may change only these items of this file: the data mix ([data]), the relabelling rounds ([dagger]), the network sizes per skill ([net.hidden]), [net] zeroed_inputs and the last round's epochs per skill ([fit.final_epochs]). It cannot change [net.rung] or add network inputs: new inputs are a named later build (R47)."
 one_side_only = "Dropped (R47): head training (LS1.4) starts only after DISTILLED on both sides. A side DISTILLED alone is reported and waits for the other."

@@ -14,6 +14,15 @@
 * The helpers moved out of the calibration script (``perturbed.SWITCHES``; ``cells.load_cells``, ``check_cells``,
   ``side_cells``, ``gated_m``) are the ones the script uses.
 
+LS1-R build merge M6a: the committed file of record is ``configs/ste_ls1/distil_gates_1p15.toml`` (R49, R51); the
+1.6 m ``distil_gates.toml`` stays a frozen record that the strict loader refuses. The key tests write the test gate file
+(``_ste_ls1.committed_distil``: the 1.6 m file with the build's keys). New:
+
+* ``[net.hidden]``, ``[net.rung]`` and ``[fit.final_epochs]`` are full per-skill tables (every skill of both teams, no
+  unknown skill, no default); ``[net]`` arch, features and out_mask are the built ones; ``[fit]`` schedule,
+  lr_final, warmup_share and own_row_weight; ``[data] features_check_atol``.
+* The committed values: the B result's sizes and epochs, R53 and R54's rungs, R62's smoke device, R59's stop text.
+
 Synthetic owner values come from ``_ste_ls1.STAND_IN`` (constraint 5): no limit is typed here. CPU only, no play."""
 import copy
 import hashlib
@@ -27,7 +36,7 @@ import pytest
 
 from svg_training.opponents import perturbed
 from svg_training.opponents.scripted import REGISTRY
-from svg_training.ste import cells, distil, exploit, skills
+from svg_training.ste import cells, distil, exploit, skill_net, skills
 
 import _ste_ls1 as h
 from _ste_tools import SCRIPTS
@@ -37,7 +46,8 @@ sys.path.insert(0, str(SCRIPTS))
 import ste_ls1_calibration as cal  # noqa: E402
 
 ROOT = exploit.ROOT
-GATES = ROOT / "configs" / "ste_ls1" / "distil_gates.toml"
+GATES = ROOT / "configs" / "ste_ls1" / "distil_gates_1p15.toml"     # the file of record since M6a (R49, R51)
+GATES_1P6 = ROOT / "configs" / "ste_ls1" / "distil_gates.toml"      # frozen record (R51): refused by the M6a loader
 CALIBRATION = ROOT / "configs" / "ste_ls1" / "calibration.toml"
 SCRIPTED = ROOT / "source" / "svg_training" / "opponents" / "scripted.py"
 SIDES = ("guard", "strike")
@@ -287,8 +297,8 @@ def test_the_seeds_are_new():
     assert len(set(mine)) == len(mine) and all(isinstance(s, int) and not isinstance(s, bool) for s in mine)
     assert _seeds(GATES.read_text()) == set(mine)          # the regex of the other tests sees exactly these
     used = set()
-    twin = ROOT / "configs" / "ste_ls1" / "distil_gates_1p15.toml"   # R51: the 1.15 m twin keeps these seeds on purpose
-    assert _seeds(twin.read_text()) == set(mine)                       # (the same draws at both tags), and only these
+    twin = GATES_1P6                     # R51: the 1.6 m record keeps these seeds on purpose (the same draws at both
+    assert _seeds(twin.read_text()) == set(mine)                       # tags), and only these
     for path in (ROOT / "configs").glob("ste_*/*.toml"):
         if path not in (GATES, twin):
             used |= _seeds(path.read_text())
@@ -297,8 +307,11 @@ def test_the_seeds_are_new():
     assert not set(mine) & (used | {t44_seed, pool_seed})
 
 
-def test_the_smoke_device_is_the_cpu():
-    assert distil.load_distil_gates(GATES).smoke["device"] == "cpu"
+def test_the_smoke_device_is_the_gpu():
+    """Owner R62 (30 Nov 2026): the smoke trains on the GPU (it was the CPU); the test file keeps the 1.6 m smoke on the
+    CPU for the CPU suite."""
+    assert distil.load_distil_gates(GATES).smoke["device"] == "cuda"
+    assert h.committed_distil()["smoke"]["device"] == "cpu"
 
 
 def test_the_smoke_fits_the_schedule(tmp_path):
@@ -342,7 +355,11 @@ def test_the_stop_rules_are_r47s():
     assert all(isinstance(v, str) and v.strip() for v in g.stop.values())
     assert "INCONCLUSIVE" in g.stop["control_fails"] and "once" in g.stop["control_fails"]
     assert "no limit is moved" in g.stop["not_distilled"]
+    assert g.stop["not_distilled"] == R59_NOT_DISTILLED                 # the owner's wording, word for word (R59)
     assert "R47" in g.stop["fix_round"] and "inputs" in g.stop["fix_round"]
+    for item in ("[data]", "[dagger]", "zeroed_inputs", "final_epochs", "[net.hidden]", "[net.rung]"):
+        assert item in g.stop["fix_round"], item                        # fix_round agrees with not_distilled
+    assert "cannot change [net.rung]" in g.stop["fix_round"]
     assert "R47" in g.stop["one_side_only"] and "DISTILLED on both sides" in g.stop["one_side_only"]
     assert "gate-file variant" not in " ".join(g.stop.values())
 
@@ -361,3 +378,98 @@ def test_the_calibration_uses_the_moved_helpers():
     for side in SIDES:
         every = cells.side_cells(g.specs[side], g.cells, g.skills_gates)
         assert sum(c.kind != cells.INFO for c in every) == m[side]
+
+
+# ================================================================================================ M6a: the build's keys
+R59_NOT_DISTILLED = ("NOT DISTILLED: no limit is moved. One announced fix round is allowed. It may change only "
+                     "`[data]`, `[dagger]`, `[net] hidden`, `[net] zeroed_inputs` and `[fit] final_epochs`; not "
+                     "`[net.rung]` (new inputs are a named later build, R47). If it still fails, LS1 stops and the "
+                     "record says which skills do not copy and why.")
+B_SKILLS = ("guard_mark_edge", "guard_mirror", "strike_converge")      # the 1.15 m check's B test (R61), 3x256
+
+
+def _all_skills(g) -> list:
+    return skills.team_skills(g.skills_gates.players, "guard") + skills.team_skills(g.skills_gates.players, "strike")
+
+
+def test_the_1p6_record_is_refused_by_the_strict_loader():
+    with pytest.raises(ValueError, match="missing key"):
+        distil.load_distil_gates(GATES_1P6)
+
+
+def test_the_committed_build_values():
+    g = distil.load_distil_gates(GATES)
+    every = _all_skills(g)
+    assert list(g.net["hidden"]) == every and list(g.fit["final_epochs"]) == every and list(g.net["rung"]) == every
+    for s in every:
+        assert g.net["hidden"][s] == ([256] * 3 if s in B_SKILLS else [128] * 3), s
+        assert g.fit["final_epochs"][s] == (123 if s in B_SKILLS else 62), s
+        assert g.net["rung"][s] == ("R3" if s in ("strike_sacrifice", "strike_converge") else "R2"), s
+    assert (g.net["arch"], g.net["features"], g.net["out_mask"]) == (skill_net.ARCH, skill_net.FEATURES,
+                                                                     distil.OUT_MASK_RULE)
+    assert (g.fit["epochs"], g.fit["lr"], g.fit["lr_final"], g.fit["schedule"], g.fit["warmup_share"],
+            g.fit["own_row_weight"], g.fit["batch"]) == (40, 1e-3, 1e-5, "cosine", 0.02, 2.0, 8192)
+    assert g.data["features_check_atol"] == 5e-5
+    text = GATES.read_text()
+    for section in ("[net.hidden]", "[net.rung]", "[fit.final_epochs]"):  # every value of the new tables labelled
+        block = text.split(f"\n{section}\n")[1].split("\n[")[0]
+        lines = [ln for ln in block.splitlines() if "=" in ln and not ln.startswith("#")]
+        assert len(lines) == len(every) and all("PROPOSED (" in ln for ln in lines), section
+    for key in ("arch", "features", "out_mask", "lr_final", "schedule", "warmup_share", "own_row_weight",
+                "features_check_atol"):
+        line = next(ln for ln in text.splitlines() if ln.startswith(f"{key} ="))
+        assert "PROPOSED (" in line, key
+
+
+def test_the_owner_keys_are_untouched_by_m6a():
+    """R52's limits and control sizes stay as the 1.6 m record's but flips_max_games (test_ste_ls1_1p15_files)."""
+    new, old = tomllib.loads(GATES.read_text()), tomllib.loads(GATES_1P6.read_text())
+    assert new["controls"] == old["controls"]
+    assert {k: v for k, v in new["limits"].items() if k != "flips_max_games"} == \
+        {k: v for k, v in old["limits"].items() if k != "flips_max_games"}
+
+
+@pytest.mark.parametrize("table", [("net", "hidden"), ("net", "rung"), ("fit", "final_epochs")])
+def test_the_per_skill_tables_name_every_skill_and_no_other(tmp_path, table):
+    data = committed()
+    g = distil.load_distil_gates(write(tmp_path, data))
+    every = _all_skills(g)
+    assert set(_get(data, table)) == set(every)
+    for s in (every[0], every[-1]):                                     # one skill of each team missing
+        with pytest.raises(ValueError, match=s):
+            distil.load_distil_gates(write(tmp_path, _drop(data, table + (s,))))
+    with pytest.raises(ValueError, match="guard_mark_inside"):          # an unknown (info-only) script
+        distil.load_distil_gates(write(tmp_path, _set(data, table + ("guard_mark_inside",), _get(data, table)[
+            every[0]])))
+
+
+def test_the_per_skill_values_are_checked(tmp_path):
+    data = committed()
+    s = "guard_mirror"
+    for bad in ([], [0, 128], [128.0], "128", 128, [True]):
+        with pytest.raises(ValueError, match="hidden"):
+            distil.load_distil_gates(write(tmp_path, _set(data, ("net", "hidden", s), bad)))
+    for bad in (0, -1, 1.5, True, "62"):
+        with pytest.raises(ValueError, match="final_epochs"):
+            distil.load_distil_gates(write(tmp_path, _set(data, ("fit", "final_epochs", s), bad)))
+    for skill, bad in ((s, "R4"), (s, "R3"), ("strike_flank", "R3"), (s, "r2"), (s, 2)):
+        with pytest.raises(ValueError, match="rung"):                   # R3 only where M5 built a block (R53)
+            distil.load_distil_gates(write(tmp_path, _set(data, ("net", "rung", skill), bad)))
+    distil.load_distil_gates(write(tmp_path, _set(data, ("net", "rung", "strike_flank"), "R1")))
+
+
+def test_the_new_net_and_fit_keys_are_checked(tmp_path):
+    data = committed()
+    for key, bad in (("arch", "shared_v1"), ("features", "frame_v0"), ("out_mask", "all_ones")):
+        with pytest.raises(ValueError, match=key):
+            distil.load_distil_gates(write(tmp_path, _set(data, ("net", key), bad)))
+    for key, bads in (("schedule", ["constant", "cos"]), ("lr_final", [0, -1e-5, True, "1e-5"]),
+                      ("warmup_share", [-0.1, 1.5, True]), ("own_row_weight", [0, -2.0, True])):
+        for bad in bads:
+            with pytest.raises(ValueError, match=key):
+                distil.load_distil_gates(write(tmp_path, _set(data, ("fit", key), bad)))
+    with pytest.raises(ValueError, match="lr_final"):                   # the cosine ends below where it starts
+        distil.load_distil_gates(write(tmp_path, _set(data, ("fit", "lr_final"), data["fit"]["lr"] * 2)))
+    for bad in (0, -5e-5, True, "5e-5"):
+        with pytest.raises(ValueError, match="features_check_atol"):
+            distil.load_distil_gates(write(tmp_path, _set(data, ("data", "features_check_atol"), bad)))

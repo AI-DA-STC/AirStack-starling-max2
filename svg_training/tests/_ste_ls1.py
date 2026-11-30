@@ -20,8 +20,14 @@ ste_learning/drafts/LS1_TASK_PLAN.md, section 0 constraint 5; created in task LS
   tests/test_ste_l3_export.py ``tiny_learner``, copied: that module skips itself without onnxruntime).
 * ``toml_text``, ``filled_distil``, ``write_distil_gates`` (task LS1-M2-T5, moved here from
   tests/test_ste_ls1_distil_gates.py so the distillation gate file has one writer in every test): a gate file's text
-  from its parsed dict, the committed ``distil_gates.toml`` with the owner's keys filled from ``STAND_IN``, and that
-  text written under ``tmp_path`` (relative ``[source]`` paths still resolve from the ``svg_training/`` root).
+  from its parsed dict, the test gate file with the owner's keys filled from ``STAND_IN``, and that text written under
+  ``tmp_path`` (relative ``[source]`` paths still resolve from the ``svg_training/`` root).
+* ``committed_distil``, ``DISTIL_GATES`` (LS1-R build merge M6a): the test gate file, the committed 1.6 m
+  ``distil_gates.toml`` (its [source] on the 1.6 m skills gate file and base game, which the tiny networks pin) with
+  the build's keys (``[net]`` and ``[fit]`` whole, ``[data] features_check_atol``) taken from the committed
+  ``distil_gates_1p15.toml``; ``DISTIL_GATES`` is that file written once per test process to a temporary folder (the
+  strict loader refuses the 1.6 m file itself, a frozen record). ``tiny_net`` takes a per-skill ``hidden`` dict and
+  ``groups``.
 * ``unfilled_distil``, ``write_unfilled_distil_gates`` (lead, 26 Nov 2026, after the owner filled the committed file,
   R48): the committed ``distil_gates.toml`` with every owner key (the keys of ``STAND_IN["limits"]`` and
   ``STAND_IN["controls"]``) set back to ``UNFILLED`` (``"FILL_OWNER_R38"``), written under ``tmp_path``: the one source of
@@ -57,7 +63,9 @@ from svg_training.ste import exploit, exploit_train, skill_net, skills
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_GATES = ROOT / "configs" / "ste_l3" / "skills_gates.toml"
-DISTIL_GATES = ROOT / "configs" / "ste_ls1" / "distil_gates.toml"
+DISTIL_GATES_1P6 = ROOT / "configs" / "ste_ls1" / "distil_gates.toml"        # frozen record (R51); the M6a loader refuses it
+DISTIL_GATES_1P15 = ROOT / "configs" / "ste_ls1" / "distil_gates_1p15.toml"   # the build's file of record (R49, M6a)
+M6A_KEYS = {"net": None, "fit": None, "data": ("features_check_atol",)}    # what committed_distil() takes from 1.15 m
 STD_FLOOR = 0.0029                       # synthetic meta value (the real one is distil_gates.toml [net] std_floor)
 READING_IN_NET_FILES = True              # set by LS1-M4-T1 (a net gate file's [reading] section is required)
 CHOICE_ANCHOR = re.compile(r'^choice = "two_level".*$', re.MULTILINE)   # the whole line, its comment included
@@ -267,8 +275,26 @@ def toml_text(data: dict) -> str:
 
 
 def committed_distil() -> dict:
-    """The committed ``distil_gates.toml``, parsed."""
-    return tomllib.loads(DISTIL_GATES.read_text())
+    """The test distillation gate file, parsed: the committed 1.6 m ``distil_gates.toml`` (its [source] on
+    ``configs/ste_l3/skills_gates.toml`` and the base game, which the tiny networks of these tests pin) with the LS1-R
+    build's keys (M6a: ``[net]`` and ``[fit]`` whole, ``[data] features_check_atol``) taken from the committed
+    ``distil_gates_1p15.toml``, so the strict loader accepts it. The 1.6 m file itself stays a frozen record."""
+    data = tomllib.loads(DISTIL_GATES_1P6.read_text())
+    new = tomllib.loads(DISTIL_GATES_1P15.read_text())
+    for section, keys in M6A_KEYS.items():
+        if keys is None:
+            data[section] = copy.deepcopy(new[section])
+        else:
+            data[section].update({k: new[section][k] for k in keys})
+    return data
+
+
+def _write_test_distil() -> Path:
+    import tempfile
+    folder = Path(tempfile.mkdtemp(prefix="ste_ls1_distil_gates_"))
+    path = folder / "distil_gates.toml"
+    path.write_text(toml_text(committed_distil()))
+    return path
 
 
 def filled_distil(data: dict | None = None) -> dict:
@@ -460,3 +486,9 @@ def distilled_read(folder, side: str, net_sha256: str, *, verdict: str = "DISTIL
     path = folder / eq.RESULTS
     path.write_text(json.dumps(res, indent=1) + "\n")
     return path
+
+
+# The test distillation gate file as a file (``committed_distil()``, written once per test process to a temporary
+# folder; relative [source] paths resolve from the svg_training/ root): for the tests that pass a gate file's path to a
+# driver. Its owner keys are the 1.6 m file's (R48, filled).
+DISTIL_GATES = _write_test_distil()

@@ -39,6 +39,7 @@ tests run the committed ``[smoke]`` sizes; all but one on a tmp copy with the sm
 of the dagger test (the committed sizes take about 15 s per side). CPU only."""
 import dataclasses
 import importlib
+import inspect
 import itertools
 import json
 import math
@@ -52,7 +53,7 @@ import torch
 
 from svg_training.core.observations import OBS_DIM
 from svg_training.opponents.scripted import make_strategy
-from svg_training.ste import cells, distil, exploit, pool, post_run, scoring, skill_net, skills, sweep
+from svg_training.ste import cells, distil, exploit, pool, post_run, scoring, skill_features, skill_net, skills, sweep
 from svg_training.ste.run_contract import (CHECKPOINT_NAME, EXIT_CAP, EXIT_CONTROL_FAILED, EXIT_DONE,
                                            EXIT_INTERRUPTED, EXIT_NONFINITE, EXIT_REFUSED, PROGRESS_NAME)
 from svg_training.viz import replay
@@ -61,7 +62,7 @@ import _ste_ls1 as h
 from _ste_tools import SCRIPTS
 
 ROOT = exploit.ROOT
-DISTIL_GATES = ROOT / "configs" / "ste_ls1" / "distil_gates.toml"
+DISTIL_GATES = h.DISTIL_GATES          # the test gate file (M6a): the 1.6 m file with the build's keys (tests/_ste_ls1.py)
 GAMES = 16
 LONG_TICKS = 120                     # the Strike fixture: games end and restart inside it (first ends near tick 30)
 SHORT_TICKS = 24
@@ -446,17 +447,37 @@ def test_the_schedule_ticks_per_game_and_restarts_with_the_game(dg, cfg):
 FIT_TICKS = 120
 TINY_HIDDEN = [64, 64]
 FIT_EPOCHS, FIT_LR, FIT_BATCH, FIT_SEED = 100, 3e-3, 256, 11
-SMOKE_NET = {"hidden": [32, 32]}     # the dagger test's net and epochs: the committed [net] and [fit] take a minute
+SMOKE_HIDDEN = [32, 32]              # the dagger test's net and epochs: the committed [net] and [fit] take a minute
 SMOKE_EPOCHS = 3
 # the report's final keys and a round's summary keys (plan section 3, "The files M2 writes", fit_report.json)
 FINAL_KEYS = {"per_skill", "unused_max_abs", "zero_skill", "rmse_by_n_live", "rmse_by_hold_bin", "delta_cmd",
-              "game_steps_per_s"}
+              "row_marks", "game_steps_per_s"}
 ROUND_KEYS = ["round", "rows", "kept", "shares_by_mode", "absent_share", "near_switch_share", "prev_net_rmse", "loss",
-              "seconds"]
+              "steps", "seconds"]
+
+
+def _every(dg) -> list:
+    return list(dg.specs["guard"].players) + list(dg.specs["strike"].players)
+
+
+def _sized(dg, hidden) -> dict:
+    """``[net]`` with every skill of both teams at ``hidden`` (the per-skill table of M6a)."""
+    return {**dg.net, "hidden": {s: list(hidden) for s in _every(dg)}}
+
+
+def _fit_kw(dg) -> dict:
+    f = dg.fit
+    return {"std_floor": dg.net["std_floor"], "lr_final": f["lr_final"], "warmup_share": f["warmup_share"],
+            "own_row_weight": f["own_row_weight"]}
+
+
+def skills_net_never_read():
+    from svg_training.ste import skill_features
+    return skill_features.NEVER_READ
 
 
 def _tiny(dg, cfg, side, seed=FIT_SEED):
-    return distil.initial_net(dg.specs[side], cfg, {**dg.net, "hidden": TINY_HIDDEN}, seed)
+    return distil.initial_net(dg.specs[side], cfg, _sized(dg, TINY_HIDDEN), seed)
 
 
 def _skill_rmse(net, rows) -> torch.Tensor:
@@ -487,10 +508,12 @@ def test_the_initial_net_is_seeded_and_leaves_the_global_rng_alone(dg, cfg):
     c = _tiny(dg, cfg, "guard", seed=FIT_SEED + 1)
     assert not torch.equal(a.state_dict()["mlp.0.weight"], c.state_dict()["mlp.0.weight"])
     spec = dg.specs["guard"]
-    assert (a.team, a.skills, a.team_size, a.slot_width, a.hidden, a.zeroed_inputs) == \
-        ("guard", tuple(spec.players), spec.drones, cfg.pad_guards, TINY_HIDDEN, dg.net["zeroed_inputs"])
+    assert (a.team, a.skills, a.team_size, a.slot_width, a.zeroed_inputs) == \
+        ("guard", tuple(spec.players), spec.drones, cfg.pad_guards, dg.net["zeroed_inputs"])
+    assert a.hidden_of == {p: TINY_HIDDEN for p in spec.players}
     s = distil.initial_net(dg.specs["strike"], cfg, dg.net, FIT_SEED)
-    assert s.slot_width == cfg.pad_strikes and s.hidden == dg.net["hidden"]
+    assert s.slot_width == cfg.pad_strikes and s.hidden_of == {p: dg.net["hidden"][p] for p in s.skills}
+    assert s.rungs == {p: dg.net["rung"][p] for p in s.skills}
 
 
 def test_code_outputs_are_the_nets_every_code_on_each_row(dg, cfg, guard_rows):
@@ -514,16 +537,26 @@ def test_fit_lowers_the_error_of_every_skill(dg, cfg, guard_fit_rows):
     net = _tiny(dg, cfg, "guard")
     seen = []
     out = distil.fit(net, rows, FIT_EPOCHS, FIT_LR, FIT_BATCH, FIT_SEED, "cpu", check=lambda **kw: seen.append(kw),
-                     std_floor=dg.net["std_floor"])
+                     **_fit_kw(dg))
     after = _skill_rmse(net, rows)
     assert bool((after < 0.5 * before).all()), (before.tolist(), after.tolist())
-    assert list(out) == ["loss"] and len(out["loss"]) == FIT_EPOCHS and all(isinstance(x, float) for x in out["loss"])
-    assert out["loss"][-1] < out["loss"][0]
-    assert [list(kw) for kw in seen] == [["loss"]] * FIT_EPOCHS and [kw["loss"] for kw in seen] == out["loss"]
-    # the normaliser: the rows' mean and std, the std floored at the gate file's floor
-    std, mean = torch.std_mean(rows.obs.double(), dim=0, correction=0)
-    assert torch.allclose(net.in_mean, mean.float()) and torch.allclose(net.in_std, std.float().clamp(
-        min=dg.net["std_floor"]))
+    assert list(out) == ["loss", "steps"] and set(out["loss"]) == set(net.skills)
+    steps = math.ceil(FIT_EPOCHS * rows.obs.shape[0] / FIT_BATCH)                # ceil(E x R / batch), one group
+    assert set(out["steps"].values()) == {steps}
+    epochs = math.ceil(steps / math.ceil(rows.obs.shape[0] / FIT_BATCH))         # an epoch: ceil(R / batch) steps
+    assert FIT_EPOCHS - 2 <= epochs <= FIT_EPOCHS
+    for loss in out["loss"].values():
+        assert len(loss) == epochs and all(isinstance(x, float) for x in loss) and loss[-1] < loss[0]
+    assert [list(kw) for kw in seen] == [["loss"]] * epochs                      # one check per epoch of the group
+    sums = [sum(out["loss"][s][i] for s in net.skills) for i in range(epochs)]
+    assert all(math.isclose(kw["loss"], v, rel_tol=1e-9) for kw, v in zip(seen, sums))
+    # the normaliser (the pilots' rule): the rows' mean and unbiased std, floored; columns all 0 or 1 left raw
+    std, mean = torch.std_mean(rows.obs.double(), dim=0, correction=1)
+    raw = ((rows.obs == 0) | (rows.obs == 1)).all(dim=0)
+    raw[list(skills_net_never_read())] = True                                    # never read: the features zero them
+    assert torch.allclose(net.in_mean[~raw], mean.float()[~raw])
+    assert torch.allclose(net.in_std[~raw], std.float().clamp(min=dg.net["std_floor"])[~raw])
+    assert bool((net.in_mean[raw] == 0).all()) and bool((net.in_std[raw] == 1).all())
     assert bool((net.in_std >= dg.net["std_floor"]).all())
     # a fitted net flies without a graph
     assert not any(p.requires_grad for p in net.parameters())
@@ -531,8 +564,7 @@ def test_fit_lowers_the_error_of_every_skill(dg, cfg, guard_fit_rows):
 
 def test_fit_is_seeded_and_stops_between_epochs(dg, cfg, guard_rows):
     nets = [_tiny(dg, cfg, "guard") for _ in range(2)]
-    outs = [distil.fit(n, guard_rows, 2, FIT_LR, FIT_BATCH, FIT_SEED, "cpu", std_floor=dg.net["std_floor"])
-            for n in nets]
+    outs = [distil.fit(n, guard_rows, 2, FIT_LR, FIT_BATCH, FIT_SEED, "cpu", **_fit_kw(dg)) for n in nets]
     assert outs[0] == outs[1]
     for (k, a), (_, b) in zip(nets[0].state_dict().items(), nets[1].state_dict().items()):
         assert torch.equal(a, b), k
@@ -544,11 +576,11 @@ def test_fit_is_seeded_and_stops_between_epochs(dg, cfg, guard_rows):
 
     with pytest.raises(sweep.SweepStopped):
         distil.fit(_tiny(dg, cfg, "guard"), guard_rows, 5, FIT_LR, FIT_BATCH, FIT_SEED, "cpu", should_stop=stop,
-                   std_floor=dg.net["std_floor"])
+                   **_fit_kw(dg))
     assert len(calls) == 2, "the stop is asked once before each epoch"
     with pytest.raises(ValueError, match="rows"):
         distil.fit(_tiny(dg, cfg, "guard"), distil.take_rows(guard_rows, torch.zeros(0, dtype=torch.long)), 1, FIT_LR,
-                   FIT_BATCH, FIT_SEED, "cpu", std_floor=dg.net["std_floor"])
+                   FIT_BATCH, FIT_SEED, "cpu", **_fit_kw(dg))
 
 
 # ================================================================================================ T3: the rounds
@@ -614,7 +646,8 @@ def test_the_keep_and_fit_seeds_are_new(dg):
 @pytest.fixture(scope="module")
 def small(dg):
     """The committed gate file with a small [net] and few [fit] epochs (the rounds' logic, not the sizes, is tested)."""
-    return dataclasses.replace(dg, net={**dg.net, **SMOKE_NET}, fit={**dg.fit, "epochs": SMOKE_EPOCHS})
+    return dataclasses.replace(dg, net=_sized(dg, SMOKE_HIDDEN), fit={**dg.fit, "epochs": SMOKE_EPOCHS, "final_epochs": {
+        s: SMOKE_EPOCHS for s in _every(dg)}})
 
 
 @pytest.fixture(scope="module")
@@ -631,18 +664,26 @@ def test_dagger_refits_from_the_fit_seed_on_every_round_so_far(small, smoke_dagg
         assert list(s) == ROUND_KEYS
         assert set(s["shares_by_mode"]) == set(distil.MODES) and math.isclose(sum(s["shares_by_mode"].values()), 1.0)
         assert 0 <= s["absent_share"] <= 1 and 0 <= s["near_switch_share"] <= 1
-        assert len(s["loss"]) == dg.fit["epochs"] and s["seconds"] > 0 and s["kept"] <= s["rows"]
+        assert set(s["loss"]) == set(dg.specs["guard"].players) and s["seconds"] > 0 and s["kept"] <= s["rows"]
+        unit = math.ceil(s["steps"][dg.specs["guard"].players[0]] / math.ceil(
+            sum(r["kept"] for r in rounds[:s["round"] + 1]) / dg.fit["batch"]))
+        assert all(len(v) == unit for v in s["loss"].values())          # ceil(steps / ceil(R / batch)) epochs
+        assert set(s["steps"].values()) == {math.ceil(dg.fit["epochs"] * sum(r["kept"] for r in rounds[:s["round"] + 1])
+                                                      / dg.fit["batch"])}
     assert rounds[0]["prev_net_rmse"] is None and isinstance(rounds[1]["prev_net_rmse"], float)
     json.dumps(rounds, allow_nan=False)
     # the last net is the fit of a fresh [fit] seed net on every round's kept rows (OP-17), seeded
     kept = [round0[0]]                                 # round 0 does not read [net] or [fit]
-    first, _ = distil.refit(dg, "guard", kept, "cpu")
+    first, _ = distil.refit(dg, "guard", kept, "cpu", smoke=True)
     kept.append(distil.round_rows(dg, "guard", 1, first, "cpu", smoke=True)[0])
-    again, fit_out = distil.refit(dg, "guard", kept, "cpu")
+    again, fit_out = distil.refit(dg, "guard", kept, "cpu", smoke=True)
     assert fit_out["loss"] == rounds[1]["loss"]
     for (k, a), (_, b) in zip(net.state_dict().items(), again.state_dict().items()):
         assert torch.equal(a, b), k
-    assert net.hidden == dg.net["hidden"] and net.zeroed_inputs == dg.net["zeroed_inputs"]
+    assert net.hidden_of == {s: SMOKE_HIDDEN for s in net.skills} and net.zeroed_inputs == dg.net["zeroed_inputs"]
+    # the output mask from round 0's kept labels (M6a, design 3.6): the parked Guard all off, yaw off everywhere
+    assert torch.equal(net.out_mask, distil.out_mask_from_labels(round0[0].label).float())
+    assert not bool(net.out_mask[0].any()) and not bool(net.out_mask[:, 3].any())
 
 
 # ================================================================================================ T3: the report
@@ -799,11 +840,19 @@ def _sub(text: str, pattern: str, repl: str) -> str:
     return out
 
 
+def _fast_data() -> dict:
+    """The test gate file with the dagger test's small per-skill [net.hidden] and few [fit] epochs and final epochs
+    (everything else as the test file: the [smoke] sizes, the seeds, the pins)."""
+    data = h.committed_distil()
+    every = list(data["net"]["hidden"])
+    data["net"]["hidden"] = {s: list(SMOKE_HIDDEN) for s in every}
+    data["fit"]["epochs"] = SMOKE_EPOCHS
+    data["fit"]["final_epochs"] = {s: SMOKE_EPOCHS for s in every}
+    return data
+
+
 def _fast_text() -> str:
-    """The committed file with the dagger test's small [net] hidden and few [fit] epochs (everything else as committed:
-    the [smoke] sizes, the seeds, the pins)."""
-    text = _sub(DISTIL_GATES.read_text(), r"^hidden = \[[^\]]*\]", f"hidden = {SMOKE_NET['hidden']}")
-    return _sub(text, r"^epochs = \d+", f"epochs = {SMOKE_EPOCHS}")
+    return h.toml_text(_fast_data())
 
 
 def _smoke_device(text: str, device: str) -> str:
@@ -905,12 +954,21 @@ def test_gpu_h_must_equal_cap_h(drv, dg, tmp_path, capsys):
     assert sorted(p.name for p in out.iterdir()) == ["job.json"]
 
 
-def test_a_smoke_with_a_cuda_smoke_device_is_refused(drv, tmp_path, capsys):
+def test_a_gpu_smoke_is_a_gpu_job(drv, tmp_path, capsys, monkeypatch):
+    """Owner R62 (30 Nov 2026): ``[smoke] device`` may be cuda; the smoke is then a GPU job (--gpu-h above 0, equal to
+    --cap-h) and a launch at 0 GPU-h is refused; a CPU smoke device stays a CPU job."""
     gates = _write(tmp_path, _smoke_device(DISTIL_GATES.read_text(), "cuda"))
     out = _job(tmp_path / "run", 0)
     assert drv.main(_argv(gates, out, "guard", "--smoke")) == EXIT_REFUSED
-    assert "[smoke] device" in capsys.readouterr().err
-    assert sorted(p.name for p in out.iterdir()) == ["job.json"]
+    assert "0 GPU-h" in capsys.readouterr().err and sorted(p.name for p in out.iterdir()) == ["job.json"]
+    gpu = _job(tmp_path / "gpu", 0.05)
+    monkeypatch.setattr(drv.torch.cuda, "is_available", lambda: True)
+    ctx, why = drv.prepare(drv.parse(_argv(gates, gpu, "guard", "--smoke", cap_h="0.05")))
+    assert why is None and ctx.device == "cuda" and ctx.smoke and not ctx.of_record
+    cpu = _job(tmp_path / "cpu", 0.05)
+    _, why = drv.prepare(drv.parse(_argv(DISTIL_GATES, cpu, "guard", "--smoke", cap_h="0.05")))
+    assert "device 'cpu'" in why                                             # a GPU job on a CPU smoke device
+    assert '"cpu" (LS1.0 is a CPU job' not in inspect.getsource(drv.prepare)  # R62: no "[smoke] device must be cpu"
 
 
 def test_a_cpu_smoke_writes_the_net_report_progress_and_exits_0(fast_run, fast_gates, dg, cfg):
@@ -922,7 +980,8 @@ def test_a_cpu_smoke_writes_the_net_report_progress_and_exits_0(fast_run, fast_g
     assert rep["gates_sha256"] == exploit.sha256_file(fast_gates) == (out / "gates.sha256").read_text().strip()
     assert [r["round"] for r in rep["rounds"]] == list(range(rounds))
     assert all(list(r) == ROUND_KEYS for r in rep["rounds"])
-    assert all(len(r["loss"]) == SMOKE_EPOCHS for r in rep["rounds"]) and set(rep["final"]) == FINAL_KEYS
+    assert all(set(r["loss"]) == set(dg.specs["guard"].players) for r in rep["rounds"])
+    assert set(rep["final"]) == FINAL_KEYS and set(rep["final"]["row_marks"]) == set(dg.specs["guard"].players)
     net_file = out / "skill_net_guard.pt"
     assert exploit.sha256_file(net_file) == rep["net_sha256"]
     net, meta = skill_net.load_skill_net(net_file, team="guard", skills=list(dg.specs["guard"].players), cfg=cfg,
@@ -932,7 +991,8 @@ def test_a_cpu_smoke_writes_the_net_report_progress_and_exits_0(fast_run, fast_g
     assert set(prov) == PROVENANCE_KEYS and prov["distil_gates_sha256"] == rep["gates_sha256"]
     assert prov["of_record"] is False and prov["rounds"] == rounds and prov["seed"] == dg.data["seed"]
     assert meta["game_file"] == dg.source["game_file"] and meta["std_floor"] == dg.net["std_floor"]
-    assert net.hidden == SMOKE_NET["hidden"] and net.zeroed_inputs == dg.net["zeroed_inputs"]
+    assert net.hidden_of == {s: SMOKE_HIDDEN for s in net.skills} and net.zeroed_inputs == dg.net["zeroed_inputs"]
+    assert not bool(net.out_mask[0].any())                                   # round 0's labels: parked Guard all off
     assert json.loads((out / PROGRESS_NAME).read_text())["step"] == _checkpoint_step(out) == 2 * rounds
     for name in ("gates.toml", "code.json", "run.json", "results.md", "controls.json"):
         assert (out / name).is_file(), name
@@ -972,6 +1032,14 @@ def test_a_run_stopped_after_round_0_resumes_at_round_1(drv, fast_gates, fast_ru
     argv = _argv(fast_gates, out, "guard", "--smoke", "--no-clips")
     assert drv.main(argv + ["--stop-after-step", "1"]) == EXIT_INTERRUPTED  # a real SIGTERM after step 1 is saved
     assert _checkpoint_step(out) == 1 == json.loads((out / PROGRESS_NAME).read_text())["step"]
+    state = torch.load(out / CHECKPOINT_NAME, weights_only=False)["state"]   # M6a: the mask and sizes in the state
+    meta = state["net_meta"]
+    assert set(meta) == {"out_mask", "hidden", "groups"} and meta["out_mask"][0] == [0, 0, 0, 0]
+    ctx, why = drv.prepare(drv.parse(argv))
+    assert why is None
+    rebuilt = drv.rebuild_net(ctx, state["net_state"], meta)
+    assert rebuilt.out_mask.tolist() == [[float(v) for v in row] for row in meta["out_mask"]]
+    assert all(torch.equal(rebuilt.state_dict()[k], v) for k, v in state["net_state"].items())
     data0 = out / "data" / "round_0.pt"
     before = (data0.stat().st_mtime_ns, exploit.sha256_file(data0))
     assert not (out / "data" / "round_1.pt").exists() and not (out / "fit_report.json").exists()
@@ -983,6 +1051,8 @@ def test_a_run_stopped_after_round_0_resumes_at_round_1(drv, fast_gates, fast_ru
     assert [r["rows"] for r in rep["rounds"]] == [r["rows"] for r in whole["rounds"]]
     a, b = _net_state(out, "guard"), _net_state(fast_run["dir"], "guard")
     assert list(a) == list(b) and all(torch.equal(a[k], b[k]) for k in a)  # the uninterrupted run's net
+    final = torch.load(out / "skill_net_guard.pt", weights_only=True)
+    assert final["out_mask"] == meta["out_mask"]                            # the same mask after the resume
 
 
 
@@ -1080,7 +1150,10 @@ def test_a_smoke_on_a_copy_of_the_committed_file_runs_on_the_cpu(drv, dg, tmp_pa
     rep = json.loads((out / "fit_report.json").read_text())
     assert rep["complete"] is True and rep["of_record"] is False and rep["gates_sha256"] == dg.sha256
     meta = skill_net.read_skill_net_meta(out / "skill_net_strike.pt")
-    assert meta["provenance"]["of_record"] is False and meta["hidden"] == dg.net["hidden"]
+    assert meta["provenance"]["of_record"] is False
+    assert meta["hidden"] == {s: dg.net["hidden"][s] for s in dg.specs["strike"].players}
+    assert meta["groups"] == [list(grp) for grp in distil.fit_groups(dg, "strike")] and len(meta["groups"]) == 2
+    assert meta["rung"] == {s: dg.net["rung"][s] for s in dg.specs["strike"].players}
     assert meta["provenance"]["distil_gates_sha256"] == dg.sha256
 
 
@@ -1099,3 +1172,208 @@ def test_the_label_check_allows_the_last_bits_only(drv, dg, cfg, guard_rows):
         label[0, 0, 0] = label[0, 0, 0] + size
         out = drv.label_check(dataclasses.replace(guard_rows, label=label), cfg, spec, "guard", "cpu", atol)
         assert out["differ"] == differ and out["not_bit_equal"] == 1
+
+
+# ================================================================================================ M6a: the build's driver
+def test_the_row_marks_match_a_direct_recomputation(dg, cfg, strike_report_rows):
+    """The fit report's row marks (design 3.7): each skill on its own rows, the unclipped masked command less the label,
+    recomputed here row by row; the screen is the largest active-channel RMSE."""
+    rows, _ = strike_report_rows
+    net = _tiny(dg, cfg, "strike")
+    net.set_out_mask(distil.out_mask_from_labels(rows.label))
+    marks = distil.row_marks(net, rows, "cpu")
+    assert list(marks) == list(net.skills)
+    with torch.no_grad():
+        every = net.all_codes_flat(rows.obs, rows.slot, clip=False).double()
+    for k, name in enumerate(net.skills):
+        m = marks[name]
+        assert set(m) == set(distil.MARK_KEYS)
+        sel = [i for i in range(rows.obs.shape[0]) if int(rows.flown[i]) == k]
+        assert m["rows"] == len(sel)
+        if not sel:
+            continue
+        e = every[sel, k] - rows.label[sel, k].double()
+        act = net.out_mask[k] > 0
+        for c in range(4):
+            if bool(act[c]):
+                assert math.isclose(m["bias"][c], float(e[:, c].mean()), rel_tol=1e-6, abs_tol=1e-12)
+                assert math.isclose(m["rmse"][c], float(e[:, c].pow(2).mean().sqrt()), rel_tol=1e-6)
+                d = e[:, c] - e[:, c].mean()
+                assert math.isclose(m["rmse_debiased"][c], float(d.pow(2).mean().sqrt()), rel_tol=1e-6)
+            else:
+                assert m["bias"][c] is None and m["rmse"][c] is None
+        assert m["screen"] == max(v for v in m["rmse"] if v is not None)
+        y = rows.label[sel, k].double()
+        o = every[sel, k]
+        big = [j for j in range(len(sel)) if float(y[j, :2].norm()) > distil.TURN_MIN_SPEED]
+        if big:
+            turns = [math.degrees(math.remainder(math.atan2(o[j, 1], o[j, 0]) - math.atan2(y[j, 1], y[j, 0]),
+                                                 2 * math.pi)) for j in big]
+            assert math.isclose(m["turn_deg"], sum(turns) / len(turns), rel_tol=1e-6, abs_tol=1e-9)
+            ratio = [float(o[j, :2].norm() / y[j, :2].norm()) for j in big]
+            assert math.isclose(m["speed_ratio"], sum(ratio) / len(ratio), rel_tol=1e-6)
+
+
+@pytest.fixture(scope="module")
+def strike_long_rows(dg, cfg):
+    """Strike rows of every mode over 120 ticks, script-flown (labels the scripts')."""
+    return _collect(dg, cfg, "strike", LONG_TICKS)
+
+
+def test_c9_rebuilds_sacrifice_and_converge_from_the_features(drv, dg, cfg, strike_long_rows):
+    """C9 (LS1_REDESIGN.md 3.3): the ported closed forms on M5's R3 columns give each kept row's label of
+    strike_sacrifice and strike_converge within [data] features_check_atol (ties excluded, counted)."""
+    atol, spec = dg.data["features_check_atol"], dg.specs["strike"]
+    assert drv.c9_skills(dg, "strike") == ["strike_sacrifice", "strike_converge"] and drv.c9_skills(dg, "guard") == []
+    check = drv.features_check(strike_long_rows, cfg, spec, "strike", dg.net["rung"], "cpu", atol)
+    assert check["status"] == scoring.PASS, check
+    for name in ("strike_sacrifice", "strike_converge"):
+        o = check["skills"][name]
+        assert o["checked"] == strike_long_rows.obs.shape[0] and o["misses"] == 0 and o["max_abs_diff"] <= atol
+        assert o["ties"] < o["checked"] // 100                                # ties are rare
+    k = list(spec.players).index("strike_converge")                          # a label moved past atol is a miss
+    label = strike_long_rows.label.clone()
+    row = int(torch.nonzero(label[:, k, :2].abs().sum(-1) > 0.1)[0])
+    label[row, k, 0] += 4 * atol
+    bad = drv.features_check(dataclasses.replace(strike_long_rows, label=label), cfg, spec, "strike", dg.net["rung"],
+                             "cpu", atol)
+    assert bad["status"] == scoring.FAIL and bad["skills"]["strike_converge"]["misses"] == 1
+    assert bad["skills"]["strike_sacrifice"]["misses"] == 0
+    rungs = {**dg.net["rung"], "strike_converge": "R2"}                      # only the R3 skills are checked
+    assert list(drv.features_check(strike_long_rows, cfg, spec, "strike", rungs, "cpu", atol)["skills"]) == [
+        "strike_sacrifice"]
+
+
+def test_c9_tie_rule_excludes_rows_at_a_switch(drv, dg, cfg, strike_long_rows):
+    """A row whose deciding switch quantity lies within atol of its threshold is a tie: excluded and counted, even when
+    its rebuilt command differs (the tie rule in the driver's docstring)."""
+    spec = dg.specs["strike"]
+    atol = dg.data["features_check_atol"]
+    feats = skill_features.SkillFeatures(cfg, "strike", list(spec.players), spec.drones, cfg.pad_strikes,
+                                         {s: dg.net["rung"][s] for s in spec.players})
+    rows = strike_long_rows
+    k = list(spec.players).index("strike_converge")
+    x = feats(rows.obs, rows.slot)[:, k]
+    _, tie = drv.closed_command(feats, x, rows.obs, "strike_converge", atol)
+    _, wide = drv.closed_command(feats, x, rows.obs, "strike_converge", 1.0)    # a huge band: many rows are ties
+    assert int(tie.sum()) < int(wide.sum()) and bool((tie <= wide).all())
+    for name in ("strike_sacrifice", "strike_converge"):
+        r3 = feats.r3(rows.obs, rows.slot, name)
+        assert torch.equal(r3, feats(rows.obs, rows.slot)[:, list(spec.players).index(name),
+                                                          feats.r2_width:feats.r2_width + r3.shape[1]])
+    assert "Tie rule" in drv.__doc__ and "features_check_atol" in drv.__doc__
+
+
+def test_c9_runs_in_the_driver_and_a_miss_exits_6_terminal(drv, fast_gates, tmp_path, monkeypatch):
+    """The Strike smoke writes C9 PASS to controls.json; a label of strike_sacrifice off by more than atol (and the
+    label control passing) fails C9: exit 6, the round's data not written, terminal."""
+    out = tmp_path / "ok"
+    assert drv.main(_argv(fast_gates, out, "strike", "--smoke", "--no-clips")) == EXIT_DONE
+    controls = json.loads((out / "controls.json").read_text())
+    assert controls[drv.CTL_FEATURES]["status"] == scoring.PASS and "round 1" in controls[drv.CTL_FEATURES]["detail"]
+    monkeypatch.setattr(drv, "label_check", lambda *a, **kw: {"checked": 1, "differ": 0, "not_bit_equal": 0,
+                                                              "max_abs_diff": 0.0})
+    real = distil.round_rows
+
+    def off(*args, **kw):
+        rows, stats = real(*args, **kw)
+        label = rows.label.clone()
+        label[0, 4, 0] += 1.0                                                # strike_sacrifice is code 4
+        return dataclasses.replace(rows, label=label), stats
+
+    monkeypatch.setattr(distil, "round_rows", off)
+    bad = tmp_path / "bad"
+    argv = _argv(fast_gates, bad, "strike", "--smoke", "--no-clips")
+    assert drv.main(argv) == EXIT_CONTROL_FAILED
+    control = json.loads((bad / "controls.json").read_text())[drv.CTL_FEATURES]
+    assert control["status"] == scoring.FAIL and "strike_sacrifice: 1 of" in control["detail"]
+    assert not (bad / "data" / "round_0.pt").exists()
+    assert drv.main(argv) == EXIT_CONTROL_FAILED
+
+
+def test_the_features_check_alone_on_a_stored_rows_file(drv, fast_gates, tmp_path, strike_long_rows, capsys):
+    path = tmp_path / "round_0.pt"
+    drv.save_rows(path, strike_long_rows)
+    assert drv.main(["--gates", str(fast_gates), "--side", "strike", "--features-check", str(path)]) == EXIT_DONE
+    res = json.loads(capsys.readouterr().out)
+    assert res["status"] == scoring.PASS and set(res["skills"]) == {"strike_sacrifice", "strike_converge"}
+    assert drv.main(["--gates", str(fast_gates), "--side", "guard", "--features-check", str(path)]) == EXIT_REFUSED
+    with pytest.raises(SystemExit):
+        drv.main(["--gates", str(fast_gates), "--side", "strike"])          # a run needs --run-dir and --cap-h
+
+
+def test_the_timing_smoke_writes_timing_json_only(drv, dg, tmp_path, monkeypatch):
+    """--timing-smoke (plan section 4): one round at the [data] sizes and one one_code call on [run] device; timing.json
+    with the fit time, the features' share of a step and the one_code time; no network, no fit report; not of record.
+    Here on a CPU copy with small [data] sizes (the committed run is a GPU job)."""
+    data = _fast_data()
+    data["run"]["device"] = "cpu"
+    data["data"].update(games=GAMES, ticks_per_round=SHORT_TICKS, keep_rows=200)
+    gates = _write(tmp_path, h.toml_text(data))
+    monkeypatch.setattr(drv, "ONE_CODE_ROWS", 48)
+    monkeypatch.setattr(drv, "TIMING_REPEATS", 2)
+    out = tmp_path / "run"
+    argv = _argv(gates, out, "guard", "--timing-smoke")
+    assert drv.main(argv) == EXIT_DONE
+    t = json.loads((out / drv.TIMING_FILE).read_text())
+    assert t["complete"] is True and list(t)[-1] == "complete" and t["of_record"] is False
+    assert t["rows_kept"] == 200 and t["one_code_rows"] == 48 and t["device"] == "cpu"
+    assert t["fit_s"] > 0 and t["one_code_s"] > 0 and 0 < t["features_share_of_step"]
+    assert set(t["fit_steps"].values()) == {math.ceil(SMOKE_EPOCHS * 200 / dg.fit["batch"])}
+    assert not (out / "fit_report.json").exists() and not list(out.glob("skill_net_*.pt"))
+    assert drv.main(argv) == EXIT_DONE                                       # done: exits at once
+    assert drv.main(_argv(gates, out, "guard")) == EXIT_REFUSED              # the folder is a timing smoke's
+    with pytest.raises(SystemExit):
+        drv.main(_argv(gates, tmp_path / "x", "guard", "--timing-smoke", "--smoke"))
+
+
+def test_main_runs_deterministic_and_restores_the_setting(drv, tmp_path):
+    seen = []
+    real = drv._main
+
+    def spy(args):
+        seen.append(torch.are_deterministic_algorithms_enabled())
+        return real(args)
+
+    before = torch.are_deterministic_algorithms_enabled()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(drv, "_main", spy)
+        drv.main(_argv(DISTIL_GATES, tmp_path / "r", "guard", "--smoke", "--expect-gates-sha256", OTHER_SHA))
+    assert seen == [True] and torch.are_deterministic_algorithms_enabled() == before
+    assert os.environ.get("CUBLAS_WORKSPACE_CONFIG") == ":4096:8"
+    text = (SCRIPTS / "ste_ls1_distil.py").read_text()
+    assert text.index('os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG"') < text.index("import torch")
+
+
+GPU = pytest.mark.skipif(not torch.cuda.is_available(), reason="GPU-only (M6a, R62): run by hand on the RTX 5090")
+
+
+@GPU
+def test_gpu_fit_twice_gives_identical_weights(drv, dg, cfg, guard_rows):
+    """R62 (plan section 3): the fit on the GPU, deterministic (CUBLAS_WORKSPACE_CONFIG set by the driver's import,
+    torch.use_deterministic_algorithms(True) as main runs it): two fits from the same start give the same weights."""
+    was = torch.are_deterministic_algorithms_enabled()
+    torch.use_deterministic_algorithms(True)
+    try:
+        nets = [distil.initial_net(dg.specs["guard"], cfg, dg.net, FIT_SEED,
+                                   out_mask=distil.out_mask_from_labels(guard_rows.label),
+                                   groups=distil.fit_groups(dg, "guard")) for _ in range(2)]
+        outs = [distil.fit(n, guard_rows, 2, FIT_LR, FIT_BATCH, FIT_SEED, "cuda", **_fit_kw(dg)) for n in nets]
+    finally:
+        torch.use_deterministic_algorithms(was)
+    assert outs[0] == outs[1] and len(nets[0].groups) == 2
+    a, b = drv._cpu_state(nets[0]), drv._cpu_state(nets[1])
+    assert all(v.device.type == "cpu" for v in a.values())
+    assert list(a) == list(b) and all(torch.equal(a[k], b[k]) for k in a)
+
+
+@GPU
+def test_gpu_smoke_runs_end_to_end_deterministic(drv, fast_gates, tmp_path):
+    """The LS1.0 smoke on the GPU (R62) twice in two folders: the same network bit for bit; the file on the CPU."""
+    gates = _write(tmp_path, _smoke_device(fast_gates.read_text(), "cuda"))
+    nets = []
+    for name in ("a", "b"):
+        out = _job(tmp_path / name, 0.05)
+        assert drv.main(_argv(gates, out, "strike", "--smoke", "--no-clips", cap_h="0.05")) == EXIT_DONE
+        nets.append(torch.load(out / "skill_net_strike.pt", weights_only=True, map_location="cpu")["state_dict"])
+    assert all(torch.equal(nets[0][k], nets[1][k]) for k in nets[0])

@@ -6,7 +6,9 @@
 * ``calibration_1p15.toml``, ``calibration_topup_1p15.toml`` = their 1.6 m files but [source] skills_gates and its sha.
 * ``distil_gates_1p15.toml`` = ``distil_gates.toml`` but [source] (skills gates, game file and their shas), the Strike
   near-miss opponent (guard_field) and one owner key: ``flips_max_games`` 31 (owner R52, 27 Nov 2026: "31"; the other
-  15 owner keys as R48, ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B).
+  15 owner keys as R48, ste_learning/drafts/LS1_1P15_LIMIT_OPTIONS.md option B), and since the LS1-R build's merge M6a
+  (R49; R53, R54, R59, R61, R62) [net] and [fit] whole, [data] features_check_atol, [smoke] device and [stop]
+  not_distilled and fix_round (their values: tests/test_ste_ls1_distil_gates.py).
 * The 1.6 m twins are unchanged (their own shas), so the 1.6 m record stays readable."""
 import copy
 import hashlib
@@ -25,6 +27,9 @@ TWINS_1P6 = {"configs/ste_l3/skills_gates.toml": "e16e77298833ca1a74b8154a175f88
              "configs/ste_ls1/distil_gates.toml": "5cce1245052f2e9ef87d6a3c83d2301f1161100ed818224b932b0248735ee6bb",
              "configs/ste_ls1/calibration.toml": "b628fa0af36390ddf2830f08923f97c3f93d232663b1591155590a70af367d76",
              "configs/ste_ls1/calibration_topup.toml": "0c3668db1460d5bd9bc7df307ec55f09977c706d291a0da084352d4771584b55"}
+
+
+M6A_SECTIONS = ("net", "fit")
 
 
 def sha(rel: str) -> str:
@@ -94,6 +99,14 @@ def test_the_distil_gate_file_differs_only_in_the_named_keys():
             del d["source"][k]
         del d["read"]["near_miss_cells"]["strike"]
         del d["limits"]["flips_max_games"]
+        for section in M6A_SECTIONS:                             # the build's (M6a)
+            del d[section]
+        d["data"].pop("features_check_atol", None)
+        del d["smoke"]["device"]
+        for k in ("not_distilled", "fix_round"):
+            del d["stop"][k]
+    assert set(new["data"]) - set(old["data"]) == {"features_check_atol"}
+    assert (old["smoke"]["device"], new["smoke"]["device"]) == ("cpu", "cuda")      # R62
     assert n == o                                                # the other 15 owner keys and the rest as R48
 
 

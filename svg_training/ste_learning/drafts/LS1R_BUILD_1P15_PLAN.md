@@ -250,8 +250,14 @@ and announces it before launch. The timing smoke decides which case applies.
    · run 0 ceilings (CPU, running).
 3. M6 after M5, adjusted by section 2's result (B: per-skill sizes), in two merges one after the other (both touch the
    gate file): **M6a** the distillation code (per-skill sizes and schedule, normaliser, `_flat_codes`, mask), export,
-   C9, the gate file's `[net]`, `[fit]`, `[data]`, `[stop]`, `[run0]`, and the GPU smoke (R62); **M6b** the GPU read
-   (R63) in `ste_ls1_equivalence.py`.
+   C9, the gate file's `[net]`, `[fit]`, `[data]`, `[stop]`, the timing-smoke mode, and the GPU smoke (R62); **M6b** the
+   GPU read (R63) in `ste_ls1_equivalence.py`, its C1 CUDA keys in the distil file's `[read]` (not the shared skills
+   file). Lead's decisions after the advisor's read of M6a's brief (Opus agent, 30 Nov): `[run0]` (R58) moves to the
+   LS1.4 prep, because editing `skills_gates_1p15.toml` re-hashes its pins in the distil file and in the two 1.15 m
+   calibration files of record, and LS1.0 to LS1.2 do not read it; the fit matches the check's `fit_skill` (sampler with
+   replacement, schedule every round, loss, normaliser, init); per-skill sizes as one stack per size group; the gate
+   files are hashed once, after M6b and its measured values; LS1.0's cap 0.05 GPU-h, PROPOSED (the smoke trains on the
+   GPU).
 4. LS1.0, the timing smoke, LS1.1, LS1.2.
 
 About 2 to 3 days of calendar time to LS1.2's verdict; GPU about 0.12 to 0.4 (low case, with the smoke) or up to about

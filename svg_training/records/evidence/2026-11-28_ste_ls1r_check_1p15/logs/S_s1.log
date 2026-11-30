@@ -1,0 +1,32 @@
+[S_s1] strike: 30 batches; strike_straight@R2, strike_flank@R2, strike_high@R2, strike_low@R2, strike_sacrifice@R3, strike_converge@R3
+  r1_net__guard_parked_centre_00: 6 cells, 287 s
+  r1_net__guard_parked_centre_01: 6 cells, 221 s
+  r1_net__guard_parked_centre_02: 6 cells, 120 s
+  r1_net__guard_parked_centre_03: 6 cells, 44 s
+  r1_net__guard_parked_centre_04: 2 cells, 16 s
+  r1_net__guard_parked_ring_00: 6 cells, 101 s
+  r1_net__guard_parked_ring_01: 6 cells, 24 s
+  r1_net__guard_parked_ring_02: 6 cells, 54 s
+  r1_net__guard_parked_ring_03: 6 cells, 29 s
+  r1_net__guard_parked_ring_04: 2 cells, 10 s
+  r1_net__guard_mark_edge_00: 6 cells, 146 s
+  r1_net__guard_mark_edge_01: 6 cells, 60 s
+  r1_net__guard_mark_edge_02: 6 cells, 60 s
+  r1_net__guard_mark_edge_03: 6 cells, 60 s
+  r1_net__guard_mark_edge_04: 2 cells, 26 s
+  r1_net__guard_mirror_00: 6 cells, 111 s
+  r1_net__guard_mirror_01: 6 cells, 64 s
+  r1_net__guard_mirror_02: 6 cells, 68 s
+  r1_net__guard_mirror_03: 6 cells, 66 s
+  r1_net__guard_mirror_04: 2 cells, 13 s
+  r1_net__guard_field_00: 6 cells, 93 s
+  r1_net__guard_field_01: 6 cells, 93 s
+  r1_net__guard_field_02: 6 cells, 162 s
+  r1_net__guard_field_03: 6 cells, 145 s
+  r1_net__guard_field_04: 2 cells, 27 s
+  r2_net__guard_mark_inside_00: 6 cells, 213 s
+  r2_net__guard_mark_inside_01: 6 cells, 61 s
+  r2_net__guard_mark_inside_02: 6 cells, 53 s
+  r2_net__guard_mark_inside_03: 6 cells, 27 s
+  r2_net__guard_mark_inside_04: 2 cells, 11 s
+[S_s1] written: 156 cells (2463 s); done

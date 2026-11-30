@@ -1,0 +1,1 @@
+[P6s2_strike_converge] strike strike_converge R3 hidden 256,256,256 steps 80000 seed 151003 cos batch 8192: 3000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401462, 3: 400096, 4: 401797}, loaded in 5 s

@@ -1,0 +1,8 @@
+12:08 start <scratchpad>/p4/jobs6.txt x6
+12:17 end P6s1_guard_mark_edge 0
+12:17 end P6s2_guard_mirror 0
+12:17 end P6s2_guard_mark_edge 0
+12:17 end P6s1_guard_mirror 0
+12:17 end P6s1_strike_converge 0
+12:17 end P6s2_strike_converge 0
+12:17 all done

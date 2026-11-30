@@ -1,0 +1,106 @@
+{
+ "side": "guard",
+ "gates": "configs/ste_ls1/distil_gates_1p15.toml",
+ "gates_sha256": "d5fdd0135e757f0fb0b462cc5291de476fb961745133508e360448ae5f91cfae",
+ "tag_m": 1.15,
+ "games": 4096,
+ "ticks": 600,
+ "keep_rows": 2000000,
+ "absent_min_share": 0.2,
+ "switch_jump": 0.2,
+ "switch_window_ticks": 12,
+ "switch_floor": 1.0,
+ "seed": 150001,
+ "pool_seed": 150002,
+ "e_assembly": {
+  "guard_parked_ring": "B_guard_parked_ring",
+  "guard_mark_edge": "B_guard_mark_edge",
+  "guard_mirror": "B_guard_mirror",
+  "guard_field": "B_guard_field"
+ },
+ "threads": 6,
+ "rounds": {
+  "0": {
+   "round": 0,
+   "script_share": 1.0,
+   "before_keep": {
+    "rows": 6468622,
+    "absent_share": 0.1547329554888197,
+    "near_switch_share": 0.12409783722097226,
+    "near_switch_share_absent_rows": 0.4830309248892756,
+    "near_switch_share_full_rows": 0.05839223821733145,
+    "n_live_shares": {
+     "1": 0.04160839820289391,
+     "2": 0.11312455728592581,
+     "3": 0.8452670445111803
+    },
+    "shares_by_mode": {
+     "uniform": 0.4905313681955755,
+     "mix": 0.24996343889007583,
+     "random": 0.2595051929143487
+    },
+    "net_flown_share": 0.0
+   },
+   "after_keep": {
+    "kept": 2000000,
+    "absent_share": 0.2,
+    "near_switch_share": 0.1432385,
+    "shares_by_mode": {
+     "uniform": 0.4876615,
+     "mix": 0.254543,
+     "random": 0.2577955
+    },
+    "prev_net_rmse": null,
+    "games_mod5_ne0_rows": 1598572
+   },
+   "patch_check_max_abs": null,
+   "file": "runs/2026-11-28_ste_ls1r_check_1p15/data/guard/round_0.pt",
+   "seconds": {
+    "collect": 59.41261386871338,
+    "error": 7.152557373046875e-07,
+    "total": 60.16685748100281
+   }
+  },
+  "3": {
+   "round": 3,
+   "script_share": 0.0,
+   "before_keep": {
+    "rows": 6476466,
+    "absent_share": 0.15401038158773628,
+    "near_switch_share": 0.1234464907250343,
+    "near_switch_share_absent_rows": 0.4821448443670465,
+    "near_switch_share_full_rows": 0.058146315501869585,
+    "n_live_shares": {
+     "1": 0.040928957243039646,
+     "2": 0.11308142434469663,
+     "3": 0.8459896184122637
+    },
+    "shares_by_mode": {
+     "uniform": 0.4834905332630481,
+     "mix": 0.2586376582537452,
+     "random": 0.25787180848320673
+    },
+    "net_flown_share": 1.0
+   },
+   "after_keep": {
+    "kept": 2000000,
+    "absent_share": 0.2,
+    "near_switch_share": 0.177233,
+    "shares_by_mode": {
+     "uniform": 0.470062,
+     "mix": 0.274972,
+     "random": 0.254966
+    },
+    "prev_net_rmse": 0.023034792816093903,
+    "games_mod5_ne0_rows": 1598259
+   },
+   "patch_check_max_abs": 0.0,
+   "file": "runs/2026-11-28_ste_ls1r_check_1p15/data/guard/round_3.pt",
+   "seconds": {
+    "collect": 88.12936735153198,
+    "error": 23.5854389667511,
+    "total": 112.58716821670532
+   }
+  }
+ }
+}

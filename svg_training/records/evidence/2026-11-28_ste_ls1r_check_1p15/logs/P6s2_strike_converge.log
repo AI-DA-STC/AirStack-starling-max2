@@ -1,0 +1,13 @@
+[P6s2_strike_converge] strike strike_converge R3 hidden 256,256,256 steps 80000 seed 151003 device cuda cos batch 8192: 3000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401462, 3: 400096, 4: 401797}, loaded in 2 s
+[P6s2_strike_converge]     strike_converge R3 step 10000: loss 7.120e-03 lr 9.72e-04 (63 s)
+[P6s2_strike_converge]     strike_converge R3 step 20000: loss 3.208e-03 lr 8.71e-04 (127 s)
+[P6s2_strike_converge]     strike_converge R3 step 30000: loss 2.947e-03 lr 7.13e-04 (190 s)
+[P6s2_strike_converge]     strike_converge R3 step 40000: loss 1.886e-03 lr 5.21e-04 (253 s)
+[P6s2_strike_converge]     strike_converge R3 step 50000: loss 8.608e-04 lr 3.27e-04 (316 s)
+[P6s2_strike_converge]     strike_converge R3 step 60000: loss 6.055e-04 lr 1.61e-04 (380 s)
+[P6s2_strike_converge]     strike_converge R3 step 70000: loss 5.698e-04 lr 4.92e-05 (443 s)
+[P6s2_strike_converge]     strike_converge R3 step 80000: loss 5.919e-04 lr 1.00e-05 (505 s)
+[P6s2_strike_converge] round 0 (104042 rows): r2 bias [-0.0, -0.0] r3 turn -0.03 deg r4 scale 0.9994 r5 [0.0065, 0.0059] r6 0.0044 r7 [0.0222, 0.0215]
+[P6s2_strike_converge] round 3 (93232 rows): r2 bias [-0.0002, 0.0] r3 turn -0.02 deg r4 scale 0.9976 r5 [0.008, 0.0081] r6 0.0139 r7 [0.0375, 0.0359]
+[P6s2_strike_converge] round 4 (94903 rows): r2 bias [-0.0002, 0.0001] r3 turn 0.01 deg r4 scale 0.9980 r5 [0.0077, 0.0082] r6 0.0133 r7 [0.0371, 0.0368]
+[P6s2_strike_converge] screen 0.0304 -> eligible (pooled over rounds 0,3,4: 0.0327); fit 505 s; total 525 s

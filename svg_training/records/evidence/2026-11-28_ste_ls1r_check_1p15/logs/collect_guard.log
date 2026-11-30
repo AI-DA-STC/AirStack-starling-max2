@@ -1,0 +1,8 @@
+[guard round 0] collect: 4096 games x 600 ticks, script share 1.0, scripts fly
+[guard round 0] collected 6468622 rows in 59 s; BEFORE KEEP: absent share 0.1547, near-switch share 0.1241
+[guard round 0] kept 2000000 rows (absent 0.2000, near-switch 0.1432, prev-net RMSE None); saved runs/2026-11-28_ste_ls1r_check_1p15/data/guard/round_0.pt; 60 s
+[guard round 3] collect: 4096 games x 600 ticks, script share 0.0, E pilot assembly fly
+[guard round 3] collected 6476466 rows in 88 s; BEFORE KEEP: absent share 0.1540, near-switch share 0.1234
+[guard round 3] patched _flat_codes vs stock on 300 rows: max |diff| 0.00e+00
+[guard round 3] kept 2000000 rows (absent 0.2000, near-switch 0.1772, prev-net RMSE 0.023034792816093903); saved runs/2026-11-28_ste_ls1r_check_1p15/data/guard/round_3.pt; 113 s
+[guard] done; shares in runs/2026-11-28_ste_ls1r_check_1p15/results/shares_guard.json

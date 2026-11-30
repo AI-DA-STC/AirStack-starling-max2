@@ -1,0 +1,7 @@
+[permS6_s1] strike permuted: 5 batches
+  c5_permuted__guard_parked_centre_00: 6 cells, 101 s
+  c5_permuted__guard_parked_ring_00: 6 cells, 103 s
+  c5_permuted__guard_mark_edge_00: 6 cells, 142 s
+  c5_permuted__guard_mirror_00: 6 cells, 113 s
+  c5_permuted__guard_field_00: 6 cells, 86 s
+[permS6_s1] permuted written: 30 cells (544 s); done

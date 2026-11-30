@@ -1,0 +1,26 @@
+  c2_oracle__guard_parked_centre_00: 6 cells, 18 s, PASS
+  c2_oracle__guard_parked_centre_01: 6 cells, 8 s, PASS
+  c2_oracle__guard_parked_centre_02: 6 cells, 8 s, PASS
+  c2_oracle__guard_parked_centre_03: 6 cells, 4 s, PASS
+  c2_oracle__guard_parked_centre_04: 2 cells, 2 s, PASS
+  c2_oracle__guard_parked_ring_00: 6 cells, 18 s, PASS
+  c2_oracle__guard_parked_ring_01: 6 cells, 4 s, PASS
+  c2_oracle__guard_parked_ring_02: 6 cells, 8 s, PASS
+  c2_oracle__guard_parked_ring_03: 6 cells, 4 s, PASS
+  c2_oracle__guard_parked_ring_04: 2 cells, 2 s, PASS
+  c2_oracle__guard_mark_edge_00: 6 cells, 24 s, PASS
+  c2_oracle__guard_mark_edge_01: 6 cells, 9 s, PASS
+  c2_oracle__guard_mark_edge_02: 6 cells, 9 s, PASS
+  c2_oracle__guard_mark_edge_03: 6 cells, 9 s, PASS
+  c2_oracle__guard_mark_edge_04: 2 cells, 3 s, PASS
+  c2_oracle__guard_mirror_00: 6 cells, 19 s, PASS
+  c2_oracle__guard_mirror_01: 6 cells, 9 s, PASS
+  c2_oracle__guard_mirror_02: 6 cells, 9 s, PASS
+  c2_oracle__guard_mirror_03: 6 cells, 4 s, PASS
+  c2_oracle__guard_mirror_04: 2 cells, 2 s, PASS
+  c2_oracle__guard_field_00: 6 cells, 12 s, PASS
+  c2_oracle__guard_field_01: 6 cells, 4 s, PASS
+  c2_oracle__guard_field_02: 6 cells, 4 s, PASS
+  c2_oracle__guard_field_03: 6 cells, 4 s, PASS
+  c2_oracle__guard_field_04: 2 cells, 2 s, PASS
+[gpu_oracle_strike] script-oracle arm strike: 130 cells, 0 changed games (197 s); done

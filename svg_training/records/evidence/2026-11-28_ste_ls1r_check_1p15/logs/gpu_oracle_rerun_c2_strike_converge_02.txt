@@ -1,0 +1,14 @@
+Rerun, 30 Nov 2026 ~13:00, of the one script-oracle batch that failed its control on the GPU (Guard, batch
+c2_oracle__strike_converge_02), played on cuda and on cpu in one process (harness.ctx_of("guard"), ctx.device set,
+eq.play_batch then eq.batch_control). Output, abridged to the control detail:
+
+cuda: status FAIL; ctl_paired_starts PASS; tags_one_for_one PASS (0 games not one for one of 6000); no_nonfinite_actions
+PASS; all_games_finished PASS (0 unfinished of 6000); oracle_equals_scripts FAIL
+("free:guard_mirror+guard_parked_centre+guard_mark_edge@strike_converge: 1 of 1000 games differ"); oracle_command_error
+PASS (largest |oracle - scripts' label| 0.0, at most 1e-05).
+
+cpu: status PASS; every part PASS; oracle_equals_scripts PASS ("6 cells equal the scripted arm game for game").
+
+The first GPU run (logs/gpu_oracle_guard.log) failed the same batch the same way: deterministic on the GPU. The
+reference is step C's stored script games, played on the CPU. 0 changed outcomes (results/gpu_oracle_guard.json
+changed_games 0; oracle_pass false because of this batch).

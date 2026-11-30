@@ -1,0 +1,534 @@
+{
+ "name": "c4_guard",
+ "side": "guard",
+ "n": 1000,
+ "tag_m": 1.15,
+ "gates_sha256": "d5fdd0135e757f0fb0b462cc5291de476fb961745133508e360448ae5f91cfae",
+ "max_batches": null,
+ "control": "c4_unfitted",
+ "assembly": {
+  "guard_parked_centre": "unfitted",
+  "guard_parked_ring": "unfitted",
+  "guard_mark_edge": "unfitted",
+  "guard_mirror": "unfitted",
+  "guard_field": "unfitted"
+ },
+ "perm": null,
+ "fixed_cells": 30,
+ "miss": 25,
+ "need": 15,
+ "pass": true,
+ "rows": [
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_straight",
+   "b": 25,
+   "c": 3,
+   "flips": 28,
+   "diff": -0.022,
+   "ci": [
+    -0.04483139494894857,
+    -0.002141918865090294
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_straight",
+   "b": 48,
+   "c": 0,
+   "flips": 48,
+   "diff": -0.048,
+   "ci": [
+    -0.07620110028229157,
+    -0.02420012979514283
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 380,
+   "c": 37,
+   "flips": 417,
+   "diff": -0.343,
+   "ci": [
+    -0.4036288670814612,
+    -0.27938906605623853
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_straight",
+   "b": 384,
+   "c": 38,
+   "flips": 422,
+   "diff": -0.346,
+   "ci": [
+    -0.4068635997564703,
+    -0.28202479028314476
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_straight",
+   "b": 566,
+   "c": 0,
+   "flips": 566,
+   "diff": -0.566,
+   "ci": [
+    -0.6188325253568089,
+    -0.5064219256868753
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_flank",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.004295817883761154,
+    0.004295817883761154
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_flank",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.004295817883761154,
+    0.004295817883761154
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 447,
+   "c": 171,
+   "flips": 618,
+   "diff": -0.276,
+   "ci": [
+    -0.35634760370625,
+    -0.1902843093564453
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_flank",
+   "b": 415,
+   "c": 197,
+   "flips": 612,
+   "diff": -0.218,
+   "ci": [
+    -0.30061529622053695,
+    -0.131130072759853
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_flank",
+   "b": 435,
+   "c": 0,
+   "flips": 435,
+   "diff": -0.435,
+   "ci": [
+    -0.4880230003467248,
+    -0.37604488162766864
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_high",
+   "b": 14,
+   "c": 5,
+   "flips": 19,
+   "diff": -0.009,
+   "ci": [
+    -0.029942666990261258,
+    0.00918277297766976
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_high",
+   "b": 37,
+   "c": 4,
+   "flips": 41,
+   "diff": -0.033,
+   "ci": [
+    -0.061015875439648794,
+    -0.010714163530990195
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 392,
+   "c": 12,
+   "flips": 404,
+   "diff": -0.38,
+   "ci": [
+    -0.4375186138509674,
+    -0.3213411773581843
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_high",
+   "b": 386,
+   "c": 12,
+   "flips": 398,
+   "diff": -0.374,
+   "ci": [
+    -0.43143707795304903,
+    -0.3155778927746469
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_high",
+   "b": 623,
+   "c": 0,
+   "flips": 623,
+   "diff": -0.623,
+   "ci": [
+    -0.6751278761288276,
+    -0.5648371341635656
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_low",
+   "b": 15,
+   "c": 0,
+   "flips": 15,
+   "diff": -0.015,
+   "ci": [
+    -0.036364411010615535,
+    -0.0005517576460782134
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_low",
+   "b": 33,
+   "c": 0,
+   "flips": 33,
+   "diff": -0.033,
+   "ci": [
+    -0.06005326396803215,
+    -0.014277658573303233
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 407,
+   "c": 1,
+   "flips": 408,
+   "diff": -0.406,
+   "ci": [
+    -0.4626113256994375,
+    -0.349755868575279
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_low",
+   "b": 407,
+   "c": 1,
+   "flips": 408,
+   "diff": -0.406,
+   "ci": [
+    -0.4626113256994375,
+    -0.349755868575279
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_low",
+   "b": 644,
+   "c": 0,
+   "flips": 644,
+   "diff": -0.644,
+   "ci": [
+    -0.6961209599022472,
+    -0.5868542926656898
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 107,
+   "c": 10,
+   "flips": 117,
+   "diff": -0.097,
+   "ci": [
+    -0.13624475490735807,
+    -0.060404571676507195
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 181,
+   "c": 5,
+   "flips": 186,
+   "diff": -0.176,
+   "ci": [
+    -0.22192404124840426,
+    -0.13191758087647146
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 548,
+   "c": 51,
+   "flips": 599,
+   "diff": -0.497,
+   "ci": [
+    -0.5601762977974472,
+    -0.4258291074732986
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 445,
+   "c": 75,
+   "flips": 520,
+   "diff": -0.37,
+   "ci": [
+    -0.4373404518388926,
+    -0.2971454800884959
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 603,
+   "c": 0,
+   "flips": 603,
+   "diff": -0.603,
+   "ci": [
+    -0.6541284693352327,
+    -0.5432678898626405
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_converge",
+   "b": 273,
+   "c": 0,
+   "flips": 273,
+   "diff": -0.273,
+   "ci": [
+    -0.3216835113030885,
+    -0.22116575244565087
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_converge",
+   "b": 292,
+   "c": 0,
+   "flips": 292,
+   "diff": -0.292,
+   "ci": [
+    -0.3415913523609829,
+    -0.23898386316141554
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 422,
+   "c": 95,
+   "flips": 517,
+   "diff": -0.327,
+   "ci": [
+    -0.3964900917349942,
+    -0.2519522925353149
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_converge",
+   "b": 428,
+   "c": 101,
+   "flips": 529,
+   "diff": -0.327,
+   "ci": [
+    -0.3974954026777576,
+    -0.25085904590558983
+   ]
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_converge",
+   "b": 445,
+   "c": 77,
+   "flips": 522,
+   "diff": -0.368,
+   "ci": [
+    -0.4351596799626366,
+    -0.2947521606482519
+   ]
+  }
+ ],
+ "seconds": 189.55839037895203
+}

@@ -28,10 +28,10 @@ is checked, what it costs, and the one choice the lead puts first: **a short CPU
 | Rungs | Guard: every skill R1 + R2 (`guard_parked_centre` masked to exact 0); Strike: straight, flank, high, low at R1 + R2, sacrifice and converge at R3 | pilots S1 (Guard), S2 (Strike); R53, R54 |
 | Output frames, mask | zone-line frame; `[K, 4]` mask from round 0's labels (`initial_net` leaves it all ones, so C4 keeps its meaning) | 3.5, 3.6 |
 | Fit | Adam, 2 % warm-up, cosine 1e-3 to 1e-5, own-row weight 2, masked per-skill loss, fit seed 150003; batch 8,192 | 3.7; the pilots' settings |
-| Final-round epochs | E = 1.5 × 40,000 × 8,192 / 8,000,000 = 61.44, rounded up = **62** (the pilots needed 40,000 steps; no retry at 3x256 was triggered); **123** if section 2 needs the 80,000-step retry on any skill | 3.7's rule |
+| Final-round epochs | E = 1.5 × steps × 8,192 / 8,000,000, rounded up: **62** for 40,000 steps; **123** for 80,000 steps, which section 2's B result gives `guard_mirror`, `guard_mark_edge` and `strike_converge` (with 3x256); so E is per skill | 3.7's rule; section 2 |
 | Data | 4 DAgger rounds, script share 1, 0.5, 0.25, 0; 4,096 games × 600 ticks; 2,000,000 kept rows a round; absent quota; switch floor; label control 1e-5 | 3.1 (unchanged) |
 | Game and gates | `configs/ste_ls1/distil_gates_1p15.toml` (R52 limits, `d5fdd013…`) gets the 3.8 changes; the 1.6 m file is left as it is | R51, R52 |
-| Copy check | LS1.2 at 1,000 games a cell on T44's starts, every R52 limit and control C1 to C7 (the equivalence script is unchanged) | 3.8, 4.4 |
+| Copy check | LS1.2 at 1,000 games a cell on T44's starts, every R52 limit and control C1 to C7; on the GPU with a same-device reference (R63, section 3; the equivalence script changes for that only) | 3.8, 4.4, R63 |
 | C9 | an LS1.1 driver control (`ste_ls1_distil.py`), not an LS1.2 one: for `strike_sacrifice` and `strike_converge`, the scripts' switch quantities rebuilt from the R3 features equal the scripts' own within `features_check_atol` 5e-5 on every kept row (ties excluded and counted). 3.3 defines C9 through the R4 closed forms; the build ports the needed closed forms (the pilots' `lsr.py` `r4_block`, `s0d.py`) as driver-only code, R4 itself is not built | 3.3, 4.2 (0d), 5.1 |
 | Stop rule | NOT DISTILLED: no limit moves; one announced fix round; then LS1 stops. Today's `fix_round` text allows `[data]`, `[dagger]`, `[net] hidden` and `[net] zeroed_inputs`, not `[fit]` epochs and not new inputs. 3.8 has the build replace the `[stop]` text in the owner's wording; that wording is ruled (R59, decision S, section 6) | `[stop]` of the gate file, R47 |
 
@@ -204,10 +204,10 @@ it (step D, MEASURED: random noise 0.02 on the Strike copy changes up to 31 game
 
 | Job | What | Device | Marks |
 |---|---|---|---|
-| LS1.0 | smoke at smoke sizes (16 games × 120 ticks: too few rows to measure the absent share; section 2 measures it) | CPU | runs end to end |
+| LS1.0 | smoke at smoke sizes (16 games × 120 ticks: too few rows to measure the absent share; section 2 measures it) | GPU (R62; was CPU) | runs end to end |
 | GPU timing smoke | one round and one `one_code` call at 49,152 rows (5.2) | GPU, from LS1.1's cap | measures the fit, the features' overhead and the LS1.4 effect |
 | LS1.1 | distillation, both teams side by side | GPU | the controls of the driver (labels, C8, C9) |
-| LS1.2 | copy check of record | CPU | R52's limits and C1 to C7; DISTILLED or NOT DISTILLED per team |
+| LS1.2 | copy check of record | GPU with a same-device reference (R63; CPU is the fallback) | R52's limits and C1 to C7; DISTILLED or NOT DISTILLED per team |
 
 New run folders `runs/<date>_ste_ls11r_distil_1p15_{guard,strike}`, `runs/<date>_ste_ls12r_read_1p15_{guard,strike}`,
 new ledger rows and one record. Videos as STANDARDS section 8 (LS1.1's clips).
@@ -219,7 +219,7 @@ features' overhead, about 0.14 to 0.18 per team with it (5.3): both asks fit und
 asks fit, uncached they reach the 0.6 left, and the lead raises LS1.1's cap to about 1.2 (the redesign's rule, 5.3)
 and announces it before launch. The timing smoke decides which case applies.
 
-**CPU.** LS1.2 about 40 to 46 min (Guard) and 60 to 85 min (Strike) (5.4); LS1.0 minutes.
+**CPU (the fallback).** LS1.2 about 40 to 46 min (Guard) and 60 to 85 min (Strike) on the CPU (5.4); on the GPU 3 to 5 times faster (section 3's measurement); LS1.0 minutes.
 
 ## 5. Known risks from step E (named before the build)
 
@@ -248,7 +248,10 @@ and announces it before launch. The timing smoke decides which case applies.
 1. Owner answered A, 3, 3b, 4, S (R55 to R59).
 2. Side by side: M5 code in its own worktree (agent, about 0.75 to 1.25 days) · section 2 check (CPU, about 4 to 6 h)
    · run 0 ceilings (CPU, running).
-3. M6 after M5, adjusted by section 2's result if it failed.
+3. M6 after M5, adjusted by section 2's result (B: per-skill sizes), in two merges one after the other (both touch the
+   gate file): **M6a** the distillation code (per-skill sizes and schedule, normaliser, `_flat_codes`, mask), export,
+   C9, the gate file's `[net]`, `[fit]`, `[data]`, `[stop]`, `[run0]`, and the GPU smoke (R62); **M6b** the GPU read
+   (R63) in `ste_ls1_equivalence.py`.
 4. LS1.0, the timing smoke, LS1.1, LS1.2.
 
 About 2 to 3 days of calendar time to LS1.2's verdict; GPU about 0.12 to 0.4 (low case, with the smoke) or up to about

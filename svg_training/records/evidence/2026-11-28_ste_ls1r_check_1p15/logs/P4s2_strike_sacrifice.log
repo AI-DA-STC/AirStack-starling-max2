@@ -1,0 +1,8 @@
+[P4s2_strike_sacrifice] strike strike_sacrifice R3 hidden 128,128,128 steps 40000 seed 151003 cos batch 8192: 2000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401462, 3: 400096}, loaded in 1 s
+[P4s2_strike_sacrifice]     strike_sacrifice R3 step 10000: loss 2.840e-03 lr 8.71e-04 (131 s)
+[P4s2_strike_sacrifice]     strike_sacrifice R3 step 20000: loss 1.740e-03 lr 5.21e-04 (245 s)
+[P4s2_strike_sacrifice]     strike_sacrifice R3 step 30000: loss 1.204e-03 lr 1.61e-04 (353 s)
+[P4s2_strike_sacrifice]     strike_sacrifice R3 step 40000: loss 8.271e-04 lr 1.00e-05 (467 s)
+[P4s2_strike_sacrifice] round 0 (70766 rows): r2 bias [-0.0002, -0.0001] r3 turn -0.01 deg r4 scale 0.9998 r5 [0.0066, 0.0061] r6 0.0031 r7 [0.0216, 0.0194]
+[P4s2_strike_sacrifice] round 3 (71601 rows): r2 bias [0.0001, -0.0001] r3 turn 0.02 deg r4 scale 0.9983 r5 [0.0113, 0.0101] r6 0.0120 r7 [0.0383, 0.0362]
+[P4s2_strike_sacrifice] screen 0.0312 -> eligible; fit 467 s; total 481 s

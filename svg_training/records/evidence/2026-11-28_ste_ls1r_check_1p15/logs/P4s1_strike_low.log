@@ -1,0 +1,8 @@
+[P4s1_strike_low] strike strike_low R2 hidden 128,128,128 steps 40000 seed 150003 cos batch 8192: 2000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401462, 3: 400096}, loaded in 1 s
+[P4s1_strike_low]     strike_low R2 step 10000: loss 3.189e-05 lr 8.71e-04 (190 s)
+[P4s1_strike_low]     strike_low R2 step 20000: loss 4.795e-06 lr 5.21e-04 (321 s)
+[P4s1_strike_low]     strike_low R2 step 30000: loss 1.417e-06 lr 1.61e-04 (455 s)
+[P4s1_strike_low]     strike_low R2 step 40000: loss 1.069e-06 lr 1.00e-05 (590 s)
+[P4s1_strike_low] round 0 (58598 rows): r2 bias [0.0, 0.0, 0.0] r3 turn -0.00 deg r4 scale 0.9997 r5 [0.0016, 0.0019, 0.0012] r6 0.0000 r7 [0.0016, 0.0019, 0.0012]
+[P4s1_strike_low] round 3 (65638 rows): r2 bias [-0.0, 0.0, 0.0] r3 turn -0.00 deg r4 scale 0.9997 r5 [0.0019, 0.0019, 0.0013] r6 0.0000 r7 [0.0019, 0.0019, 0.0013]
+[P4s1_strike_low] screen 0.0019 -> eligible; fit 590 s; total 598 s

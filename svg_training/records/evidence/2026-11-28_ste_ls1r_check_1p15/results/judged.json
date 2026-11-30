@@ -1,0 +1,928 @@
+{
+ "gates": "configs/ste_ls1/distil_gates_1p15.toml",
+ "gates_sha256": "d5fdd0135e757f0fb0b462cc5291de476fb961745133508e360448ae5f91cfae",
+ "limits": {
+  "cmd_rmse_max": 0.05,
+  "cmd_unused_max_abs": 0.05,
+  "cmd_zero_skill_max_abs": 0.005,
+  "flips_max_games": 31,
+  "cell_margin": 0.045,
+  "pooled_margin": 0.01,
+  "end_time_gated": false,
+  "end_time_max_ticks": 3.0
+ },
+ "marks": {
+  "headroom": "median <= 9 and <= 5 gated cells over 20",
+  "team": "worse of two seeds",
+  "oracle": "0 changed games",
+  "c4_min_miss": 15,
+  "permuted_min_miss": 15
+ },
+ "controls": {
+  "guard": {
+   "oracle_cells": 150,
+   "oracle_changed_games": 0,
+   "oracle_pass": true,
+   "c4_fixed_cells": 30,
+   "c4_miss": 25,
+   "c4_pass": true,
+   "permuted_s1_fixed_cells": 30,
+   "permuted_s1_miss": 24,
+   "permuted_s1_pass": true,
+   "permuted_s2_fixed_cells": 30,
+   "permuted_s2_miss": 24,
+   "permuted_s2_pass": true,
+   "all_pass": true
+  },
+  "strike": {
+   "oracle_cells": 130,
+   "oracle_changed_games": 0,
+   "oracle_pass": true,
+   "c4_fixed_cells": 30,
+   "c4_miss": 30,
+   "c4_pass": true,
+   "permuted_s1_fixed_cells": 30,
+   "permuted_s1_miss": 25,
+   "permuted_s1_pass": true,
+   "permuted_s2_fixed_cells": 30,
+   "permuted_s2_miss": 25,
+   "permuted_s2_pass": true,
+   "all_pass": true
+  }
+ },
+ "assemblies": {
+  "G_s1": {
+   "side": "guard",
+   "seed": 150003,
+   "verdict": "FAIL",
+   "gated": 150,
+   "max_flips": 51,
+   "median": 2.0,
+   "over20": 6,
+   "over31": 4,
+   "pooled_ci": [
+    -0.001502976996049218,
+    -0.0005903563372841149
+   ],
+   "n_fail": 4,
+   "fail_keys": [
+    "flips_max_games"
+   ],
+   "failures": [
+    "flips_max_games: guard_mirror+guard_mirror+guard_mirror@strike_converge changed 51 games > 31",
+    "flips_max_games: guard_mark_edge+guard_mirror+guard_mirror@strike_converge changed 36 games > 31",
+    "flips_max_games: guard_mirror+guard_mirror+guard_mark_edge@strike_converge changed 34 games > 31",
+    "flips_max_games: guard_mark_edge+guard_mirror+guard_mark_edge@strike_converge changed 37 games > 31"
+   ],
+   "rmse": {
+    "guard_parked_centre": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "guard_parked_ring": [
+     0.0019911742557249027,
+     0.0019530358883702262,
+     0.0,
+     0.0
+    ],
+    "guard_mark_edge": [
+     0.008717749402951247,
+     0.008800977339179778,
+     0.0,
+     0.0
+    ],
+    "guard_mirror": [
+     0.02787550776337161,
+     0.02782620584505868,
+     0.0,
+     0.0
+    ],
+    "guard_field": [
+     0.005892706428451857,
+     0.009599161522823424,
+     0.0,
+     0.0
+    ]
+   },
+   "rungs": {
+    "guard_parked_ring": "R2",
+    "guard_mark_edge": "R2",
+    "guard_mirror": "R2",
+    "guard_field": "R2"
+   },
+   "tags": {
+    "guard_parked_ring": "P4s1_guard_parked_ring",
+    "guard_mark_edge": "P4s1_guard_mark_edge",
+    "guard_mirror": "P4s1_guard_mirror",
+    "guard_field": "P4s1_guard_field"
+   },
+   "lopsided_cells": 22,
+   "lopsided_median": 0.0,
+   "info_cells": 0,
+   "info_max": null,
+   "trigger_set": [
+    "guard_mark_edge",
+    "guard_mirror"
+   ],
+   "trigger_screen": {
+    "guard_mark_edge": 0.010401865467429161,
+    "guard_mirror": 0.029727311804890633
+   },
+   "worst_cells": [
+    {
+     "cell": "guard_mirror+guard_mirror+guard_mirror@strike_converge",
+     "flips": 51,
+     "ci": [
+      -0.03513303877037323,
+      0.01698734090235774
+     ]
+    },
+    {
+     "cell": "guard_mark_edge+guard_mirror+guard_mark_edge@strike_converge",
+     "flips": 37,
+     "ci": [
+      -0.03165782531289191,
+      0.013412170128526305
+     ]
+    },
+    {
+     "cell": "guard_mark_edge+guard_mirror+guard_mirror@strike_converge",
+     "flips": 36,
+     "ci": [
+      -0.026196038612244385,
+      0.018104320583447336
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mirror+guard_mark_edge@strike_converge",
+     "flips": 34,
+     "ci": [
+      -0.019601485388623486,
+      0.0236537685114245
+     ]
+    },
+    {
+     "cell": "guard_mark_edge+guard_mark_edge+guard_mirror@strike_converge",
+     "flips": 22,
+     "ci": [
+      -0.012088470512449503,
+      0.024433036523171064
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mirror+guard_mirror@strike_sacrifice",
+     "flips": 21,
+     "ci": [
+      -0.01734100005857606,
+      0.015344476725421729
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mirror+guard_mirror@strike_flank",
+     "flips": 18,
+     "ci": [
+      -0.015176386889990309,
+      0.015176386889990309
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mark_edge+guard_mark_edge@strike_converge",
+     "flips": 18,
+     "ci": [
+      -0.016152481158948486,
+      0.016152481158948486
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mark_edge+guard_mark_edge@strike_flank",
+     "flips": 16,
+     "ci": [
+      -0.016347913436928534,
+      0.0123481468598175
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mirror+guard_parked_centre@strike_flank",
+     "flips": 15,
+     "ci": [
+      -0.01574142874559007,
+      0.013711180167073967
+     ]
+    }
+   ]
+  },
+  "G_s2": {
+   "side": "guard",
+   "seed": 151003,
+   "verdict": "FAIL",
+   "gated": 150,
+   "max_flips": 42,
+   "median": 2.0,
+   "over20": 7,
+   "over31": 3,
+   "pooled_ci": [
+    -0.0010905250152701146,
+    -0.00021614165139655257
+   ],
+   "n_fail": 3,
+   "fail_keys": [
+    "flips_max_games"
+   ],
+   "failures": [
+    "flips_max_games: guard_mirror+guard_mirror+guard_mirror@strike_converge changed 42 games > 31",
+    "flips_max_games: guard_mark_edge+guard_mirror+guard_mirror@strike_converge changed 34 games > 31",
+    "flips_max_games: guard_mirror+guard_mirror+guard_mark_edge@strike_converge changed 32 games > 31"
+   ],
+   "rmse": {
+    "guard_parked_centre": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "guard_parked_ring": [
+     0.0019762223983727455,
+     0.0019263825776581135,
+     0.0,
+     0.0
+    ],
+    "guard_mark_edge": [
+     0.008426330952580005,
+     0.008584638855907753,
+     0.0,
+     0.0
+    ],
+    "guard_mirror": [
+     0.027161234640677018,
+     0.02710259948470536,
+     0.0,
+     0.0
+    ],
+    "guard_field": [
+     0.005727305720592149,
+     0.009461291381632438,
+     0.0,
+     0.0
+    ]
+   },
+   "rungs": {
+    "guard_parked_ring": "R2",
+    "guard_mark_edge": "R2",
+    "guard_mirror": "R2",
+    "guard_field": "R2"
+   },
+   "tags": {
+    "guard_parked_ring": "P4s2_guard_parked_ring",
+    "guard_mark_edge": "P4s2_guard_mark_edge",
+    "guard_mirror": "P4s2_guard_mirror",
+    "guard_field": "P4s2_guard_field"
+   },
+   "lopsided_cells": 22,
+   "lopsided_median": 0.0,
+   "info_cells": 0,
+   "info_max": null,
+   "trigger_set": [
+    "guard_mark_edge",
+    "guard_mirror"
+   ],
+   "trigger_screen": {
+    "guard_mark_edge": 0.009985541924834251,
+    "guard_mirror": 0.029206587001681328
+   },
+   "worst_cells": [
+    {
+     "cell": "guard_mirror+guard_mirror+guard_mirror@strike_converge",
+     "flips": 42,
+     "ci": [
+      -0.033851962604905125,
+      0.013660446887528759
+     ]
+    },
+    {
+     "cell": "guard_mark_edge+guard_mirror+guard_mirror@strike_converge",
+     "flips": 34,
+     "ci": [
+      -0.019568133358335474,
+      0.023617609363780833
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mirror+guard_mark_edge@strike_converge",
+     "flips": 32,
+     "ci": [
+      -0.02505935714413259,
+      0.016953708696864238
+     ]
+    },
+    {
+     "cell": "guard_mark_edge+guard_mirror+guard_mark_edge@strike_converge",
+     "flips": 29,
+     "ci": [
+      -0.02728508027471404,
+      0.01305734918110751
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mirror+guard_mirror@strike_flank",
+     "flips": 22,
+     "ci": [
+      -0.0127697449781412,
+      0.02076153712215232
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_parked_centre+guard_mirror@strike_flank",
+     "flips": 21,
+     "ci": [
+      -0.01591944389553244,
+      0.017936831915884376
+     ]
+    },
+    {
+     "cell": "guard_mark_edge+guard_mark_edge+guard_mirror@strike_converge",
+     "flips": 21,
+     "ci": [
+      -0.010702640897294245,
+      0.02511647928921041
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mirror+guard_mark_edge@strike_flank",
+     "flips": 19,
+     "ci": [
+      -0.018561439138323782,
+      0.012568941132637306
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mark_edge+guard_mark_edge@strike_flank",
+     "flips": 17,
+     "ci": [
+      -0.017780240558260045,
+      0.01178131568493582
+     ]
+    },
+    {
+     "cell": "guard_mirror+guard_mark_edge+guard_mark_edge@strike_converge",
+     "flips": 15,
+     "ci": [
+      -0.019983407311000442,
+      0.009797754646639118
+     ]
+    }
+   ]
+  },
+  "S_s1": {
+   "side": "strike",
+   "seed": 150003,
+   "verdict": "FAIL",
+   "gated": 130,
+   "max_flips": 41,
+   "median": 1.0,
+   "over20": 3,
+   "over31": 1,
+   "pooled_ci": [
+    -0.001756098187750043,
+    -0.0009054402737884175
+   ],
+   "n_fail": 1,
+   "fail_keys": [
+    "flips_max_games"
+   ],
+   "failures": [
+    "flips_max_games: strike_converge+strike_converge+strike_converge@guard_mirror changed 41 games > 31"
+   ],
+   "rmse": {
+    "strike_straight": [
+     4.7901109416150376e-05,
+     4.865005540224321e-05,
+     0.0,
+     0.0
+    ],
+    "strike_flank": [
+     0.030420932650773565,
+     0.02901464420142193,
+     0.0,
+     0.0
+    ],
+    "strike_high": [
+     0.0006915329133418966,
+     0.0006938271801011977,
+     0.0007778654621236383,
+     0.0
+    ],
+    "strike_low": [
+     0.0007940954160605762,
+     0.0008037253459600724,
+     0.0008486447876636924,
+     0.0
+    ],
+    "strike_sacrifice": [
+     0.02002159698098163,
+     0.01936795263747649,
+     0.0,
+     0.0
+    ],
+    "strike_converge": [
+     0.032961098223271534,
+     0.032665524381199955,
+     0.0,
+     0.0
+    ]
+   },
+   "rungs": {
+    "strike_straight": "R2",
+    "strike_flank": "R2",
+    "strike_high": "R2",
+    "strike_low": "R2",
+    "strike_sacrifice": "R3",
+    "strike_converge": "R3"
+   },
+   "tags": {
+    "strike_straight": "P4s1_strike_straight",
+    "strike_flank": "P4s1_strike_flank",
+    "strike_high": "P4s1_strike_high",
+    "strike_low": "P4s1_strike_low",
+    "strike_sacrifice": "P4s1_strike_sacrifice",
+    "strike_converge": "P4s1_strike_converge"
+   },
+   "lopsided_cells": 30,
+   "lopsided_median": 0.0,
+   "info_cells": 26,
+   "info_max": 11,
+   "trigger_set": [
+    "strike_converge"
+   ],
+   "trigger_screen": {
+    "strike_converge": 0.04597412049770355
+   },
+   "worst_cells": [
+    {
+     "cell": "strike_converge+strike_converge+strike_converge@guard_mirror",
+     "flips": 41,
+     "ci": [
+      -0.020246640309160093,
+      0.0263064810542348
+     ]
+    },
+    {
+     "cell": "strike_converge+strike_converge+strike_converge@guard_mark_edge",
+     "flips": 27,
+     "ci": [
+      -0.012050188216821033,
+      0.026235743492013457
+     ]
+    },
+    {
+     "cell": "strike_sacrifice+strike_sacrifice+strike_sacrifice@guard_parked_ring",
+     "flips": 21,
+     "ci": [
+      -0.024046603872736567,
+      0.009864335431658357
+     ]
+    },
+    {
+     "cell": "strike_straight+strike_straight+strike_flank@guard_mirror",
+     "flips": 17,
+     "ci": [
+      -0.031397018456187496,
+      -0.002548795803221978
+     ]
+    },
+    {
+     "cell": "strike_sacrifice+strike_sacrifice+strike_sacrifice@guard_parked_centre",
+     "flips": 14,
+     "ci": [
+      -0.023242861407430974,
+      0.006697114057185901
+     ]
+    },
+    {
+     "cell": "strike_sacrifice+strike_sacrifice+strike_sacrifice@guard_mirror",
+     "flips": 14,
+     "ci": [
+      -0.02116408413597883,
+      0.0051864880740525605
+     ]
+    },
+    {
+     "cell": "strike_high+strike_straight+strike_flank@guard_mirror",
+     "flips": 14,
+     "ci": [
+      -0.027120326993993964,
+      -0.0008512975993440544
+     ]
+    },
+    {
+     "cell": "strike_flank+strike_low+strike_flank@guard_mirror",
+     "flips": 14,
+     "ci": [
+      -0.019240494882116765,
+      0.007245844074576211
+     ]
+    },
+    {
+     "cell": "strike_flank+strike_flank+strike_flank@guard_mark_edge",
+     "flips": 13,
+     "ci": [
+      -0.011990804358797786,
+      0.013997626073921696
+     ]
+    },
+    {
+     "cell": "strike_flank+strike_flank+strike_low@guard_mirror",
+     "flips": 13,
+     "ci": [
+      -0.01579718443671168,
+      0.009797253017160347
+     ]
+    }
+   ]
+  },
+  "S_s2": {
+   "side": "strike",
+   "seed": 151003,
+   "verdict": "PASS",
+   "gated": 130,
+   "max_flips": 29,
+   "median": 1.0,
+   "over20": 3,
+   "over31": 0,
+   "pooled_ci": [
+    -0.0020014317063695407,
+    -0.0011677990628612249
+   ],
+   "n_fail": 0,
+   "fail_keys": [],
+   "failures": [],
+   "rmse": {
+    "strike_straight": [
+     4.994715753648248e-05,
+     4.9927106883145446e-05,
+     0.0,
+     0.0
+    ],
+    "strike_flank": [
+     0.02977568008805014,
+     0.02861988781339407,
+     0.0,
+     0.0
+    ],
+    "strike_high": [
+     0.0007196475006390346,
+     0.0007166654790499401,
+     0.0007316917960527385,
+     0.0
+    ],
+    "strike_low": [
+     0.0007320054524858989,
+     0.0007610322437995399,
+     0.000835429583257601,
+     0.0
+    ],
+    "strike_sacrifice": [
+     0.01999555306615553,
+     0.019211264426043196,
+     0.0,
+     0.0
+    ],
+    "strike_converge": [
+     0.030543810932127456,
+     0.030416258469567834,
+     0.0,
+     0.0
+    ]
+   },
+   "rungs": {
+    "strike_straight": "R2",
+    "strike_flank": "R2",
+    "strike_high": "R2",
+    "strike_low": "R2",
+    "strike_sacrifice": "R3",
+    "strike_converge": "R3"
+   },
+   "tags": {
+    "strike_straight": "P4s2_strike_straight",
+    "strike_flank": "P4s2_strike_flank",
+    "strike_high": "P4s2_strike_high",
+    "strike_low": "P4s2_strike_low",
+    "strike_sacrifice": "P4s2_strike_sacrifice",
+    "strike_converge": "P4s2_strike_converge"
+   },
+   "lopsided_cells": 30,
+   "lopsided_median": 0.0,
+   "info_cells": 26,
+   "info_max": 16,
+   "trigger_set": [],
+   "trigger_screen": {},
+   "worst_cells": [
+    {
+     "cell": "strike_converge+strike_converge+strike_converge@guard_mirror",
+     "flips": 29,
+     "ci": [
+      -0.01677075996934926,
+      0.02284816336126085
+     ]
+    },
+    {
+     "cell": "strike_converge+strike_converge+strike_converge@guard_mark_edge",
+     "flips": 27,
+     "ci": [
+      -0.018167021169035177,
+      0.02019438001228935
+     ]
+    },
+    {
+     "cell": "strike_sacrifice+strike_sacrifice+strike_sacrifice@guard_parked_ring",
+     "flips": 25,
+     "ci": [
+      -0.027450720634529368,
+      0.009243867800313985
+     ]
+    },
+    {
+     "cell": "strike_sacrifice+strike_sacrifice+strike_sacrifice@guard_parked_centre",
+     "flips": 20,
+     "ci": [
+      -0.029573834562134194,
+      0.004895667375259455
+     ]
+    },
+    {
+     "cell": "strike_flank+strike_flank+strike_flank@guard_mark_edge",
+     "flips": 18,
+     "ci": [
+      -0.017212142354273582,
+      0.013201968492895098
+     ]
+    },
+    {
+     "cell": "strike_straight+strike_straight+strike_flank@guard_mirror",
+     "flips": 16,
+     "ci": [
+      -0.02997606703205411,
+      -0.00197454701621288
+     ]
+    },
+    {
+     "cell": "strike_flank+strike_flank+strike_flank@guard_mirror",
+     "flips": 15,
+     "ci": [
+      -0.02268938892592611,
+      0.004696338239482201
+     ]
+    },
+    {
+     "cell": "strike_high+strike_straight+strike_flank@guard_mirror",
+     "flips": 14,
+     "ci": [
+      -0.027120326993993964,
+      -0.0008512975993440544
+     ]
+    },
+    {
+     "cell": "strike_flank+strike_low+strike_flank@guard_mirror",
+     "flips": 13,
+     "ci": [
+      -0.01776944293552663,
+      0.007772759866583679
+     ]
+    },
+    {
+     "cell": "strike_straight+strike_straight+strike_flank@guard_field",
+     "flips": 12,
+     "ci": [
+      -0.02511596549916853,
+      0.0007966454512863212
+     ]
+    }
+   ]
+  }
+ },
+ "teams": {
+  "guard": {
+   "deciding": "S1 (all R2)",
+   "seeds": [
+    "G_s1",
+    "G_s2"
+   ],
+   "worse_of_seeds": "FAIL",
+   "controls_ok": true,
+   "result": "FAIL"
+  },
+  "strike": {
+   "deciding": "S2 (R3 on sacrifice and converge)",
+   "seeds": [
+    "S_s1",
+    "S_s2"
+   ],
+   "worse_of_seeds": "FAIL",
+   "controls_ok": true,
+   "result": "FAIL"
+  }
+ },
+ "fits": {
+  "P4s1_guard_parked_ring": {
+   "side": "guard",
+   "skill": "guard_parked_ring",
+   "rung": "R2",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.010062440298497677,
+   "eligible": true,
+   "fit_seconds": 538.5850269794464
+  },
+  "P4s1_guard_mark_edge": {
+   "side": "guard",
+   "skill": "guard_mark_edge",
+   "rung": "R2",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.010401865467429161,
+   "eligible": true,
+   "fit_seconds": 534.654039144516
+  },
+  "P4s1_guard_mirror": {
+   "side": "guard",
+   "skill": "guard_mirror",
+   "rung": "R2",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.029727311804890633,
+   "eligible": true,
+   "fit_seconds": 510.5654733181
+  },
+  "P4s1_guard_field": {
+   "side": "guard",
+   "skill": "guard_field",
+   "rung": "R2",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.014783543534576893,
+   "eligible": true,
+   "fit_seconds": 496.84453868865967
+  },
+  "P4s2_guard_parked_ring": {
+   "side": "guard",
+   "skill": "guard_parked_ring",
+   "rung": "R2",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.009908524341881275,
+   "eligible": true,
+   "fit_seconds": 557.6197609901428
+  },
+  "P4s2_guard_mark_edge": {
+   "side": "guard",
+   "skill": "guard_mark_edge",
+   "rung": "R2",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.009985541924834251,
+   "eligible": true,
+   "fit_seconds": 580.3049049377441
+  },
+  "P4s2_guard_mirror": {
+   "side": "guard",
+   "skill": "guard_mirror",
+   "rung": "R2",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.029206587001681328,
+   "eligible": true,
+   "fit_seconds": 542.9189486503601
+  },
+  "P4s2_guard_field": {
+   "side": "guard",
+   "skill": "guard_field",
+   "rung": "R2",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.014771224930882454,
+   "eligible": true,
+   "fit_seconds": 574.8673315048218
+  },
+  "P4s1_strike_straight": {
+   "side": "strike",
+   "skill": "strike_straight",
+   "rung": "R2",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 5.212348696659319e-05,
+   "eligible": true,
+   "fit_seconds": 552.2878501415253
+  },
+  "P4s1_strike_flank": {
+   "side": "strike",
+   "skill": "strike_flank",
+   "rung": "R2",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.04362250864505768,
+   "eligible": true,
+   "fit_seconds": 554.4730312824249
+  },
+  "P4s1_strike_high": {
+   "side": "strike",
+   "skill": "strike_high",
+   "rung": "R2",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.0009544093627482653,
+   "eligible": true,
+   "fit_seconds": 606.7521152496338
+  },
+  "P4s1_strike_low": {
+   "side": "strike",
+   "skill": "strike_low",
+   "rung": "R2",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.0019104334060102701,
+   "eligible": true,
+   "fit_seconds": 590.0922155380249
+  },
+  "P4s1_strike_sacrifice": {
+   "side": "strike",
+   "skill": "strike_sacrifice",
+   "rung": "R3",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.03178766369819641,
+   "eligible": true,
+   "fit_seconds": 563.2578539848328
+  },
+  "P4s1_strike_converge": {
+   "side": "strike",
+   "skill": "strike_converge",
+   "rung": "R3",
+   "seed": 150003,
+   "steps": 40000,
+   "screen_rmse": 0.04597412049770355,
+   "eligible": true,
+   "fit_seconds": 571.2345566749573
+  },
+  "P4s2_strike_straight": {
+   "side": "strike",
+   "skill": "strike_straight",
+   "rung": "R2",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 5.6027016398729756e-05,
+   "eligible": true,
+   "fit_seconds": 561.0165491104126
+  },
+  "P4s2_strike_flank": {
+   "side": "strike",
+   "skill": "strike_flank",
+   "rung": "R2",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.04282115772366524,
+   "eligible": true,
+   "fit_seconds": 1002.5269367694855
+  },
+  "P4s2_strike_high": {
+   "side": "strike",
+   "skill": "strike_high",
+   "rung": "R2",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.0009195453603751957,
+   "eligible": true,
+   "fit_seconds": 995.9293382167816
+  },
+  "P4s2_strike_low": {
+   "side": "strike",
+   "skill": "strike_low",
+   "rung": "R2",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.0018373210914433002,
+   "eligible": true,
+   "fit_seconds": 977.8303964138031
+  },
+  "P4s2_strike_sacrifice": {
+   "side": "strike",
+   "skill": "strike_sacrifice",
+   "rung": "R3",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.03118099272251129,
+   "eligible": true,
+   "fit_seconds": 467.22303462028503
+  },
+  "P4s2_strike_converge": {
+   "side": "strike",
+   "skill": "strike_converge",
+   "rung": "R3",
+   "seed": 151003,
+   "steps": 40000,
+   "screen_rmse": 0.042843133211135864,
+   "eligible": true,
+   "fit_seconds": 442.79723715782166
+  }
+ }
+}

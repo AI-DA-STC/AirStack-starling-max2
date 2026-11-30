@@ -1,0 +1,14 @@
+{
+ "name": "oracle_guard",
+ "side": "guard",
+ "n": 1000,
+ "tag_m": 1.15,
+ "gates_sha256": "d5fdd0135e757f0fb0b462cc5291de476fb961745133508e360448ae5f91cfae",
+ "max_batches": null,
+ "control": "oracle",
+ "oracle_pass": true,
+ "cells": 150,
+ "changed_games": 0,
+ "pass": true,
+ "seconds": 710.9267861843109
+}

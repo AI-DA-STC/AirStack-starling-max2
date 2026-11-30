@@ -1,0 +1,8 @@
+15:09 start <scratchpad>/p4/jobs4.txt x4
+15:18 end P5s1_guard_mirror 0
+15:20 end P5s1_strike_converge 0
+15:20 end P5s1_guard_mark_edge 0
+15:21 end P5s2_strike_converge 0
+15:27 end P5s2_guard_mark_edge 0
+15:28 end P5s2_guard_mirror 0
+15:28 all done

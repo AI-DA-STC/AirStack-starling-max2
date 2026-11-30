@@ -1,0 +1,6 @@
+P6s1_guard_mark_edge fit2.py P6s1_guard_mark_edge guard guard_mark_edge R2 --seed 150003 --rounds 0,3,4 --hidden 256,256,256 --steps 80000 --threads 4 --device cuda
+P6s1_guard_mirror fit2.py P6s1_guard_mirror guard guard_mirror R2 --seed 150003 --rounds 0,3,4 --hidden 256,256,256 --steps 80000 --threads 4 --device cuda
+P6s1_strike_converge fit2.py P6s1_strike_converge strike strike_converge R3 --seed 150003 --rounds 0,3,4 --hidden 256,256,256 --steps 80000 --threads 4 --device cuda
+P6s2_guard_mark_edge fit2.py P6s2_guard_mark_edge guard guard_mark_edge R2 --seed 151003 --rounds 0,3,4 --hidden 256,256,256 --steps 80000 --threads 4 --device cuda
+P6s2_guard_mirror fit2.py P6s2_guard_mirror guard guard_mirror R2 --seed 151003 --rounds 0,3,4 --hidden 256,256,256 --steps 80000 --threads 4 --device cuda
+P6s2_strike_converge fit2.py P6s2_strike_converge strike strike_converge R3 --seed 151003 --rounds 0,3,4 --hidden 256,256,256 --steps 80000 --threads 4 --device cuda

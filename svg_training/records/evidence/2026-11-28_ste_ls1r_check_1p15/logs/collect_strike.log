@@ -1,0 +1,8 @@
+[strike round 0] collect: 4096 games x 600 ticks, script share 1.0, scripts fly
+[strike round 0] collected 6478491 rows in 59 s; BEFORE KEEP: absent share 0.1462, near-switch share 0.3184
+[strike round 0] kept 2000000 rows (absent 0.2000, near-switch 0.3324, prev-net RMSE None); saved runs/2026-11-28_ste_ls1r_check_1p15/data/strike/round_0.pt; 60 s
+[strike round 3] collect: 4096 games x 600 ticks, script share 0.0, E pilot assembly fly
+[strike round 3] collected 6477377 rows in 110 s; BEFORE KEEP: absent share 0.1458, near-switch share 0.3180
+[strike round 3] patched _flat_codes vs stock on 300 rows: max |diff| 1.19e-07
+[strike round 3] kept 2000000 rows (absent 0.2000, near-switch 0.4730, prev-net RMSE 0.01644390985724908); saved runs/2026-11-28_ste_ls1r_check_1p15/data/strike/round_3.pt; 158 s
+[strike] done; shares in runs/2026-11-28_ste_ls1r_check_1p15/results/shares_strike.json

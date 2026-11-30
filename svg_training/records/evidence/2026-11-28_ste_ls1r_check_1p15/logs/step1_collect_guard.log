@@ -1,0 +1,6 @@
+[guard round 4] starts checked: {'game_seeds': {'0': 8317543475267435234, '3': 7194591377219661960, '4': 6867395559528490909}, 'same_games_as_round_0': 0, 'same_games_as_round_3': 0, 't44_seed': 110000, 'games_equal_to_a_t44_start': 0}
+[guard round 4] collect: 4096 games x 600 ticks, script share 0.0, check s1 assembly fly
+[guard round 4] collected 6474462 rows in 65 s; BEFORE KEEP: absent share 0.1538, near-switch share 0.1239
+[guard round 4] patched _flat_codes vs stock on 300 rows: max |diff| 0.00e+00
+[guard round 4] kept 2000000 rows (absent 0.2000, near-switch 0.1678, prev-net RMSE 0.011169193329907524); saved runs/2026-11-28_ste_ls1r_check_1p15/data/guard/round_4.pt; 88 s
+[guard] done; shares in runs/2026-11-28_ste_ls1r_check_1p15/results/shares_step1_guard.json

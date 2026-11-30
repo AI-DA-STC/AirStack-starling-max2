@@ -1,0 +1,32 @@
+[G_s1] guard: 30 batches; guard_parked_ring@R2, guard_mark_edge@R2, guard_mirror@R2, guard_field@R2
+  r1_net__strike_straight_00: 5 cells, 21 s
+  r1_net__strike_straight_01: 6 cells, 26 s
+  r1_net__strike_straight_02: 6 cells, 25 s
+  r1_net__strike_straight_03: 6 cells, 83 s
+  r1_net__strike_straight_04: 2 cells, 46 s
+  r1_net__strike_flank_00: 5 cells, 199 s
+  r1_net__strike_flank_01: 6 cells, 175 s
+  r1_net__strike_flank_02: 6 cells, 116 s
+  r1_net__strike_flank_03: 6 cells, 41 s
+  r1_net__strike_flank_04: 2 cells, 18 s
+  r1_net__strike_high_00: 5 cells, 18 s
+  r1_net__strike_high_01: 6 cells, 21 s
+  r1_net__strike_high_02: 6 cells, 21 s
+  r1_net__strike_high_03: 6 cells, 20 s
+  r1_net__strike_high_04: 2 cells, 8 s
+  r1_net__strike_low_00: 5 cells, 15 s
+  r1_net__strike_low_01: 6 cells, 22 s
+  r1_net__strike_low_02: 6 cells, 25 s
+  r1_net__strike_low_03: 6 cells, 22 s
+  r1_net__strike_low_04: 2 cells, 8 s
+  r1_net__strike_sacrifice_00: 5 cells, 35 s
+  r1_net__strike_sacrifice_01: 6 cells, 46 s
+  r1_net__strike_sacrifice_02: 6 cells, 44 s
+  r1_net__strike_sacrifice_03: 6 cells, 46 s
+  r1_net__strike_sacrifice_04: 2 cells, 21 s
+  r1_net__strike_converge_00: 5 cells, 87 s
+  r1_net__strike_converge_01: 6 cells, 103 s
+  r1_net__strike_converge_02: 6 cells, 107 s
+  r1_net__strike_converge_03: 6 cells, 124 s
+  r1_net__strike_converge_04: 2 cells, 49 s
+[G_s1] written: 150 cells (1591 s); done

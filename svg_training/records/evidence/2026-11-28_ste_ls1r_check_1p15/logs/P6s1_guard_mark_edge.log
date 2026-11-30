@@ -1,0 +1,13 @@
+[P6s1_guard_mark_edge] guard guard_mark_edge R2 hidden 256,256,256 steps 80000 seed 150003 device cuda cos batch 8192: 3000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401428, 3: 401741, 4: 400314}, loaded in 2 s
+[P6s1_guard_mark_edge]     guard_mark_edge R2 step 10000: loss 4.470e-04 lr 9.72e-04 (61 s)
+[P6s1_guard_mark_edge]     guard_mark_edge R2 step 20000: loss 1.062e-04 lr 8.71e-04 (124 s)
+[P6s1_guard_mark_edge]     guard_mark_edge R2 step 30000: loss 4.743e-05 lr 7.13e-04 (187 s)
+[P6s1_guard_mark_edge]     guard_mark_edge R2 step 40000: loss 5.238e-05 lr 5.21e-04 (251 s)
+[P6s1_guard_mark_edge]     guard_mark_edge R2 step 50000: loss 2.561e-05 lr 3.27e-04 (314 s)
+[P6s1_guard_mark_edge]     guard_mark_edge R2 step 60000: loss 1.228e-05 lr 1.61e-04 (377 s)
+[P6s1_guard_mark_edge]     guard_mark_edge R2 step 70000: loss 8.616e-06 lr 4.92e-05 (440 s)
+[P6s1_guard_mark_edge]     guard_mark_edge R2 step 80000: loss 7.504e-06 lr 1.00e-05 (504 s)
+[P6s1_guard_mark_edge] round 0 (84015 rows): r2 bias [0.0, -0.0] r3 turn 0.00 deg r4 scale 1.0000 r5 [0.0025, 0.0025] r6 0.0000 r7 [0.0025, 0.0025]
+[P6s1_guard_mark_edge] round 3 (90460 rows): r2 bias [0.0, -0.0] r3 turn -0.00 deg r4 scale 0.9999 r5 [0.0035, 0.0039] r6 0.0002 r7 [0.0035, 0.0039]
+[P6s1_guard_mark_edge] round 4 (83546 rows): r2 bias [-0.0, -0.0] r3 turn -0.00 deg r4 scale 1.0000 r5 [0.003, 0.003] r6 0.0000 r7 [0.003, 0.003]
+[P6s1_guard_mark_edge] screen 0.0033 -> eligible (pooled over rounds 0,3,4: 0.0032); fit 504 s; total 520 s

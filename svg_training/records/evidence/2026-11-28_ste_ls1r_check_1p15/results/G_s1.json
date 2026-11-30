@@ -1,0 +1,3012 @@
+{
+ "name": "G_s1",
+ "side": "guard",
+ "n": 1000,
+ "tag_m": 1.15,
+ "gates_sha256": "d5fdd0135e757f0fb0b462cc5291de476fb961745133508e360448ae5f91cfae",
+ "max_batches": null,
+ "assembly": {
+  "guard_parked_ring": "P4s1_guard_parked_ring",
+  "guard_mark_edge": "P4s1_guard_mark_edge",
+  "guard_mirror": "P4s1_guard_mirror",
+  "guard_field": "P4s1_guard_field"
+ },
+ "rows": [
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.010142197252193726,
+    0.010142197252193732
+   ],
+   "ref_wins": 101,
+   "arm_wins": 101
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.00948130219315351,
+    0.00948130219315351
+   ],
+   "ref_wins": 127,
+   "arm_wins": 127
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 2,
+   "c": 1,
+   "flips": 3,
+   "diff": -0.001,
+   "ci": [
+    -0.007493005940595979,
+    0.005483499261248878
+   ],
+   "ref_wins": 422,
+   "arm_wins": 421
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_straight",
+   "b": 7,
+   "c": 1,
+   "flips": 8,
+   "diff": -0.006,
+   "ci": [
+    -0.01626769652225351,
+    0.004240768786384548
+   ],
+   "ref_wins": 425,
+   "arm_wins": 419
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.003685760906185831,
+    0.003685760906185831
+   ],
+   "ref_wins": 645,
+   "arm_wins": 645
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mirror"
+   ],
+   "opponent": "strike_straight",
+   "b": 3,
+   "c": 3,
+   "flips": 6,
+   "diff": 0.0,
+   "ci": [
+    -0.008932822460365697,
+    0.008932822460365697
+   ],
+   "ref_wins": 426,
+   "arm_wins": 426
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_straight",
+   "b": 3,
+   "c": 1,
+   "flips": 4,
+   "diff": -0.002,
+   "ci": [
+    -0.012810666925624598,
+    0.008550013985229659
+   ],
+   "ref_wins": 188,
+   "arm_wins": 186
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_straight",
+   "b": 7,
+   "c": 3,
+   "flips": 10,
+   "diff": -0.004,
+   "ci": [
+    -0.01544008951141544,
+    0.007426709695642129
+   ],
+   "ref_wins": 425,
+   "arm_wins": 421
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_straight",
+   "b": 1,
+   "c": 1,
+   "flips": 2,
+   "diff": 0.0,
+   "ci": [
+    -0.009808640588511539,
+    0.009808640588511526
+   ],
+   "ref_wins": 169,
+   "arm_wins": 169
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_straight",
+   "b": 2,
+   "c": 3,
+   "flips": 5,
+   "diff": 0.001,
+   "ci": [
+    -0.010493155961683136,
+    0.012630862767124967
+   ],
+   "ref_wins": 170,
+   "arm_wins": 171
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.009462398600489788,
+    0.01172427255096072
+   ],
+   "ref_wins": 107,
+   "arm_wins": 108
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_straight",
+   "b": 2,
+   "c": 0,
+   "flips": 2,
+   "diff": -0.002,
+   "ci": [
+    -0.011319600363825448,
+    0.007040931139192727
+   ],
+   "ref_wins": 199,
+   "arm_wins": 197
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009938844926335193,
+    0.009938844926335198
+   ],
+   "ref_wins": 109,
+   "arm_wins": 109
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 9,
+   "c": 1,
+   "flips": 10,
+   "diff": -0.008,
+   "ci": [
+    -0.019440523928935097,
+    0.003408584941753525
+   ],
+   "ref_wins": 423,
+   "arm_wins": 415
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009811749722673627,
+    0.009811749722673627
+   ],
+   "ref_wins": 114,
+   "arm_wins": 114
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.009574033445595348,
+    0.007420904562548642
+   ],
+   "ref_wins": 197,
+   "arm_wins": 196
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.007443541509305917,
+    0.009597556340162891
+   ],
+   "ref_wins": 195,
+   "arm_wins": 196
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.007956159749214566,
+    0.007956159749214566
+   ],
+   "ref_wins": 187,
+   "arm_wins": 187
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.009301045089613852,
+    0.011550965538819305
+   ],
+   "ref_wins": 114,
+   "arm_wins": 115
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.008012643158710022,
+    0.01019052168783566
+   ],
+   "ref_wins": 170,
+   "arm_wins": 171
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 9,
+   "c": 1,
+   "flips": 10,
+   "diff": -0.008,
+   "ci": [
+    -0.019461910853332244,
+    0.0034247074462096985
+   ],
+   "ref_wins": 419,
+   "arm_wins": 411
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_straight",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.009277985656050121,
+    0.01152627219618381
+   ],
+   "ref_wins": 115,
+   "arm_wins": 116
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 2,
+   "c": 0,
+   "flips": 2,
+   "diff": -0.002,
+   "ci": [
+    -0.011609096228453526,
+    0.007307174419496755
+   ],
+   "ref_wins": 186,
+   "arm_wins": 184
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_straight",
+   "b": 1,
+   "c": 1,
+   "flips": 2,
+   "diff": 0.0,
+   "ci": [
+    -0.009205399093779187,
+    0.009205399093779187
+   ],
+   "ref_wins": 197,
+   "arm_wins": 197
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_straight",
+   "b": 5,
+   "c": 1,
+   "flips": 6,
+   "diff": -0.004,
+   "ci": [
+    -0.012961081997595195,
+    0.004937075286311767
+   ],
+   "ref_wins": 423,
+   "arm_wins": 419
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_flank",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.004295817883761154,
+    0.004295817883761154
+   ],
+   "ref_wins": 331,
+   "arm_wins": 331
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_flank",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.004295817883761154,
+    0.004295817883761154
+   ],
+   "ref_wins": 331,
+   "arm_wins": 331
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 7,
+   "c": 2,
+   "flips": 9,
+   "diff": -0.005,
+   "ci": [
+    -0.01602804494427604,
+    0.005983136250491204
+   ],
+   "ref_wins": 607,
+   "arm_wins": 602
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_flank",
+   "b": 9,
+   "c": 9,
+   "flips": 18,
+   "diff": 0.0,
+   "ci": [
+    -0.015176386889990309,
+    0.015176386889990309
+   ],
+   "ref_wins": 549,
+   "arm_wins": 549
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_flank",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.006761464834795803,
+    0.006761464834795803
+   ],
+   "ref_wins": 766,
+   "arm_wins": 766
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mirror"
+   ],
+   "opponent": "strike_flank",
+   "b": 9,
+   "c": 4,
+   "flips": 13,
+   "diff": -0.005,
+   "ci": [
+    -0.018019228470329544,
+    0.008004111970208916
+   ],
+   "ref_wins": 585,
+   "arm_wins": 580
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_flank",
+   "b": 4,
+   "c": 7,
+   "flips": 11,
+   "diff": 0.003,
+   "ci": [
+    -0.00961886805670768,
+    0.015701110092702135
+   ],
+   "ref_wins": 320,
+   "arm_wins": 323
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_flank",
+   "b": 11,
+   "c": 3,
+   "flips": 14,
+   "diff": -0.008,
+   "ci": [
+    -0.02139581059337666,
+    0.0053956756548942005
+   ],
+   "ref_wins": 564,
+   "arm_wins": 556
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_flank",
+   "b": 2,
+   "c": 3,
+   "flips": 5,
+   "diff": 0.001,
+   "ci": [
+    -0.008355859351843619,
+    0.010403398369786373
+   ],
+   "ref_wins": 305,
+   "arm_wins": 306
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_flank",
+   "b": 8,
+   "c": 7,
+   "flips": 15,
+   "diff": -0.001,
+   "ci": [
+    -0.01574142874559007,
+    0.013711180167073967
+   ],
+   "ref_wins": 299,
+   "arm_wins": 298
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_flank",
+   "b": 5,
+   "c": 2,
+   "flips": 7,
+   "diff": -0.003,
+   "ci": [
+    -0.013924624030736459,
+    0.007777813731746713
+   ],
+   "ref_wins": 290,
+   "arm_wins": 287
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_flank",
+   "b": 11,
+   "c": 3,
+   "flips": 14,
+   "diff": -0.008,
+   "ci": [
+    -0.022123531900436276,
+    0.005940431761094694
+   ],
+   "ref_wins": 329,
+   "arm_wins": 321
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_flank",
+   "b": 2,
+   "c": 2,
+   "flips": 4,
+   "diff": 0.0,
+   "ci": [
+    -0.009092955276908092,
+    0.009092955276908092
+   ],
+   "ref_wins": 278,
+   "arm_wins": 278
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 8,
+   "c": 6,
+   "flips": 14,
+   "diff": -0.002,
+   "ci": [
+    -0.015370390074682697,
+    0.011373989748128983
+   ],
+   "ref_wins": 539,
+   "arm_wins": 537
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.0047025225354782475,
+    0.0047025225354782475
+   ],
+   "ref_wins": 315,
+   "arm_wins": 315
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 5,
+   "c": 4,
+   "flips": 9,
+   "diff": -0.001,
+   "ci": [
+    -0.012377417880085896,
+    0.01035607394480197
+   ],
+   "ref_wins": 349,
+   "arm_wins": 348
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 4,
+   "c": 0,
+   "flips": 4,
+   "diff": -0.004,
+   "ci": [
+    -0.012226889077722184,
+    0.004089463930057926
+   ],
+   "ref_wins": 345,
+   "arm_wins": 341
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 1,
+   "c": 2,
+   "flips": 3,
+   "diff": 0.001,
+   "ci": [
+    -0.0063524490139779,
+    0.008391717219762094
+   ],
+   "ref_wins": 341,
+   "arm_wins": 342
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_flank",
+   "b": 2,
+   "c": 1,
+   "flips": 3,
+   "diff": -0.001,
+   "ci": [
+    -0.008905809729278997,
+    0.006849579076487457
+   ],
+   "ref_wins": 308,
+   "arm_wins": 307
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_flank",
+   "b": 2,
+   "c": 2,
+   "flips": 4,
+   "diff": 0.0,
+   "ci": [
+    -0.008891658031388106,
+    0.008891658031388106
+   ],
+   "ref_wins": 291,
+   "arm_wins": 291
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 10,
+   "c": 2,
+   "flips": 12,
+   "diff": -0.008,
+   "ci": [
+    -0.02037141036984836,
+    0.004377584838304563
+   ],
+   "ref_wins": 551,
+   "arm_wins": 543
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_flank",
+   "b": 2,
+   "c": 4,
+   "flips": 6,
+   "diff": 0.002,
+   "ci": [
+    -0.007795579105411152,
+    0.011869277482457159
+   ],
+   "ref_wins": 321,
+   "arm_wins": 323
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 1,
+   "c": 5,
+   "flips": 6,
+   "diff": 0.004,
+   "ci": [
+    -0.005739829610878969,
+    0.013885688710546747
+   ],
+   "ref_wins": 321,
+   "arm_wins": 325
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_flank",
+   "b": 6,
+   "c": 9,
+   "flips": 15,
+   "diff": 0.003,
+   "ci": [
+    -0.01145839801040783,
+    0.017522762872246238
+   ],
+   "ref_wins": 325,
+   "arm_wins": 328
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_flank",
+   "b": 9,
+   "c": 7,
+   "flips": 16,
+   "diff": -0.002,
+   "ci": [
+    -0.016347913436928534,
+    0.0123481468598175
+   ],
+   "ref_wins": 564,
+   "arm_wins": 562
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011921530103455756,
+    0.011921530103455754
+   ],
+   "ref_wins": 31,
+   "arm_wins": 31
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011311473125880205,
+    0.011311473125880201
+   ],
+   "ref_wins": 55,
+   "arm_wins": 55
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.005367449888580533,
+    0.0033424372285299877
+   ],
+   "ref_wins": 402,
+   "arm_wins": 401
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 2,
+   "flips": 2,
+   "diff": 0.002,
+   "ci": [
+    -0.0036559528265116712,
+    0.007697019273787593
+   ],
+   "ref_wins": 396,
+   "arm_wins": 398
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.003685760906185831,
+    0.003685760906185831
+   ],
+   "ref_wins": 645,
+   "arm_wins": 645
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mirror"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.0025673231139638295,
+    0.0025673231139638295
+   ],
+   "ref_wins": 399,
+   "arm_wins": 399
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009150854663633386,
+    0.009150854663633386
+   ],
+   "ref_wins": 140,
+   "arm_wins": 140
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.0034007707061665194,
+    0.005427591637557318
+   ],
+   "ref_wins": 397,
+   "arm_wins": 398
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.00948130219315351,
+    0.00948130219315351
+   ],
+   "ref_wins": 127,
+   "arm_wins": 127
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.0095067212338858,
+    0.0095067212338858
+   ],
+   "ref_wins": 126,
+   "arm_wins": 126
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011438568329541791,
+    0.011438568329541788
+   ],
+   "ref_wins": 50,
+   "arm_wins": 50
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.008586426314306225,
+    0.010792401789872905
+   ],
+   "ref_wins": 145,
+   "arm_wins": 146
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011413149288809448,
+    0.011413149288809448
+   ],
+   "ref_wins": 51,
+   "arm_wins": 51
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 2,
+   "flips": 2,
+   "diff": 0.002,
+   "ci": [
+    -0.0036334524222633923,
+    0.007672989455989314
+   ],
+   "ref_wins": 398,
+   "arm_wins": 400
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.01133689216661252,
+    0.01133689216661252
+   ],
+   "ref_wins": 54,
+   "arm_wins": 54
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.00902375945997185,
+    0.00902375945997185
+   ],
+   "ref_wins": 145,
+   "arm_wins": 145
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.008998340419239552,
+    0.008998340419239552
+   ],
+   "ref_wins": 146,
+   "arm_wins": 146
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009125435622901084,
+    0.009125435622901084
+   ],
+   "ref_wins": 141,
+   "arm_wins": 141
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.01136231120734482,
+    0.011362311207344817
+   ],
+   "ref_wins": 53,
+   "arm_wins": 53
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.00948130219315351,
+    0.00948130219315351
+   ],
+   "ref_wins": 127,
+   "arm_wins": 127
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 1,
+   "c": 1,
+   "flips": 2,
+   "diff": 0.0,
+   "ci": [
+    -0.0056462657615299885,
+    0.0056462657615299885
+   ],
+   "ref_wins": 400,
+   "arm_wins": 400
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_high",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.013071919375772142,
+    0.010667465571499331
+   ],
+   "ref_wins": 55,
+   "arm_wins": 54
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009125435622901084,
+    0.009125435622901084
+   ],
+   "ref_wins": 141,
+   "arm_wins": 141
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009049178500704148,
+    0.009049178500704148
+   ],
+   "ref_wins": 144,
+   "arm_wins": 144
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_high",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.002541904073231544,
+    0.002541904073231544
+   ],
+   "ref_wins": 400,
+   "arm_wins": 400
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.012302815714440486,
+    0.012302815714440486
+   ],
+   "ref_wins": 16,
+   "arm_wins": 16
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011845272981258814,
+    0.011845272981258814
+   ],
+   "ref_wins": 34,
+   "arm_wins": 34
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.0023639707881052824,
+    0.0023639707881052824
+   ],
+   "ref_wins": 407,
+   "arm_wins": 407
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_low",
+   "b": 3,
+   "c": 0,
+   "flips": 3,
+   "diff": -0.003,
+   "ci": [
+    -0.009638199586505029,
+    0.0035956516808355156
+   ],
+   "ref_wins": 407,
+   "arm_wins": 404
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.003685760906185831,
+    0.003685760906185831
+   ],
+   "ref_wins": 645,
+   "arm_wins": 645
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mirror"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.005294540551019873,
+    0.0032717372068897166
+   ],
+   "ref_wins": 407,
+   "arm_wins": 406
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.009416311304793165,
+    0.011674673773265105
+   ],
+   "ref_wins": 109,
+   "arm_wins": 110
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.005308915364355451,
+    0.00328567487633496
+   ],
+   "ref_wins": 406,
+   "arm_wins": 405
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.010243873415122994,
+    0.010243873415122989
+   ],
+   "ref_wins": 97,
+   "arm_wins": 97
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.01197331757354468,
+    0.009692574140523196
+   ],
+   "ref_wins": 98,
+   "arm_wins": 97
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011972368184920406,
+    0.011972368184920403
+   ],
+   "ref_wins": 29,
+   "arm_wins": 29
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.011108815025037945,
+    0.008885922022049412
+   ],
+   "ref_wins": 133,
+   "arm_wins": 132
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011819853940526493,
+    0.011819853940526492
+   ],
+   "ref_wins": 35,
+   "arm_wins": 35
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.005323394741818467,
+    0.003299714714553769
+   ],
+   "ref_wins": 405,
+   "arm_wins": 404
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011769015859061874,
+    0.011769015859061871
+   ],
+   "ref_wins": 37,
+   "arm_wins": 37
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009354206989491898,
+    0.009354206989491898
+   ],
+   "ref_wins": 132,
+   "arm_wins": 132
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009328787948759637,
+    0.009328787948759637
+   ],
+   "ref_wins": 133,
+   "arm_wins": 133
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.009786330681941315,
+    0.009786330681941315
+   ],
+   "ref_wins": 115,
+   "arm_wins": 115
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.011819853940526493,
+    0.011819853940526492
+   ],
+   "ref_wins": 35,
+   "arm_wins": 35
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.011948330736111231,
+    0.009669581338238798
+   ],
+   "ref_wins": 99,
+   "arm_wins": 98
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.005323394741818467,
+    0.003299714714553769
+   ],
+   "ref_wins": 405,
+   "arm_wins": 404
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.013502096511960434,
+    0.01101271880346246
+   ],
+   "ref_wins": 39,
+   "arm_wins": 38
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.009370212003136159,
+    0.011625141606081028
+   ],
+   "ref_wins": 111,
+   "arm_wins": 112
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_low",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.011108815025037945,
+    0.008885922022049412
+   ],
+   "ref_wins": 133,
+   "arm_wins": 132
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_low",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.0023639707881052824,
+    0.0023639707881052824
+   ],
+   "ref_wins": 407,
+   "arm_wins": 407
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.007371521812371368,
+    0.007371521812371368
+   ],
+   "ref_wins": 210,
+   "arm_wins": 210
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 0,
+   "c": 2,
+   "flips": 2,
+   "diff": 0.002,
+   "ci": [
+    -0.005264918198293795,
+    0.00941250480809281
+   ],
+   "ref_wins": 289,
+   "arm_wins": 291
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 5,
+   "c": 3,
+   "flips": 8,
+   "diff": -0.002,
+   "ci": [
+    -0.012465566574090235,
+    0.00844393332968689
+   ],
+   "ref_wins": 610,
+   "arm_wins": 608
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 11,
+   "c": 10,
+   "flips": 21,
+   "diff": -0.001,
+   "ci": [
+    -0.01734100005857606,
+    0.015344476725421729
+   ],
+   "ref_wins": 483,
+   "arm_wins": 482
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.007578811559340044,
+    0.005490404920859189
+   ],
+   "ref_wins": 716,
+   "arm_wins": 715
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mirror"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 9,
+   "c": 3,
+   "flips": 12,
+   "diff": -0.006,
+   "ci": [
+    -0.018520683363562603,
+    0.006499915054186952
+   ],
+   "ref_wins": 586,
+   "arm_wins": 580
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 1,
+   "c": 1,
+   "flips": 2,
+   "diff": 0.0,
+   "ci": [
+    -0.007894713242770055,
+    0.007894713242770055
+   ],
+   "ref_wins": 261,
+   "arm_wins": 261
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 9,
+   "c": 5,
+   "flips": 14,
+   "diff": -0.004,
+   "ci": [
+    -0.017326176161922155,
+    0.009338116226400241
+   ],
+   "ref_wins": 497,
+   "arm_wins": 493
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 5,
+   "c": 2,
+   "flips": 7,
+   "diff": -0.003,
+   "ci": [
+    -0.013388367316675157,
+    0.007297643290069336
+   ],
+   "ref_wins": 334,
+   "arm_wins": 331
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 6,
+   "c": 4,
+   "flips": 10,
+   "diff": -0.002,
+   "ci": [
+    -0.01410670710998299,
+    0.010054164653908414
+   ],
+   "ref_wins": 330,
+   "arm_wins": 328
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 2,
+   "c": 1,
+   "flips": 3,
+   "diff": -0.001,
+   "ci": [
+    -0.009550368918671512,
+    0.007472340146357765
+   ],
+   "ref_wins": 270,
+   "arm_wins": 269
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 7,
+   "c": 1,
+   "flips": 8,
+   "diff": -0.006,
+   "ci": [
+    -0.017115977069315037,
+    0.00492492982070963
+   ],
+   "ref_wins": 326,
+   "arm_wins": 320
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.008184931115805419,
+    0.008184931115805405
+   ],
+   "ref_wins": 178,
+   "arm_wins": 178
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 8,
+   "c": 2,
+   "flips": 10,
+   "diff": -0.006,
+   "ci": [
+    -0.017348314710895384,
+    0.00534414153305259
+   ],
+   "ref_wins": 560,
+   "arm_wins": 554
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.005515931838912413,
+    0.005515931838912413
+   ],
+   "ref_wins": 283,
+   "arm_wins": 283
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 5,
+   "c": 0,
+   "flips": 5,
+   "diff": -0.005,
+   "ci": [
+    -0.014380742475119113,
+    0.004159123137872728
+   ],
+   "ref_wins": 315,
+   "arm_wins": 310
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.006863261319682574,
+    0.004795298150191687
+   ],
+   "ref_wins": 319,
+   "arm_wins": 318
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.0034007707061665194,
+    0.005427591637557318
+   ],
+   "ref_wins": 397,
+   "arm_wins": 398
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 2,
+   "c": 0,
+   "flips": 2,
+   "diff": -0.002,
+   "ci": [
+    -0.01169901334835389,
+    0.007389590318100773
+   ],
+   "ref_wins": 182,
+   "arm_wins": 180
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 1,
+   "c": 2,
+   "flips": 3,
+   "diff": 0.001,
+   "ci": [
+    -0.007023229527431469,
+    0.00908545314894024
+   ],
+   "ref_wins": 296,
+   "arm_wins": 297
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 3,
+   "c": 2,
+   "flips": 5,
+   "diff": -0.001,
+   "ci": [
+    -0.009119541790811361,
+    0.007116205814467064
+   ],
+   "ref_wins": 561,
+   "arm_wins": 560
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 4,
+   "c": 0,
+   "flips": 4,
+   "diff": -0.004,
+   "ci": [
+    -0.013265076795245216,
+    0.004991405983696606
+   ],
+   "ref_wins": 277,
+   "arm_wins": 273
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 1,
+   "c": 2,
+   "flips": 3,
+   "diff": 0.001,
+   "ci": [
+    -0.006652087581791714,
+    0.008701554876117307
+   ],
+   "ref_wins": 320,
+   "arm_wins": 321
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 10,
+   "c": 2,
+   "flips": 12,
+   "diff": -0.008,
+   "ci": [
+    -0.02129672277166464,
+    0.005069812980063119
+   ],
+   "ref_wins": 319,
+   "arm_wins": 311
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_sacrifice",
+   "b": 10,
+   "c": 3,
+   "flips": 13,
+   "diff": -0.007,
+   "ci": [
+    -0.020166734604642793,
+    0.006111198482996488
+   ],
+   "ref_wins": 615,
+   "arm_wins": 608
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_converge",
+   "b": 0,
+   "c": 0,
+   "flips": 0,
+   "diff": 0.0,
+   "ci": [
+    -0.004397494046690425,
+    0.004397494046690425
+   ],
+   "ref_wins": 673,
+   "arm_wins": 673
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_parked_ring",
+    "guard_parked_ring",
+    "guard_parked_ring"
+   ],
+   "opponent": "strike_converge",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.007069338014891697,
+    0.004995543947210147
+   ],
+   "ref_wins": 692,
+   "arm_wins": 691
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 6,
+   "c": 9,
+   "flips": 15,
+   "diff": 0.003,
+   "ci": [
+    -0.01191497972716159,
+    0.01803563192725379
+   ],
+   "ref_wins": 727,
+   "arm_wins": 730
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_converge",
+   "b": 30,
+   "c": 21,
+   "flips": 51,
+   "diff": -0.009,
+   "ci": [
+    -0.03513303877037323,
+    0.01698734090235774
+   ],
+   "ref_wins": 727,
+   "arm_wins": 718
+  },
+  {
+   "kind": "fixed",
+   "codes": [
+    "guard_field",
+    "guard_field",
+    "guard_field"
+   ],
+   "opponent": "strike_converge",
+   "b": 1,
+   "c": 0,
+   "flips": 1,
+   "diff": -0.001,
+   "ci": [
+    -0.008738376452970162,
+    0.006614445888874929
+   ],
+   "ref_wins": 768,
+   "arm_wins": 767
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mark_edge",
+    "guard_mirror"
+   ],
+   "opponent": "strike_converge",
+   "b": 8,
+   "c": 14,
+   "flips": 22,
+   "diff": 0.006,
+   "ci": [
+    -0.012088470512449503,
+    0.024433036523171064
+   ],
+   "ref_wins": 787,
+   "arm_wins": 793
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_converge",
+   "b": 3,
+   "c": 7,
+   "flips": 10,
+   "diff": 0.004,
+   "ci": [
+    -0.00951413355155391,
+    0.017890213785652163
+   ],
+   "ref_wins": 191,
+   "arm_wins": 195
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mirror"
+   ],
+   "opponent": "strike_converge",
+   "b": 20,
+   "c": 16,
+   "flips": 36,
+   "diff": -0.004,
+   "ci": [
+    -0.026196038612244385,
+    0.018104320583447336
+   ],
+   "ref_wins": 729,
+   "arm_wins": 725
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_converge",
+   "b": 11,
+   "c": 4,
+   "flips": 15,
+   "diff": -0.007,
+   "ci": [
+    -0.023093972338680966,
+    0.00854375643612952
+   ],
+   "ref_wins": 198,
+   "arm_wins": 191
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_converge",
+   "b": 10,
+   "c": 4,
+   "flips": 14,
+   "diff": -0.006,
+   "ci": [
+    -0.021787129071347645,
+    0.009267968616875441
+   ],
+   "ref_wins": 189,
+   "arm_wins": 183
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_converge",
+   "b": 1,
+   "c": 2,
+   "flips": 3,
+   "diff": 0.001,
+   "ci": [
+    -0.010885177439905941,
+    0.013143220114342078
+   ],
+   "ref_wins": 94,
+   "arm_wins": 95
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_converge",
+   "b": 6,
+   "c": 2,
+   "flips": 8,
+   "diff": -0.004,
+   "ci": [
+    -0.018276940815639964,
+    0.009590936675831552
+   ],
+   "ref_wins": 123,
+   "arm_wins": 119
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_converge",
+   "b": 1,
+   "c": 4,
+   "flips": 5,
+   "diff": 0.003,
+   "ci": [
+    -0.009580345007422414,
+    0.016261252055602367
+   ],
+   "ref_wins": 98,
+   "arm_wins": 101
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 16,
+   "c": 18,
+   "flips": 34,
+   "diff": 0.002,
+   "ci": [
+    -0.019601485388623486,
+    0.0236537685114245
+   ],
+   "ref_wins": 734,
+   "arm_wins": 736
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 2,
+   "c": 1,
+   "flips": 3,
+   "diff": -0.001,
+   "ci": [
+    -0.01312045357132976,
+    0.010864365302792157
+   ],
+   "ref_wins": 96,
+   "arm_wins": 95
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 7,
+   "c": 4,
+   "flips": 11,
+   "diff": -0.003,
+   "ci": [
+    -0.01902239157130256,
+    0.012436454950353504
+   ],
+   "ref_wins": 93,
+   "arm_wins": 90
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_parked_centre",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 3,
+   "c": 2,
+   "flips": 5,
+   "diff": -0.001,
+   "ci": [
+    -0.014084248030226659,
+    0.01185392993020962
+   ],
+   "ref_wins": 98,
+   "arm_wins": 97
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 7,
+   "c": 2,
+   "flips": 9,
+   "diff": -0.005,
+   "ci": [
+    -0.018613721770068543,
+    0.008092765299191045
+   ],
+   "ref_wins": 187,
+   "arm_wins": 182
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_converge",
+   "b": 0,
+   "c": 2,
+   "flips": 2,
+   "diff": 0.002,
+   "ci": [
+    -0.009061923613561342,
+    0.013579740727399368
+   ],
+   "ref_wins": 100,
+   "arm_wins": 102
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_parked_centre"
+   ],
+   "opponent": "strike_converge",
+   "b": 3,
+   "c": 4,
+   "flips": 7,
+   "diff": 0.001,
+   "ci": [
+    -0.01169983721190095,
+    0.01383319049923765
+   ],
+   "ref_wins": 161,
+   "arm_wins": 162
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mark_edge",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 23,
+   "c": 14,
+   "flips": 37,
+   "diff": -0.009,
+   "ci": [
+    -0.03165782531289191,
+    0.013412170128526305
+   ],
+   "ref_wins": 749,
+   "arm_wins": 740
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_converge",
+   "b": 0,
+   "c": 1,
+   "flips": 1,
+   "diff": 0.001,
+   "ci": [
+    -0.00962357689959209,
+    0.011898413575973607
+   ],
+   "ref_wins": 100,
+   "arm_wins": 101
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_parked_centre",
+    "guard_mirror",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 6,
+   "c": 2,
+   "flips": 8,
+   "diff": -0.004,
+   "ci": [
+    -0.01729345564123883,
+    0.008821824782842961
+   ],
+   "ref_wins": 175,
+   "arm_wins": 171
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_parked_centre",
+    "guard_mirror"
+   ],
+   "opponent": "strike_converge",
+   "b": 4,
+   "c": 6,
+   "flips": 10,
+   "diff": 0.002,
+   "ci": [
+    -0.012789557373228785,
+    0.01712915390786019
+   ],
+   "ref_wins": 112,
+   "arm_wins": 114
+  },
+  {
+   "kind": "mixed",
+   "codes": [
+    "guard_mirror",
+    "guard_mark_edge",
+    "guard_mark_edge"
+   ],
+   "opponent": "strike_converge",
+   "b": 9,
+   "c": 9,
+   "flips": 18,
+   "diff": 0.0,
+   "ci": [
+    -0.016152481158948486,
+    0.016152481158948486
+   ],
+   "ref_wins": 723,
+   "arm_wins": 723
+  }
+ ],
+ "pooled": {
+  "diff": -0.0010466666666666664,
+  "se": 0.00023281567058469916,
+  "ci": [
+   -0.001502976996049218,
+   -0.0005903563372841149
+  ],
+  "cells": 150,
+  "n": 1000
+ },
+ "errors": {
+  "skills": {
+   "guard_parked_centre": {
+    "rmse": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "max_abs": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "active": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "rows": 12126914,
+    "rmse_by_n_live": {
+     "1": null,
+     "2": null,
+     "3": null
+    }
+   },
+   "guard_parked_ring": {
+    "rmse": [
+     0.0019911742557249027,
+     0.0019530358883702262,
+     0.0,
+     0.0
+    ],
+    "max_abs": [
+     0.021286489441990852,
+     0.020152848213911057,
+     0.0,
+     0.0
+    ],
+    "active": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "rows": 1552352,
+    "rmse_by_n_live": {
+     "1": 0.0021150054344183733,
+     "2": 0.0039259190128981625,
+     "3": 0.0017683648886538989
+    }
+   },
+   "guard_mark_edge": {
+    "rmse": [
+     0.008717749402951247,
+     0.008800977339179778,
+     0.0,
+     0.0
+    ],
+    "max_abs": [
+     0.49533629417419434,
+     0.30238020420074463,
+     0.0,
+     0.0
+    ],
+    "active": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "rows": 9877481,
+    "rmse_by_n_live": {
+     "1": 0.008480277015263517,
+     "2": 0.013323405166981633,
+     "3": 0.007525448173908089
+    }
+   },
+   "guard_mirror": {
+    "rmse": [
+     0.02787550776337161,
+     0.02782620584505868,
+     0.0,
+     0.0
+    ],
+    "max_abs": [
+     0.8848249316215515,
+     0.9017139077186584,
+     0.0,
+     0.0
+    ],
+    "active": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "rows": 10541323,
+    "rmse_by_n_live": {
+     "1": 0.03969374823802823,
+     "2": 0.04419342991736854,
+     "3": 0.022882568657276246
+    }
+   },
+   "guard_field": {
+    "rmse": [
+     0.005892706428451857,
+     0.009599161522823424,
+     0.0,
+     0.0
+    ],
+    "max_abs": [
+     1.712961196899414,
+     1.8712489604949951,
+     0.0,
+     0.0
+    ],
+    "active": [
+     true,
+     true,
+     false,
+     false
+    ],
+    "rows": 1047791,
+    "rmse_by_n_live": {
+     "1": 0.003172961769545269,
+     "2": 0.008608662790922532,
+     "3": 0.008277899795024904
+    }
+   }
+  },
+  "zero_skill": "guard_parked_centre"
+ },
+ "seconds": 1590.816546201706
+}

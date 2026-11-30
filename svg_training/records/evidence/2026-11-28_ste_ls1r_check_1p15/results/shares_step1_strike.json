@@ -1,0 +1,87 @@
+{
+ "side": "strike",
+ "gates": "configs/ste_ls1/distil_gates_1p15.toml",
+ "gates_sha256": "d5fdd0135e757f0fb0b462cc5291de476fb961745133508e360448ae5f91cfae",
+ "tag_m": 1.15,
+ "games": 4096,
+ "ticks": 600,
+ "keep_rows": 2000000,
+ "absent_min_share": 0.2,
+ "switch_jump": 0.2,
+ "switch_window_ticks": 12,
+ "switch_floor": 1.0,
+ "seed": 150001,
+ "pool_seed": 150002,
+ "e_assembly": {
+  "strike_straight": "B_strike_straight",
+  "strike_flank": "B_strike_flank",
+  "strike_high": "B_strike_high",
+  "strike_low": "B_strike_low",
+  "strike_sacrifice": "A3_strike_sacrifice",
+  "strike_converge": "A3_strike_converge"
+ },
+ "threads": 6,
+ "rounds": {
+  "4": {
+   "round": 4,
+   "script_share": 0.0,
+   "before_keep": {
+    "rows": 6480349,
+    "absent_share": 0.14503771324661682,
+    "near_switch_share": 0.3181600250233437,
+    "near_switch_share_absent_rows": 0.5396549614584608,
+    "near_switch_share_full_rows": 0.2805851289443067,
+    "n_live_shares": {
+     "1": 0.043465097327319874,
+     "2": 0.10157261591929694,
+     "3": 0.8549622867533831
+    },
+    "shares_by_mode": {
+     "uniform": 0.5014044768267882,
+     "mix": 0.2021926596854583,
+     "random": 0.2964028634877535
+    },
+    "net_flown_share": 1.0
+   },
+   "after_keep": {
+    "kept": 2000000,
+    "absent_share": 0.2,
+    "near_switch_share": 0.4629665,
+    "shares_by_mode": {
+     "uniform": 0.4914725,
+     "mix": 0.2086,
+     "random": 0.2999275
+    },
+    "prev_net_rmse": 0.01300626304238466,
+    "games_mod5_ne0_rows": 1598203
+   },
+   "patch_check_max_abs": 8.940696716308594e-07,
+   "file": "runs/2026-11-28_ste_ls1r_check_1p15/data/strike/round_4.pt",
+   "seconds": {
+    "collect": 83.85229420661926,
+    "error": 31.89057469367981,
+    "total": 116.44473671913147
+   },
+   "starts_check": {
+    "game_seeds": {
+     "0": 8317543475267435234,
+     "3": 7194591377219661960,
+     "4": 6867395559528490909
+    },
+    "same_games_as_round_0": 0,
+    "same_games_as_round_3": 0,
+    "t44_seed": 110000,
+    "games_equal_to_a_t44_start": 0
+   }
+  }
+ },
+ "assembly": "check-s1",
+ "flying_assembly": {
+  "strike_straight": "P4s1_strike_straight",
+  "strike_flank": "P4s1_strike_flank",
+  "strike_high": "P4s1_strike_high",
+  "strike_low": "P4s1_strike_low",
+  "strike_sacrifice": "P4s1_strike_sacrifice",
+  "strike_converge": "P4s1_strike_converge"
+ }
+}

@@ -1,0 +1,8 @@
+[permG6_s1] guard permuted: 6 batches
+  c5_permuted__strike_straight_00: 5 cells, 20 s
+  c5_permuted__strike_flank_00: 5 cells, 39 s
+  c5_permuted__strike_high_00: 5 cells, 19 s
+  c5_permuted__strike_low_00: 5 cells, 19 s
+  c5_permuted__strike_sacrifice_00: 5 cells, 37 s
+  c5_permuted__strike_converge_00: 5 cells, 88 s
+[permG6_s1] permuted written: 30 cells (222 s); done

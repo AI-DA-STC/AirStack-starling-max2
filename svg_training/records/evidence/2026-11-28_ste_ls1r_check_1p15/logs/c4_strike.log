@@ -1,0 +1,7 @@
+[c4_strike] strike c4_unfitted: 5 batches
+  r1_net__guard_parked_centre_00: 6 cells, 402 s
+  r1_net__guard_parked_ring_00: 6 cells, 332 s
+  r1_net__guard_mark_edge_00: 6 cells, 364 s
+  r1_net__guard_mirror_00: 6 cells, 359 s
+  r1_net__guard_field_00: 6 cells, 358 s
+[c4_strike] c4_unfitted written: 30 cells (1816 s); done

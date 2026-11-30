@@ -1,0 +1,8 @@
+[P4s1_guard_mirror] guard guard_mirror R2 hidden 128,128,128 steps 40000 seed 150003 cos batch 8192: 2000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401428, 3: 401741}, loaded in 1 s
+[P4s1_guard_mirror]     guard_mirror R2 step 10000: loss 4.383e-03 lr 8.71e-04 (134 s)
+[P4s1_guard_mirror]     guard_mirror R2 step 20000: loss 1.730e-03 lr 5.21e-04 (260 s)
+[P4s1_guard_mirror]     guard_mirror R2 step 30000: loss 1.060e-03 lr 1.61e-04 (381 s)
+[P4s1_guard_mirror]     guard_mirror R2 step 40000: loss 9.136e-04 lr 1.00e-05 (511 s)
+[P4s1_guard_mirror] round 0 (79747 rows): r2 bias [0.0005, 0.0001] r3 turn -0.01 deg r4 scale 0.9989 r5 [0.0274, 0.0272] r6 0.0163 r7 [0.0274, 0.0272]
+[P4s1_guard_mirror] round 3 (84297 rows): r2 bias [0.0002, 0.0001] r3 turn -0.01 deg r4 scale 0.9988 r5 [0.0318, 0.0317] r6 0.0259 r7 [0.0318, 0.0317]
+[P4s1_guard_mirror] screen 0.0297 -> eligible; fit 511 s; total 517 s

@@ -1,0 +1,15 @@
+{
+ "name": "gpu_oracle_guard",
+ "device": "cuda",
+ "side": "guard",
+ "n": 1000,
+ "tag_m": 1.15,
+ "gates_sha256": "d5fdd0135e757f0fb0b462cc5291de476fb961745133508e360448ae5f91cfae",
+ "max_batches": null,
+ "control": "oracle",
+ "oracle_pass": false,
+ "cells": 150,
+ "changed_games": 0,
+ "pass": false,
+ "seconds": 216.2356412410736
+}

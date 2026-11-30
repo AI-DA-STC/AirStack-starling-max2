@@ -1,0 +1,16 @@
+Code rebuild after the workstation restart (30 Nov 2026; system boot 2026-11-30 09:26:50 by `uptime -s`), which cleared
+the session scratchpad that held this check's code (<scratchpad>/p4/).
+
+Method: copy the committed sources (records/evidence/2026-11-27_ste_ls1_1p15_switch/e/code/ and judge.py;
+records/evidence/2026-11-27_ste_ls1_redesign_pilots/lsr.py, s1fit.py, stage2.py, s2run.py) as the check's builder had at
+28 Nov 04:06 UTC, then replay in time order every recorded file write and edit to <scratchpad>/p4/ from the session
+transcript (4 whole-file writes, 14 patch commands; each patch asserts its old text occurs exactly once).
+
+Checks, before any further use:
+- The check agent printed collect1.py, fit2.py, dispatch.sh, jobs2.txt, jobs3.txt, replay3.py and judge3.py with `cat`
+  on 28 Nov ~15:04 (+08:00); the rebuilt copies of those files (code/versions/ holds the pre-step-one ones) were each
+  found verbatim in that output: collect1.py, fit2.py, replay3.py, judge3.py, dispatch.sh, jobs2.txt, jobs3.txt.
+- Re-judging the stored replays with the rebuilt judge3.py and harness reproduced results/judged.json (first read) and
+  results/judged_step1.json (P4_SET=5): no differing key.
+lsr.py and harness.py were not printed whole on 28 Nov; their patches asserted, and the identical verdicts and the
+B fits' behaviour rest on them.

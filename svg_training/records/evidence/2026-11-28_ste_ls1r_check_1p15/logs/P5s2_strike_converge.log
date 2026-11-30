@@ -1,0 +1,9 @@
+[P5s2_strike_converge] strike strike_converge R3 hidden 128,128,128 steps 40000 seed 151003 cos batch 8192: 3000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401462, 3: 400096, 4: 401797}, loaded in 1 s
+[P5s2_strike_converge]     strike_converge R3 step 10000: loss 4.729e-03 lr 8.71e-04 (165 s)
+[P5s2_strike_converge]     strike_converge R3 step 20000: loss 2.882e-03 lr 5.21e-04 (333 s)
+[P5s2_strike_converge]     strike_converge R3 step 30000: loss 2.100e-03 lr 1.61e-04 (501 s)
+[P5s2_strike_converge]     strike_converge R3 step 40000: loss 1.724e-03 lr 1.00e-05 (659 s)
+[P5s2_strike_converge] round 0 (104042 rows): r2 bias [-0.0, 0.0001] r3 turn -0.04 deg r4 scale 0.9986 r5 [0.0157, 0.015] r6 0.0109 r7 [0.0293, 0.0281]
+[P5s2_strike_converge] round 3 (93232 rows): r2 bias [0.0001, -0.0001] r3 turn -0.02 deg r4 scale 0.9947 r5 [0.0226, 0.0222] r6 0.0349 r7 [0.0512, 0.0497]
+[P5s2_strike_converge] round 4 (94903 rows): r2 bias [0.0, 0.0] r3 turn 0.06 deg r4 scale 0.9954 r5 [0.0222, 0.023] r6 0.0356 r7 [0.0492, 0.0498]
+[P5s2_strike_converge] screen 0.0411 -> eligible (pooled over rounds 0,3,4: 0.0439); fit 659 s; total 672 s

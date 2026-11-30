@@ -1,0 +1,83 @@
+{
+ "side": "guard",
+ "gates": "configs/ste_ls1/distil_gates_1p15.toml",
+ "gates_sha256": "d5fdd0135e757f0fb0b462cc5291de476fb961745133508e360448ae5f91cfae",
+ "tag_m": 1.15,
+ "games": 4096,
+ "ticks": 600,
+ "keep_rows": 2000000,
+ "absent_min_share": 0.2,
+ "switch_jump": 0.2,
+ "switch_window_ticks": 12,
+ "switch_floor": 1.0,
+ "seed": 150001,
+ "pool_seed": 150002,
+ "e_assembly": {
+  "guard_parked_ring": "B_guard_parked_ring",
+  "guard_mark_edge": "B_guard_mark_edge",
+  "guard_mirror": "B_guard_mirror",
+  "guard_field": "B_guard_field"
+ },
+ "threads": 6,
+ "rounds": {
+  "4": {
+   "round": 4,
+   "script_share": 0.0,
+   "before_keep": {
+    "rows": 6474462,
+    "absent_share": 0.1537513078306738,
+    "near_switch_share": 0.12390033334043817,
+    "near_switch_share_absent_rows": 0.4861114041088666,
+    "near_switch_share_full_rows": 0.05809175206082126,
+    "n_live_shares": {
+     "1": 0.041250222798434835,
+     "2": 0.11250108503223898,
+     "3": 0.8462486921693262
+    },
+    "shares_by_mode": {
+     "uniform": 0.4886532657076372,
+     "mix": 0.2510973112514986,
+     "random": 0.26024942304086424
+    },
+    "net_flown_share": 1.0
+   },
+   "after_keep": {
+    "kept": 2000000,
+    "absent_share": 0.2,
+    "near_switch_share": 0.1678455,
+    "shares_by_mode": {
+     "uniform": 0.4717445,
+     "mix": 0.272955,
+     "random": 0.2553005
+    },
+    "prev_net_rmse": 0.011169193329907524,
+    "games_mod5_ne0_rows": 1599686
+   },
+   "patch_check_max_abs": 0.0,
+   "file": "runs/2026-11-28_ste_ls1r_check_1p15/data/guard/round_4.pt",
+   "seconds": {
+    "collect": 64.90292596817017,
+    "error": 22.27372646331787,
+    "total": 88.09080934524536
+   },
+   "starts_check": {
+    "game_seeds": {
+     "0": 8317543475267435234,
+     "3": 7194591377219661960,
+     "4": 6867395559528490909
+    },
+    "same_games_as_round_0": 0,
+    "same_games_as_round_3": 0,
+    "t44_seed": 110000,
+    "games_equal_to_a_t44_start": 0
+   }
+  }
+ },
+ "assembly": "check-s1",
+ "flying_assembly": {
+  "guard_parked_ring": "P4s1_guard_parked_ring",
+  "guard_mark_edge": "P4s1_guard_mark_edge",
+  "guard_mirror": "P4s1_guard_mirror",
+  "guard_field": "P4s1_guard_field"
+ }
+}

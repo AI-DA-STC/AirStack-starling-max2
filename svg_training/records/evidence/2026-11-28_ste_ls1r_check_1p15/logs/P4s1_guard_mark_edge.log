@@ -1,0 +1,8 @@
+[P4s1_guard_mark_edge] guard guard_mark_edge R2 hidden 128,128,128 steps 40000 seed 150003 cos batch 8192: 2000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401428, 3: 401741}, loaded in 1 s
+[P4s1_guard_mark_edge]     guard_mark_edge R2 step 10000: loss 7.379e-04 lr 8.71e-04 (138 s)
+[P4s1_guard_mark_edge]     guard_mark_edge R2 step 20000: loss 2.148e-04 lr 5.21e-04 (273 s)
+[P4s1_guard_mark_edge]     guard_mark_edge R2 step 30000: loss 1.161e-04 lr 1.61e-04 (403 s)
+[P4s1_guard_mark_edge]     guard_mark_edge R2 step 40000: loss 8.268e-05 lr 1.00e-05 (535 s)
+[P4s1_guard_mark_edge] round 0 (84015 rows): r2 bias [-0.0001, -0.0001] r3 turn -0.00 deg r4 scale 0.9994 r5 [0.009, 0.0085] r6 0.0008 r7 [0.009, 0.0085]
+[P4s1_guard_mark_edge] round 3 (90460 rows): r2 bias [-0.0001, -0.0001] r3 turn -0.01 deg r4 scale 0.9991 r5 [0.0116, 0.0112] r6 0.0013 r7 [0.0116, 0.0112]
+[P4s1_guard_mark_edge] screen 0.0104 -> eligible; fit 535 s; total 541 s

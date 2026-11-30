@@ -1,0 +1,1 @@
+[P6s2_guard_mark_edge] guard guard_mark_edge R2 hidden 256,256,256 steps 80000 seed 151003 cos batch 8192: 3000000 training rows (data runs/2026-11-28_ste_ls1r_check_1p15/data), held-out rows {0: 401428, 3: 401741, 4: 400314}, loaded in 1 s

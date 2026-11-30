@@ -1,0 +1,14 @@
+13:36 start <scratchpad>/p4/jobs3.txt x3
+13:45 end permG_s1 0
+13:55 end permS_s1 0
+14:02 end G_s1 0
+14:17 end S_s1 0
+14:20 end G_s2 0
+14:20 end permG_s2 0
+14:27 end permS_s2 0
+14:32 end oracle_guard 0
+14:33 end S_s2 0
+14:35 end c4_guard 0
+14:38 end oracle_strike 0
+15:03 end c4_strike 0
+15:03 all done

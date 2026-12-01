@@ -10,9 +10,9 @@ the driver refuses a run folder whose job.json asks for other hours, or a GPU jo
 (``ste/run_contract.py``): the same command resumes; SIGINT or SIGTERM stops at the next tick, discards the unfinished
 batch and checkpoints; the cap is effective seconds (wall clock less the owner's pauses of this process) = --cap-h x
 3600. Exit codes: 0 done; 2 refused (bad gate file, a game file or the gate file changed since the first launch, cap
-or device mismatch, run folder busy); 3 stopped at the cap; 4 stopped on request; 5 a player produced a non-finite
-action; 6 CONTROL_FAILED (a control with a known answer failed: terminal, never retried; the same command on the same
-folder ends with 6 again).
+or device mismatch, run folder busy, the R70 position-noise rule of ``ste/noise_rule.py``); 3 stopped at the cap; 4
+stopped on request; 5 a player produced a non-finite action; 6 CONTROL_FAILED (a control with a known answer failed:
+terminal, never retried; the same command on the same folder ends with 6 again).
 
 What it does (the gate file's order; ``source/svg_training/ste/sweep.py`` holds the logic):
 1. copies the gate file into the run folder and pins its sha256 (``gates.sha256``); every game file must match the
@@ -50,6 +50,7 @@ import torch  # noqa: E402
 
 from svg_training.ste import atomic  # noqa: E402
 from svg_training.ste import exploit  # noqa: E402  (the reference file and the replay check, L0.12b)
+from svg_training.ste import noise_rule  # noqa: E402  (the R70 position-noise scan, L2.8a)
 from svg_training.ste import sweep  # noqa: E402
 from svg_training.ste.run_contract import (EXIT_CONTROL_FAILED, EXIT_DONE, EXIT_FOR_STOP,  # noqa: E402
                                            EXIT_NONFINITE, EXIT_REFUSED,
@@ -159,6 +160,11 @@ def preflight(args: argparse.Namespace, gates: sweep.Gates) -> str | None:
     problems = sweep.game_file_problems(gates)
     if problems:
         return "game file(s) differ from the gate file: " + "; ".join(problems)
+    problems = sweep.noise_problems(gates)              # R70 (STE L2.8a): with position_noise "on", no unlisted noiseless file
+    if sweep.position_noise(gates) is not None:         # and the scan of rule item 4 on this file (any .toml it names)
+        problems += noise_rule.scan_gate_file(args.gates, sweep.ROOT)
+    if problems:
+        return "position noise rule: " + "; ".join(problems)
     if args.expect_gates_sha256 and args.expect_gates_sha256 != gates.sha256:
         return f"the gate file has sha256 {gates.sha256}, expected {args.expect_gates_sha256}"
     pinned = args.run_dir / PINNED_SHA
@@ -333,6 +339,9 @@ def evaluate_controls(gates: sweep.Gates, plan: list, run_dir: Path, done: set[s
             pg = {k: np.concatenate([x[k] for x in per]) for k in per[0]}
             ok, detail = (sweep.check_tag_fires(pg, g, s) if p.spec.control == sweep.TAG_FIRES
                           else sweep.check_reach_fires(pg))
+        elif p.spec.control == sweep.CELL_COUNT_BAND:                    # L2.8c (K1): one cell's holds within a band
+            outcome = np.concatenate([np.load(batch_file(run_dir, bid, ".npz"))["outcome"] for bid in ids])
+            ok, detail = sweep.check_cell_count_band(outcome, p.spec.expect_min, p.spec.expect_max)
         elif p.spec.control == sweep.SAME_SEED:
             source = by_name[p.spec.of_group].batch_id(p.spec.of_batch)
             a = dict(np.load(batch_file(run_dir, source, ".npz")))
@@ -618,7 +627,12 @@ def write_results(gates: sweep.Gates, plan: list, args, guard: RunGuard, state: 
             "z_up_label": gates.players["z_up_label"], "z_up_info": list(gates.players["z_up_info"]),
             "multi_guard_labels": dict(gates.players["multi_guard_labels"]),
             "code": json.loads((args.run_dir / CODE_FILE).read_text()) if (args.run_dir / CODE_FILE).is_file() else None,
-            "confounds": gates.confounds}
+            "confounds": gates.confounds,
+            # R70 (STE L2.8a): the position-noise setting (None: a gate file written before R70), the noiseless control
+            # groups a "on" file plays, and the label of a "noiseless" run
+            "position_noise": sweep.position_noise(gates),
+            "noiseless_game_files": list(gates.run.get("noiseless_game_files", [])),
+            "noiseless_control_groups": sweep.noiseless_control_groups(gates), "noise_label": sweep.noise_label(gates)}
     groups = []
     for p in plan:
         s = p.spec
@@ -626,7 +640,7 @@ def write_results(gates: sweep.Gates, plan: list, args, guard: RunGuard, state: 
                        "game": sweep.group_game(gates, s)[0], "size": sweep.group_game(gates, s)[1],
                        "cells_planned": len(p.cells), "skipped_duplicates": [list(c) for c in p.skipped],
                        "cut": s.name in state["cut"], "strike_start_dz_m": s.strike_start_dz_m, "rows": rows[s.name]})
-    result = {"meta": meta, "stopped": state.get("stopped"), "controls": controls, "controls_all_pass": controls_ok,
+    result = {"meta": meta, "noise_label": meta["noise_label"], "stopped": state.get("stopped"), "controls": controls, "controls_all_pass": controls_ok,
               "cut": state["cut"],
               "projections": state["projections"], "groups": groups, "batches": batches, "shortlist": main_list,
               "shortlist_without_z_up": no_z, "clips": state.get("clips", [])}
@@ -660,7 +674,8 @@ def render_md(result: dict, gates: sweep.Gates) -> str:
     meta = result["meta"]
     z = set(gates.players["z_up_info"])
     title = "L0.11 Screening sweep" if meta["task"] == "L0.11" else f"{meta['task']} scripted screen"
-    lines = [f"# {title} (INFO): results", "", f"Simulator: {meta['simulator']}. Observed in the training "
+    noise = meta.get("noise_label")
+    lines = [f"# {title} (INFO){' [' + noise + ']' if noise else ''}: results", "", f"Simulator: {meta['simulator']}. Observed in the training "
              f"simulator; nothing here is a flight result.", "",
              f"- Gate file `{meta['gates_file']}`, sha256 `{meta['gates_sha256']}`; commit `{meta['commit'][:12]}`"
              f"{' (working tree not clean)' if meta['dirty'] else ''}; device {meta['device']}"
@@ -673,6 +688,11 @@ def render_md(result: dict, gates: sweep.Gates) -> str:
              "trainers must fix their decision period explicitly (T41's recipe used 12 ticks = 0.6 s).", "",
              "## Controls (read these first)", "",
              "| Control | Kind | Status | Detail |", "|---|---|---|---|"]
+    if meta.get("position_noise"):
+        lines[-4:-4] = [f"Position noise (R70): {meta['position_noise']}"
+                        + (f" ({noise})" if noise else "")
+                        + (f". Noiseless control groups (R70): {', '.join(meta['noiseless_control_groups'])}"
+                           if meta.get("noiseless_control_groups") else "") + ".", ""]
     for name, c in result["controls"].items():
         lines.append(f"| {name} | {c['control']} | **{c['status']}** | {c['detail']} |")
     lines += ["", ("Every control holds." if result["controls_all_pass"] else

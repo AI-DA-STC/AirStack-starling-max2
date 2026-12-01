@@ -84,3 +84,155 @@ def test_each_file_says_why_and_is_noisy_by_the_rule(path):
         assert word in head, word
     assert noise_rule.game_file_noise_on(_toml(path))
     assert not noise_rule.game_file_noise_on(_toml(PARENT))
+
+
+# ================================================================================================ the scan of the gate files
+def test_every_gate_file_under_configs_follows_the_rule():
+    """The scan the plan asks for, on the repository: the frozen files unchanged, every other gate file says
+    position_noise, every .toml string resolves, and every game file of a "on" file has the noise on (or is listed)."""
+    assert noise_rule.scan_gate_files(ROOT) == []
+    found = {str(p.relative_to(ROOT)) for p in (ROOT / "configs").rglob(noise_rule.GATE_GLOB)}
+    assert set(noise_rule.FROZEN_GATE_FILES) <= found and len(noise_rule.FROZEN_GATE_FILES) == 35
+
+
+def _quiet_game() -> str:
+    return "[game]\nobs_view = \"full\"\n\n[arena]\nwalls = \"keep_in\"\n"
+
+
+def _noisy_game() -> str:
+    return _quiet_game() + "\n[estimate_error]\nenabled = true\npos_sigma_m = 0.0099\npos_tau_s = 1.2\n"
+
+
+def _root(tmp_path: Path, gate: str, name: str = "configs/new_gates.toml") -> Path:
+    for rel, text in {"configs/noisy.toml": _noisy_game(), "configs/quiet.toml": _quiet_game(),
+                      "params/p.toml": "gain = 1.0\n", name: gate}.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text)
+    return tmp_path
+
+
+def _scan(root: Path, frozen: dict | None = None) -> list[str]:
+    return noise_rule.scan_gate_files(root, frozen={} if frozen is None else frozen)
+
+
+GAMES = '[games]\nnoisy = { file = "configs/noisy.toml", sha256 = "x" }\n'
+
+
+def test_a_new_gate_file_without_the_key_fails(tmp_path):
+    problems = _scan(_root(tmp_path, "[run]\ntask = \"L2.9\"\n" + GAMES))
+    assert problems == ["configs/new_gates.toml: no [run] position_noise (R70: every gate file written after R70 says "
+                        "\"on\" or \"noiseless\")"]
+    assert _scan(_root(tmp_path, '[run]\nposition_noise = "maybe"\n' + GAMES))[0].endswith("got 'maybe'")
+
+
+def test_on_with_noisy_games_passes_and_a_noiseless_game_fails_unless_listed(tmp_path):
+    assert _scan(_root(tmp_path, '[run]\nposition_noise = "on"\n' + GAMES)) == []
+    quiet = GAMES + 'quiet = { file = "configs/quiet.toml", sha256 = "x" }\n'
+    problems = _scan(_root(tmp_path, '[run]\nposition_noise = "on"\n' + quiet))
+    assert problems == ["configs/new_gates.toml: game file configs/quiet.toml (games.quiet.file) has no position noise "
+                        "and its [games] name is not in [run] noiseless_game_files (R70)"]
+    listed = '[run]\nposition_noise = "on"\nnoiseless_game_files = ["quiet"]\n' + quiet
+    assert _scan(_root(tmp_path, listed)) == []
+    assert _scan(_root(tmp_path, '[run]\nposition_noise = "noiseless"\n' + quiet)) == []   # labelled INFO only
+
+
+def test_a_game_file_named_outside_games_is_caught(tmp_path):
+    for gate in ('[run]\nposition_noise = "on"\ngame_file = "configs/quiet.toml"\n',
+                 '[run]\nposition_noise = "on"\nnoiseless_game_files = ["quiet"]\n[source]\ncells = [["a", '
+                 '"configs/quiet.toml"]]\n',
+                 '[run]\nposition_noise = "on"\n[deep.er]\nx = { y = ["configs/quiet.toml"] }\n'):
+        problems = _scan(_root(tmp_path, gate))
+        assert len(problems) == 1 and "game file configs/quiet.toml" in problems[0], gate   # no [games] name: no pass
+
+
+def test_an_unresolvable_toml_string_fails_closed(tmp_path):
+    problems = _scan(_root(tmp_path, '[run]\nposition_noise = "noiseless"\nother = "configs/missing.toml"\n'))
+    assert problems == ["configs/new_gates.toml: run.other names configs/missing.toml, which does not resolve from "
+                        "svg_training/ (R70 scan fails closed)"]
+    bad = _root(tmp_path, '[run]\nposition_noise = "on"\nx = "configs/broken.toml"\n')
+    (bad / "configs" / "broken.toml").write_text("not = = toml\n")
+    assert "cannot be read as TOML" in _scan(bad)[0]
+
+
+def test_a_nested_gate_file_is_scanned_as_a_gate_file(tmp_path):
+    root = _root(tmp_path, '[run]\nposition_noise = "on"\n[source]\nskills_gates = "elsewhere/inner_gates.toml"\n')
+    (root / "elsewhere").mkdir()
+    (root / "elsewhere" / "inner_gates.toml").write_text('[run]\ntask = "x"\nfile = "configs/quiet.toml"\n')
+    problems = _scan(root)
+    assert problems == ["elsewhere/inner_gates.toml: no [run] position_noise (R70: every gate file written after R70 "
+                        "says \"on\" or \"noiseless\")"]
+    (root / "elsewhere" / "inner_gates.toml").write_text('[run]\nposition_noise = "on"\nfile = "configs/quiet.toml"\n')
+    assert _scan(root) == ["elsewhere/inner_gates.toml: game file configs/quiet.toml (run.file) has no position noise "
+                           "and its [games] name is not in [run] noiseless_game_files (R70)"]
+
+
+def test_another_toml_is_followed_under_the_same_rule(tmp_path):
+    root = _root(tmp_path, '[run]\nposition_noise = "on"\n[source]\ncells = "configs/cells.toml"\n')
+    (root / "configs" / "cells.toml").write_text('rows = [["configs/quiet.toml"]]\nparams = "params/p.toml"\n')
+    assert _scan(root) == ["configs/new_gates.toml: game file configs/quiet.toml (source.cells -> rows.0.0) has no "
+                           "position noise and its [games] name is not in [run] noiseless_game_files (R70)"]
+
+
+def test_a_frozen_file_that_changes_or_goes_fails(tmp_path):
+    root = _root(tmp_path, "[run]\ntask = \"old\"\n", name="configs/old_gates.toml")
+    sha = sweep.sha256_file(root / "configs" / "old_gates.toml")
+    assert _scan(root, {"configs/old_gates.toml": sha}) == []                    # frozen: no key needed
+    (root / "configs" / "old_gates.toml").write_text("[run]\ntask = \"old, edited\"\n")
+    assert _scan(root, {"configs/old_gates.toml": sha}) == [
+        f"configs/old_gates.toml: a frozen pre-R70 gate file changed (sha256 "
+        f"{sweep.sha256_file(root / 'configs' / 'old_gates.toml')}, frozen {sha})"]
+    assert _scan(root, {"configs/gone_gates.toml": sha})[0] == "configs/gone_gates.toml: a frozen pre-R70 gate file is missing"
+
+
+# ================================================================================================ tier 2 (lead's addition)
+def _physics_game(params: str) -> str:
+    return _quiet_game() + f'\n[starling_layer]\nenabled = true\nbackend = "physics"\nphysics_params = "{params}"\n'
+
+
+def _physics_root(tmp_path: Path, gate: str) -> Path:
+    root = _root(tmp_path, gate)
+    for name, sigma in (("on", 0.0099), ("off", 0.0)):
+        (root / "params" / f"phys_{name}.toml").write_text(
+            f"[model]\nmass_kg = 0.5\nstate_error_pos_m = {sigma}\nstate_error_pos_tau_s = 1.2\n"
+            f"state_error_vel_mps = 0.0\nstate_error_vel_tau_s = 1.3\n")
+        (root / "configs" / f"phys_{name}.toml").write_text(_physics_game(f"params/phys_{name}.toml"))
+    return root
+
+
+def test_a_physics_backend_game_is_noisy_by_its_state_error(tmp_path):
+    """Tier 2 refuses [estimate_error] (core/game_config.py); its noise is the physics file's state_error_* sigmas."""
+    root = _physics_root(tmp_path, '[run]\nposition_noise = "on"\n')
+    on, off = (_toml(root / "configs" / f"phys_{n}.toml") for n in ("on", "off"))
+    assert noise_rule.game_file_noise_on(on, root) and not noise_rule.game_file_noise_on(off, root)
+    assert not noise_rule.game_file_noise_on(_toml(PARENT), ROOT)                # fitted, no [estimate_error]
+    nominal = _toml(PARENT)
+    nominal["starling_layer"].update(backend="physics", physics_params="params/starling_physics_v1_nominal.toml")
+    assert noise_rule.game_file_noise_on(nominal, ROOT)                          # L1.8's nominal state error
+    nominal["starling_layer"]["physics_params"] = "params/starling_physics_v1.toml"
+    assert not noise_rule.game_file_noise_on(nominal, ROOT)                      # every state_error_* 0
+
+
+def test_a_physics_game_passes_with_state_error_and_fails_without_unless_listed(tmp_path):
+    gate = '[run]\nposition_noise = "on"\n[cells]\ngame = "configs/phys_on.toml"\n'
+    assert _scan(_physics_root(tmp_path, gate)) == []
+    off = '[run]\nposition_noise = "on"\n[cells]\ngame = "configs/phys_off.toml"\n'
+    assert _scan(_physics_root(tmp_path, off)) == [
+        "configs/new_gates.toml: game file configs/phys_off.toml (cells.game) has no position noise and its [games] "
+        "name is not in [run] noiseless_game_files (R70)"]
+    listed = off.replace('"on"\n', '"on"\nnoiseless_game_files = ["configs/phys_off.toml"]\n', 1)   # a path, no [games]
+    assert _scan(_physics_root(tmp_path, listed)) == []
+
+
+def test_a_physics_game_whose_params_file_does_not_resolve_fails_closed(tmp_path):
+    root = _root(tmp_path, '[run]\nposition_noise = "on"\nx = "configs/phys_gone.toml"\n')
+    (root / "configs" / "phys_gone.toml").write_text(_physics_game("params/nowhere.toml"))
+    assert _scan(root) == ["configs/new_gates.toml: game file configs/phys_gone.toml (run.x): its physics parameter "
+                           "file params/nowhere.toml does not resolve or read (R70 scan fails closed)"]
+
+
+def test_noiseless_game_files_may_name_paths(tmp_path):
+    quiet = GAMES + 'quiet = { file = "configs/quiet.toml", sha256 = "x" }\n'
+    by_path = '[run]\nposition_noise = "on"\nnoiseless_game_files = ["configs/quiet.toml"]\n' + quiet
+    assert _scan(_root(tmp_path, by_path)) == []
+    other = '[run]\nposition_noise = "on"\nnoiseless_game_files = ["configs/quiet.toml"]\nx = "configs/quiet.toml"\n'
+    assert _scan(_root(tmp_path, other)) == []                                   # by path, wherever it is named

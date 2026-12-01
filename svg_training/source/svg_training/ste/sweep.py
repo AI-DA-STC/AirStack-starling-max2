@@ -49,7 +49,7 @@ from ..core.play import play_match
 from ..core.rewards import GUARD_WIN, RUNNING, STRIKE_WIN
 from ..core.strategy import SplitStrategy
 from ..opponents.scripted import REGISTRY, make_strategy
-from . import shared
+from . import noise_rule, shared
 
 ROOT = shared.PACKAGE_DIR.parents[2]         # svg_training/ (PACKAGE_DIR is source/svg_training/ste)
 GATES_FILE = ROOT / "configs" / "ste_l011" / "gates.toml"
@@ -62,7 +62,12 @@ TAG_FIRES = "tag_fires"           # QC C1, known non-zero answer: tag radius > a
 REACH_FIRES = "reach_fires"       # QC C1, known non-zero answer: tag off, still Guards v strike_straight, zone 2.4 m
 CONTROL_KINDS = (SAME_SEED, STAND_STILL, ZERO_TAGS, STILL_ZERO_TAGS, TAG_FIRES, REACH_FIRES)   # L0.11's
 REFERENCE_REPLAY = "reference_replay"   # L0.12b: the group's cells replay the reference file's cells (T44) game for game
-ALL_CONTROL_KINDS = CONTROL_KINDS + (REFERENCE_REPLAY,)
+# STE L2.8c (owner ruling R70, task plan HG_TASK_PLAN.md): a one-cell group whose hold count (Guard wins among its
+# games_per_cell games, every game finished) must lie in [expect_min, expect_max]; outside, the control fails (exit 6).
+# K1 replays two T114 cells within a binomial band: the per-game files of T114 are on another machine and the laptop's
+# torch build may sum differently, so an exact replay cannot be checked; the band still catches a different game.
+CELL_COUNT_BAND = "cell_count_band"
+ALL_CONTROL_KINDS = CONTROL_KINDS + (REFERENCE_REPLAY, CELL_COUNT_BAND)
 GLOBAL_CHECKS = ("tags_one_for_one", "paired_starts", "no_nonfinite_actions", "no_tags")   # no_tags: STE L2.7
 TIE_BREAKS = ("lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order")
 ALL = "all"
@@ -98,13 +103,16 @@ _GROUP_KEYS = {
     ROLE_CONTROL: {"name", "role", "control", "game", "size", "guards", "strikes"},
     ROLE_SENSITIVITY: {"name", "role", "factor", "level", "game", "size", "guards", "strikes", "strike_start_dz_m"},
     SAME_SEED: {"name", "role", "control", "of_group", "of_batch"},
+    CELL_COUNT_BAND: {"name", "role", "control", "game", "size", "guards", "strikes", "expect_min", "expect_max"},
 }
 _GROUP_OPTIONAL = {"ticks"}         # any group may cap its own ticks (the stand-still and fires controls, smoke gates)
 # Optional keys and sections (L0.12b, LEAD CALL 21 Nov 2026): absent in the pinned L0.11 gate files, which still load.
 # [run] tag_edge_margin_m: a tag whose pair distance is <= the filter distance + this margin is "at the filter edge".
 # [reference]: the reference file (T44's starts and per-game results, configs/ste_l012/t44_reference.npz); when present
 # every group plays from its starts (loaded, never re-drawn) and the reference_replay control compares with its cells.
-_SECTION_OPTIONAL = {"run": frozenset({"tag_edge_margin_m"})}
+# [run] position_noise ("on" | "noiseless") and [run] noiseless_game_files (STE L2.8a, owner ruling R70 point 1): optional,
+# so the gate files written before R70 still load; ste/noise_rule.py and tests/test_r70_noise_default.py hold the rule.
+_SECTION_OPTIONAL = {"run": frozenset({"tag_edge_margin_m", noise_rule.POSITION_NOISE_KEY, noise_rule.NOISELESS_FILES_KEY})}
 # [read] (STE L2.7, R68 ratio test): the reader's pre-registered reading (the "defended" line, the pass classifier's
 # thresholds, the clips); optional, a table, never read by the driver; its keys are checked by ste/ratio.py load_read.
 READ_SECTION = "read"
@@ -138,6 +146,8 @@ class GroupSpec:
     of_batch: int | None
     ticks: int | None                       # a group's own tick cap (stand_still_zero_tags), else None: the run's
     strike_start_dz_m: float | None         # sensitivity groups: every Strike drone starts this much higher (m)
+    expect_min: int | None = None           # cell_count_band controls: the hold count's band, both ends inside
+    expect_max: int | None = None
 
     def ticks_cap(self, run: dict) -> int:
         return int(self.ticks if self.ticks is not None else run["ticks_cap"])
@@ -209,7 +219,7 @@ def _names(value: Any, known: list[str], where: str) -> tuple[str, ...]:
 def _group(table: dict, players: dict, games: dict) -> GroupSpec:
     role = table.get("role")
     kind = table.get("control") if role == ROLE_CONTROL else None
-    key = kind if kind == SAME_SEED else role
+    key = kind if kind in (SAME_SEED, CELL_COUNT_BAND) else role
     if key not in _GROUP_KEYS:
         raise ValueError(f"group {table.get('name')!r}: role must be one of {ROLE_SWEEP!r}, {ROLE_CONTROL!r}, "
                          f"{ROLE_SENSITIVITY!r}")
@@ -227,7 +237,8 @@ def _group(table: dict, players: dict, games: dict) -> GroupSpec:
         guards=_names(table["guards"], players["guards"], table["name"]) if has_game else None,
         strikes=_names(table["strikes"], players["strikes"], table["name"]) if has_game else None,
         control=kind, of_group=table.get("of_group"), of_batch=table.get("of_batch"), ticks=table.get("ticks"),
-        strike_start_dz_m=table.get("strike_start_dz_m"))
+        strike_start_dz_m=table.get("strike_start_dz_m"), expect_min=table.get("expect_min"),
+        expect_max=table.get("expect_max"))
 
 
 def load_gates(path: str | Path = GATES_FILE) -> Gates:
@@ -262,6 +273,8 @@ def load_gates(path: str | Path = GATES_FILE) -> Gates:
     read = data.get(READ_SECTION)
     if read is not None and not isinstance(read, dict):
         raise ValueError(f"[{READ_SECTION}] must be a table")
+    _check_noise_keys(parts["run"], games, groups)
+    _check_bands(groups, parts["players"], int(parts["run"]["games_per_cell"]))
     for g in groups:
         if g.control == REFERENCE_REPLAY and (reference is None or g.game != reference["variant"]):
             raise ValueError(f"group {g.name}: a reference_replay group needs [reference] and must play its variant")
@@ -284,6 +297,95 @@ def load_gates(path: str | Path = GATES_FILE) -> Gates:
         raise ValueError(f"unknown global check(s) {bad} (known: {GLOBAL_CHECKS})")
     return Gates(path=str(path), sha256=hashlib.sha256(raw).hexdigest(), games=games, groups=groups,
                  projection=projection, reference=reference, read=read, **parts)
+
+
+def _check_noise_keys(run: dict, games: dict, groups: tuple[GroupSpec, ...]) -> None:
+    """R70 rule items 1-2 (task plan HG_TASK_PLAN.md, "L2.8a"), the gate file alone: ``position_noise`` is "on" or
+    "noiseless"; ``noiseless_game_files`` (only with "on") lists [games] names or files; with "on" no group but a control
+    plays a listed noiseless game (a same-seed control plays its source group's game, checked there)."""
+    noise = run.get(noise_rule.POSITION_NOISE_KEY)
+    if noise is not None and noise not in noise_rule.POSITION_NOISE_VALUES:
+        raise ValueError(f"[run] {noise_rule.POSITION_NOISE_KEY} must be one of {noise_rule.POSITION_NOISE_VALUES}, "
+                         f"got {noise!r}")
+    quiet = run.get(noise_rule.NOISELESS_FILES_KEY)
+    if quiet is None:
+        return
+    if noise != noise_rule.NOISE_ON:
+        raise ValueError(f'[run] {noise_rule.NOISELESS_FILES_KEY} needs position_noise = "on" (got {noise!r})')
+    if not isinstance(quiet, list) or not all(isinstance(q, str) for q in quiet):
+        raise ValueError(f"[run] {noise_rule.NOISELESS_FILES_KEY} must be a list of [games] names, got {quiet!r}")
+    files = {ref.file for ref in games.values()}
+    bad = [q for q in quiet if q not in games and q not in files]
+    if bad:
+        raise ValueError(f"[run] {noise_rule.NOISELESS_FILES_KEY}: {bad} not a [games] name or file")
+    quiet_names = _quiet_names(quiet, games)
+    for g in groups:
+        if g.game in quiet_names and g.role != ROLE_CONTROL:
+            raise ValueError(f"group {g.name} (role {g.role}) plays the noiseless game {g.game!r}: with position_noise "
+                             f'"on" only control groups may play a noiseless game file (R70)')
+
+
+def _check_bands(groups: tuple[GroupSpec, ...], players: dict, games_per_cell: int) -> None:
+    """A cell_count_band group plays exactly one cell (one Guard script, one Strike script that is played at its size)
+    and holds whole numbers 0 <= expect_min <= expect_max <= games_per_cell."""
+    duplicates = set(players["one_strike_duplicates"])
+    for g in groups:
+        if g.control != CELL_COUNT_BAND:
+            continue
+        one = parse_size(g.size)[1] == 1
+        cells = [(a, b) for a in g.guards for b in g.strikes if not (one and b in duplicates)]
+        if len(cells) != 1:
+            raise ValueError(f"group {g.name}: a {CELL_COUNT_BAND} group plays exactly one cell, got {cells}")
+        lo, hi = g.expect_min, g.expect_max
+        if not all(isinstance(v, int) and not isinstance(v, bool) for v in (lo, hi)):
+            raise ValueError(f"group {g.name}: expect_min and expect_max must be whole numbers, got {lo!r}, {hi!r}")
+        if not 0 <= lo <= hi:
+            raise ValueError(f"group {g.name}: needs 0 <= expect_min <= expect_max, got {lo}, {hi}")
+        if hi > games_per_cell:
+            raise ValueError(f"group {g.name}: expect_max {hi} is more than games_per_cell {games_per_cell}")
+
+
+def _quiet_names(quiet, games: dict) -> set[str]:
+    """The [games] names ``noiseless_game_files`` lists, by name or by file path."""
+    quiet = set(quiet or ())
+    return {name for name, ref in games.items() if name in quiet or ref.file in quiet}
+
+
+def position_noise(gates: Gates) -> str | None:
+    """``[run] position_noise``: "on", "noiseless", or None (a gate file written before R70)."""
+    return gates.run.get(noise_rule.POSITION_NOISE_KEY)
+
+
+def noise_label(gates: Gates) -> str | None:
+    """The label "noiseless (R70): INFO only" of a gate file that says ``position_noise = "noiseless"``, else None."""
+    return noise_rule.NOISELESS_LABEL if position_noise(gates) == noise_rule.NOISELESS else None
+
+
+def noiseless_control_groups(gates: Gates) -> list[str]:
+    """The control groups that play a game of ``[run] noiseless_game_files`` (written into the run's meta)."""
+    quiet = _quiet_names(gates.run.get(noise_rule.NOISELESS_FILES_KEY), gates.games)
+    return [g.name for g in gates.groups if g.role == ROLE_CONTROL and g.game in quiet]
+
+
+def noise_problems(gates: Gates, root: Path = ROOT) -> list[str]:
+    """R70 rule item 2, the game files: with ``position_noise = "on"``, one line per [games] file without position noise
+    (``noise_rule.game_file_noise_on``) whose name is not in ``noiseless_game_files``. The driver refuses on any (exit 2,
+    before a game); a missing or unreadable file is ``game_file_problems``'s."""
+    if position_noise(gates) != noise_rule.NOISE_ON:
+        return []
+    quiet = _quiet_names(gates.run.get(noise_rule.NOISELESS_FILES_KEY), gates.games)
+    problems = []
+    for name, ref in gates.games.items():
+        path = root / ref.file
+        if name in quiet or not path.is_file():
+            continue
+        on, trouble = noise_rule.game_noise(tomllib.loads(path.read_text()), root)
+        if trouble:
+            problems.append(f"game {name} ({ref.file}): {trouble}")
+        elif not on:
+            problems.append(f"game {name} ({ref.file}) has no position noise ([estimate_error] off) and is not in [run] "
+                            f"{noise_rule.NOISELESS_FILES_KEY} (R70)")
+    return problems
 
 
 def sha256_file(path: str | Path) -> str:
@@ -790,6 +892,19 @@ def check_reach_fires(per_game: dict) -> tuple[bool, str]:
     outcome = np.asarray(per_game["outcome"])
     reaches = int(np.sum(outcome == STRIKE_WIN))
     return reaches == len(outcome) and len(outcome) > 0, f"{reaches} reaches in {len(outcome)} games"
+
+
+def check_cell_count_band(outcome: np.ndarray, expect_min: int, expect_max: int) -> tuple[bool, str]:
+    """STE L2.8c: the cell's hold count (Guard wins, ``outcome`` [N] of its first games) lies in [expect_min, expect_max];
+    an unfinished game (or no game) fails: the count cannot be read."""
+    outcome = np.asarray(outcome)
+    unfinished = int(np.sum(outcome == RUNNING))
+    if unfinished or not len(outcome):
+        return False, f"{unfinished} of {len(outcome)} games unfinished: the count cannot be read"
+    holds = int(np.sum(outcome == GUARD_WIN))
+    ok = expect_min <= holds <= expect_max
+    return ok, (f"{holds} holds in {len(outcome)} games, " + ("band" if ok else "outside the band")
+                + f" {expect_min}-{expect_max}")
 
 
 def check_paired_starts(shas_by_setting: dict) -> tuple[bool, str]:

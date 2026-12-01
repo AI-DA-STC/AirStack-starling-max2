@@ -6,7 +6,7 @@ the 120 s clock (a hold); the safety filter's 1.10 m bubble makes a Guard drone 
 every Strike script at every team size; ``scripts/ste_ratio_read.py`` reads the run folder with the functions here and
 the gate file's pre-registered ``[read]`` section (spec ``ste_learning/drafts/RATIO_TEST_SPEC.md``).
 
-- :func:`load_read`: the ``[read]`` section, every key required, an unknown one refused.
+- :func:`load_read`: the ``[read]`` section, every key required (but the optional ones below), an unknown one refused.
 - :func:`classify_passes` / :func:`pass_counts`: how each Strike drone that reached got through ("over", "under",
   "around", "clear"), from the pass record ``ste/sweep.pass_update`` writes (recording only).
 - :func:`best_guard`: per team size, the Guard script whose worst hold over the Strike scripts is highest (maximin).
@@ -32,16 +32,30 @@ DEFENDED_ON = (WILSON_LOW, POINT)
 READ_KEYS = {"defended_line", "defended_on", "min_dz_m", "clear_margin_m", "t70_reference", "t70_reference_sha256",
              "t70_variant", "t70_group", "t70_count_tol_cuda_games", "t70_differ_tol_cuda_games", "clip_seed",
              "clip_games", "clip_max_ticks", "clip_speed", "clip_fps", "clip_dpi"}
+# STE L2.8c (owner ruling R70): the T70 comparison is optional as a whole (all six keys or none: a noisy game is not T70's),
+# and ``late_info`` (a list of Strike scripts) asks the reader for a third reading without them.
+T70_KEYS = frozenset(k for k in READ_KEYS if k.startswith("t70_"))
+LATE_INFO = "late_info"
+READ_OPTIONAL = T70_KEYS | {LATE_INFO}
 
 
 def load_read(table: dict | None) -> dict:
-    """The gate file's ``[read]`` section, checked: every key of ``READ_KEYS`` present, no other, ``defended_on`` one of
-    ``DEFENDED_ON``, the line inside (0, 1), the thresholds not negative. ValueError names the problem."""
+    """The gate file's ``[read]`` section, checked: every key of ``READ_KEYS`` present (the ``T70_KEYS`` all or none),
+    ``late_info`` optional (a non-empty list), no other, ``defended_on`` one of ``DEFENDED_ON``, the line inside (0, 1),
+    the thresholds not negative. ValueError names the problem."""
     if not isinstance(table, dict):
         raise ValueError("the gate file has no [read] table (the ratio test's pre-registered reading)")
-    unknown, missing = sorted(set(table) - READ_KEYS), sorted(READ_KEYS - set(table))
+    unknown = sorted(set(table) - READ_KEYS - READ_OPTIONAL)
+    missing = sorted(READ_KEYS - READ_OPTIONAL - set(table))
     if unknown or missing:
         raise ValueError(f"[read]: unknown key(s) {unknown}, missing key(s) {missing}")
+    t70 = T70_KEYS & set(table)
+    if t70 and t70 != T70_KEYS:
+        raise ValueError(f"[read]: the t70 comparison needs all of {sorted(T70_KEYS)} or none, missing "
+                         f"{sorted(T70_KEYS - t70)}")
+    late = table.get(LATE_INFO)
+    if late is not None and not (isinstance(late, list) and late and all(isinstance(s, str) for s in late)):
+        raise ValueError(f"[read] {LATE_INFO} must be a non-empty list of Strike script names, got {late!r}")
     if table["defended_on"] not in DEFENDED_ON:
         raise ValueError(f"[read] defended_on must be one of {DEFENDED_ON}, got {table['defended_on']!r}")
     if not 0 < float(table["defended_line"]) < 1:

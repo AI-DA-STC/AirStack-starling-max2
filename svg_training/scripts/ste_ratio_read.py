@@ -12,12 +12,15 @@ Reads (read only): the run folder's pinned gate-file copy ``gates.toml`` (its sh
   script by the maximin rule (``ste/ratio.best_guard``) with its hardest Strike script, and the word against R68's line
   ("defended" / "not defended" / "cannot tell", read on ``[read] defended_on``; the point-estimate word beside it); the
   RATIO TABLE (per number of Strike drones the smallest number of Guard drones that defends), also without the
-  vertical Strike scripts (``z_up_info``: tier 1's vertical response is not fitted); how the reaching Strike drones got
+  vertical Strike scripts (``z_up_info``: tier 1's vertical response is not fitted) and, when ``[read] late_info``
+  lists Strike scripts (STE L2.8c, R70), a third reading without them; how the reaching Strike drones got
   through ("over", "under", "around", "clear": ``ste/ratio.classify_passes``); how often the safety filter was busy
   (ticks it corrected a drone, did not converge, used its emergency action); the INFO comparison of the 3v3 parked
-  cells with T70's tag-off cells;
+  cells with T70's tag-off cells (only with ``[read] t70_reference``); a whole-table caveat when a height script is
+  played (a Guard script ending in "_z" or a ``z_up_info`` Strike script); the label "noiseless (R70): INFO only" in
+  the title when the gate file says ``[run] position_noise = "noiseless"``;
 - ``figures/ratio_heatmap.png``: the best Guard script's hold by Guard drones (columns) x Strike drones (rows), with
-  and without the vertical Strike scripts;
+  and without the vertical Strike scripts (and without the late scripts, a third panel, when the list is given);
 - ``videos/ratio_<size>_<guard>_v_<strike>_<reach|hold>.gif`` (unless ``--no-clips``): per size the best Guard script
   against its hardest Strike script, 2-D with the height panel (``viz/replay.py``, CPU), on the clip seed's own starts
   (never the scoring starts): the first reach and the first hold among ``clip_games`` games, each if one exists.
@@ -40,7 +43,7 @@ sys.path.insert(0, str(ROOT / "source"))
 import numpy as np  # noqa: E402
 
 from svg_training.core.rewards import GUARD_WIN, RUNNING, STRIKE_WIN  # noqa: E402
-from svg_training.ste import exploit, ratio, sweep  # noqa: E402
+from svg_training.ste import exploit, noise_rule, ratio, sweep  # noqa: E402
 
 SPEC = "ste_learning/drafts/RATIO_TEST_SPEC.md"
 SIMULATOR = ("training simulator, tier 1 (fast engine; Starling layer: commander copy, safety filter on every pair, "
@@ -48,6 +51,10 @@ SIMULATOR = ("training simulator, tier 1 (fast engine; Starling layer: commander
 NOT_READ = "not read: a control is not PASS or the run stopped before every cell was played"
 PARKED = ("guard_parked_centre", "guard_parked_ring")     # the cells T70 played with the tag off
 DPI = 120
+Z_SUFFIX = "_z"                                            # a height-matching Guard script (STE L2.8b)
+CAVEAT_HEAD = "**Caveat (whole table):**"
+CAVEAT = "height results rest on tier 1's unfitted vertical response"
+ALL, WITHOUT_LATE, WITHOUT_Z = "all", "without_late", "without_z_up"
 
 
 def refuse(text: str) -> int:
@@ -64,6 +71,10 @@ def load_run(run_dir: Path) -> dict:
         raise ValueError(f"{copy} does not have the pinned sha256 {pinned}")
     gates = sweep.load_gates(copy)
     read = ratio.load_read(gates.read)
+    late = read.get(ratio.LATE_INFO)
+    if late is not None and not set(late) <= set(gates.players["strikes"]):
+        raise ValueError(f"[read] {ratio.LATE_INFO}: {sorted(set(late) - set(gates.players['strikes']))} are not Strike "
+                         f"scripts of the gate file ([players] strikes)")
     results = json.loads((run_dir / "results.json").read_text())
     controls = json.loads((run_dir / "controls.json").read_text())
     groups = {}
@@ -88,13 +99,34 @@ def cell_pg(group: dict, cell: tuple, n: int) -> dict:
 
 
 # ================================================================================================ the reading
+def readings(gates: sweep.Gates, read: dict) -> list[tuple[str, str]]:
+    """The readings in page order, (key, title): every Strike script; without ``[read] late_info`` (only when given,
+    STE L2.8c); without ``z_up_info``."""
+    late = read.get(ratio.LATE_INFO)
+    return ([(ALL, "every Strike script")]
+            + ([(WITHOUT_LATE, f"without {', '.join(late)} (late scripts)")] if late else [])
+            + [(WITHOUT_Z, f"without {', '.join(gates.players['z_up_info'])} ({gates.players['z_up_label']})")])
+
+
+def caveat(guards: list[str], strikes: list[str], z_up_info: list[str]) -> str | None:
+    """The whole-table caveat when a height script is played: a Guard script ending in "_z" (``guards``: the Guard
+    scripts played) or a ``z_up_info`` Strike script among ``strikes`` (the Strike scripts played); else None."""
+    names = [g for g in guards if g.endswith(Z_SUFFIX)] + [s for s in strikes if s in z_up_info]
+    if not names:
+        return None
+    return (f"{CAVEAT_HEAD} {CAVEAT} ({', '.join(dict.fromkeys(names))} played; not fitted to flight logs, so every "
+            f"height result here is exploratory); observed in the training simulator.")
+
+
 def size_reading(gates: sweep.Gates, read: dict, group: dict, keepout_m: float) -> dict:
-    """One team size: every cell's hold, the best Guard script (all Strike scripts; and without z_up_info) with its word,
-    the pass labels and the filter counts pooled over the size's cells, over the best Guard script's cells and over its
-    hardest cell."""
+    """One team size: every cell's hold, the best Guard script (all Strike scripts; without late_info when given; and
+    without z_up_info) with its word, the pass labels and the filter counts pooled over the size's cells, over the best
+    Guard script's cells and over its hardest cell."""
     n = int(gates.run["games_per_cell"])
     guards, strikes = list(gates.players["guards"]), list(dict.fromkeys(s for _, s in group["cells"]))
     no_z = [s for s in strikes if s not in gates.players["z_up_info"]]
+    late = read.get(ratio.LATE_INFO) or []
+    among_by_key = {ALL: strikes, WITHOUT_LATE: [s for s in strikes if s not in late], WITHOUT_Z: no_z}
     holds = {c: ratio.cell_holds(cell_pg(group, c, n)["outcome"]) for c in group["cells"]}
     thresholds = {"keepout_m": keepout_m, "min_dz_m": float(read["min_dz_m"]),
                   "clear_margin_m": float(read["clear_margin_m"])}
@@ -103,7 +135,7 @@ def size_reading(gates: sweep.Gates, read: dict, group: dict, keepout_m: float) 
     out = {"size": group["size"], "strikes_played": strikes,
            "cells": [{"guard": g, "strike": s, **holds[(g, s)], "passes": passes[(g, s)], "busy": busy[(g, s)]}
                      for g, s in group["cells"]]}
-    for key, among in (("all", strikes), ("without_z_up", no_z)):
+    for key, among in ((k, among_by_key[k]) for k, _ in readings(gates, read)):
         b = ratio.best_guard(holds, guards, among)
         best = b["best"]
         words = ratio.verdict(best["k"], best["n"], float(read["defended_line"]))
@@ -142,6 +174,8 @@ def t70_comparison(gates: sweep.Gates, read: dict, groups: dict) -> dict:
     """INFO (not a control): the size group ``t70_group``'s parked cells against T70's tag-off cells, by
     ``exploit.replay_ok`` with the run's device and [read]'s CUDA tolerances; only when that group played T44's starts
     (T70's): the CUDA draw at seed 110000 is T44's start set; a CPU draw is not."""
+    if "t70_reference" not in read:                  # optional as a whole (STE L2.8c): a noisy game is not T70's
+        return {"available": False, "detail": "no [read] t70_reference (not compared)"}
     path = ROOT / read["t70_reference"]
     if not path.is_file() or exploit.sha256_file(path) != read["t70_reference_sha256"]:
         return {"available": False, "detail": f"{read['t70_reference']} missing or not the pinned file"}
@@ -177,7 +211,8 @@ def read_run(run_dir: Path) -> dict:
     ns = sorted({n for n, _ in by_size})
     xs = sorted({x for _, x in by_size})
     tables = {}
-    for key in ("all", "without_z_up"):
+    order = readings(gates, read)
+    for key, _ in order:
         words = {k: s[key]["hold"] for k, s in by_size.items()}
         tables[key] = {rule: ratio.ratio_table(words, rule, ns, xs) for rule in ratio.DEFENDED_ON}
     return {"spec": SPEC, "simulator": SIMULATOR, "run_dir": run_dir.name, "gates_sha256": gates.sha256,
@@ -186,7 +221,13 @@ def read_run(run_dir: Path) -> dict:
             "complete": complete, "stopped": results.get("stopped"), "readable": readable,
             "z_up_info": list(gates.players["z_up_info"]), "z_up_label": gates.players["z_up_label"],
             "sizes": {by_size[k]["size"]: by_size[k] for k in sorted(by_size, key=lambda t: (t[1], t[0]))},
-            "ratio": tables if readable else None, "t70": t70_comparison(gates, read, d["groups"])}
+            "ratio": tables if readable else None, "t70": t70_comparison(gates, read, d["groups"]),
+            # STE L2.8c (R70): the readings in page order, the late list, the whole-table caveat, the noise label
+            "task": gates.run["task"], "readings": [list(r) for r in order], "late_info": read.get(ratio.LATE_INFO),
+            "caveat": caveat(sorted({c[0] for g in d["groups"].values() for c in g["cells"]}),
+                             sorted({c[1] for g in d["groups"].values() for c in g["cells"]}),
+                             list(gates.players["z_up_info"])),
+            "noise_label": sweep.noise_label(gates)}
 
 
 # ================================================================================================ rendering
@@ -211,7 +252,9 @@ def render(out: dict) -> str:
     read = out["read"]
     line = float(read["defended_line"])
     rule = read["defended_on"]
-    lines = ["# L2.7 Blocking game team-size ratio test (INFO): readings", "",
+    noise = out.get("noise_label")
+    lines = [f"# {out.get('task', 'L2.7')} Blocking game team-size ratio test (INFO){' [' + noise + ']' if noise else ''}: "
+             f"readings", "",
              f"Simulator: {out['simulator']}. Observed in the training simulator; nothing here is a flight result. "
              f"Spec `{out['spec']}`; gate file sha256 `{out['gates_sha256']}`; device {out['device']}; "
              f"{out['games_per_cell']} games per cell.", "",
@@ -226,21 +269,26 @@ def render(out: dict) -> str:
               f"holds at least {100 * line:g} %, read on {word_rule}: \"defended\" when that bound is at least "
               f"{100 * line:g} %, \"not defended\" when the upper bound is below it, else \"cannot tell\". The point-"
               f"estimate word is shown beside it. One seed, one start set per size, scripted players only.", ""]
+    if out.get("caveat"):
+        lines += [out["caveat"], ""]
     if out["ratio"]:
-        for key, title in (("all", "every Strike script"),
-                           ("without_z_up", f"without {', '.join(out['z_up_info'])} ({out['z_up_label']})")):
+        for key, title in out["readings"]:
             lines += [f"## Ratio table: {title}", "", f"On {word_rule}:", ""]
             lines += _ratio_md(out["ratio"][key][rule], line) + ["", "On the point estimate (INFO):", ""]
             lines += _ratio_md(out["ratio"][key][ratio.POINT], line) + [""]
     lines += ["## Best Guard script per team size", "",
               "| Size | best Guard script | hardest Strike script | its hold (95 %) | word | point word | without "
-              "z_up_info: best, hardest, hold, word |", "|---|---|---|---|---|---|---|"]
+              "z_up_info: best, hardest, hold, word |" + (" without late scripts: best, hardest, hold, word |"
+                                                          if out.get("late_info") else ""),
+              "|---|---|---|---|---|---|---|" + ("---|" if out.get("late_info") else "")]
     for s in out["sizes"].values():
         a, b = s["all"], s["without_z_up"]
         w = (lambda x: x if out["readable"] else "—")
+        c = s.get(WITHOUT_LATE)
         lines.append(f"| {s['size']} | {a['best_guard']} | {a['hardest_strike']} | {_pct(a['hold'])} | {w(a['word'])} | "
                      f"{w(a['point_word'])} | {b['best_guard']}, {b['hardest_strike']}, {_pct(b['hold'])}, "
-                     f"{w(b['word'])} |")
+                     f"{w(b['word'])} |" + (f" {c['best_guard']}, {c['hardest_strike']}, {_pct(c['hold'])}, "
+                                            f"{w(c['word'])} |" if c else ""))
     lines += ["", "## How the Strike drones got through", "",
               f"Each Strike drone that reached, at its closest 3-D approach to any Guard drone in its game: **clear** = no "
               f"Guard drone within {out['keepout_m']:.2f} + {read['clear_margin_m']} m; **over** / **under** = in plan "
@@ -292,17 +340,27 @@ def render(out: dict) -> str:
     return "\n".join(lines)
 
 
+def heatmap_panels(out: dict) -> list[tuple[str, str]]:
+    """The heat map's panels, (reading key, title): every Strike script; without the late scripts (only when [read]
+    late_info is given, STE L2.8c); without the z_up_info ones."""
+    z = out["z_up_info"]
+    no_z = "without high / low" if z == ["strike_high", "strike_low"] else f"without {', '.join(z)}"
+    return ([(ALL, "every Strike script")] + ([(WITHOUT_LATE, "without the late scripts")] if out.get("late_info") else [])
+            + [(WITHOUT_Z, no_z)])
+
+
 def heatmap(out: dict, path: Path) -> Path:
-    """Best Guard script's hold, Guard drones (columns) x Strike drones (rows), every Strike script and without the
-    z_up_info ones; each square: the hold, the word and the best Guard script."""
+    """Best Guard script's hold, Guard drones (columns) x Strike drones (rows), one panel per reading
+    (:func:`heatmap_panels`); each square: the hold, the word and the best Guard script."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     sizes = out["sizes"]
     ns = sorted({sweep.parse_size(s["size"])[0] for s in sizes.values()})
     xs = sorted({sweep.parse_size(s["size"])[1] for s in sizes.values()})
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.8), dpi=DPI, constrained_layout=True)
-    for ax, (key, title) in zip(axes, (("all", "every Strike script"), ("without_z_up", "without high / low"))):
+    panels = heatmap_panels(out)
+    fig, axes = plt.subplots(1, len(panels), figsize=(6.5 * len(panels), 4.8), dpi=DPI, constrained_layout=True)
+    for ax, (key, title) in zip(axes, panels):
         grid = np.full((len(xs), len(ns)), np.nan)
         for s in sizes.values():
             n, x = sweep.parse_size(s["size"])
@@ -321,7 +379,9 @@ def heatmap(out: dict, path: Path) -> Path:
         ax.set_ylabel("Strike drones")
         ax.set_title(f"Best Guard script's worst hold: {title}", fontsize=10)
     fig.colorbar(im, ax=axes, shrink=0.8, label=f"hold rate ({out['games_per_cell']:,} games a cell)")
-    fig.suptitle("Blocking game (no tag), scripted players, tier 1: observed in the training simulator", fontsize=10)
+    noise = f" [{out['noise_label']}]" if out.get("noise_label") else ""
+    fig.suptitle(f"Blocking game (no tag), scripted players, tier 1{noise}: observed in the training simulator",
+                 fontsize=10)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)
     plt.close(fig)

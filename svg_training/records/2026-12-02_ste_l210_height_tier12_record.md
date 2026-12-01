@@ -172,7 +172,7 @@ The six 2-D clips (top view with the height panel, one held and one reached game
 
 The picked games are tier 2's counted games (the first kept games, one cell per size): the 2v1 reach is a parent game (guard_mirror), so it shows the parent's failure, not the `_z` Guard's. Likely because no kept `_z` game at 2v1 was a reach and the pick rule then falls to the parent cells; this was not checked in the kept games. The picks are by the pre-set rule, not chosen after the results, and a single game does not stand for its cell.
 
-**3-D clips: pending.** The six picked games (`read/pick3d.json`: trajectory files in the run folders, tick stride 4, `scripts/make_ste_3d.py --replay`) are being rendered by the lead and will be added to this record. Not counted below.
+**3-D clips** (added by the lead, 2 Dec 2026): the six picked games (`read/pick3d.json`) drawn in Isaac Lab by `scripts/ste_clips3d_picks.py` (commit `56c42e7a`; job `l210_clips3d`, task L2.10, asked 0.43 GPU-h, 485 s = 0.135 GPU-h measured from its `launches.jsonl`; exit 0, 6 games, 24 clips, 0 failed). Top view and 3-D view, MP4 and GIF each, holds every 4th tick (speed in the caption), positions and yaw only (tier 2's tilt not drawn), in `runs/2026-12-02_ste_l210_read/clips3d/` (RTX 5090 only). Two GIFs and the manifest are in the evidence folder (`clips3d/`): `4v3_hold_guard_field_z_v_strike_straight_g1_3d.gif` and `2v1_hold_guard_mirror_z_v_strike_late_low_g0_3d.gif`.
 
 ## What it supports, and what it does not
 
@@ -181,7 +181,7 @@ The picked games are tier 2's counted games (the first kept games, one cell per 
 
 ## GPU-hours
 
-Task L2.10: **0.271 GPU-h** measured as the wall time of the four GPU jobs from `launches.jsonl` (smoke 42 s, 2v1 233 s, 3v2 278 s, 4v3 422 s; sum 975 s = 0.271 h); the job ledger asked 0.1 + 0.24 + 0.32 + 0.52 = 1.18 GPU-h against the cap of 1.6 (FIXED, R71); the spec's expected 1.0. The tier 1 job and the reader ran on the CPU (0). The budget line `budget_l1_l2` went from 5.054 to 5.325 of 13.0 GPU-h across L2.10's jobs (lead's reading, matches 0.271); `ste_job.py status` at writing reads 5.384 of 13.0 after other jobs (it was 5.358 at first writing). The 3-D render is not yet counted.
+Task L2.10: **0.406 GPU-h** in all with the 3-D clip job (0.135, above); before it, **0.271 GPU-h** measured as the wall time of the four GPU jobs from `launches.jsonl` (smoke 42 s, 2v1 233 s, 3v2 278 s, 4v3 422 s; sum 975 s = 0.271 h); the job ledger asked 0.1 + 0.24 + 0.32 + 0.52 = 1.18 GPU-h against the cap of 1.6 (FIXED, R71); the spec's expected 1.0. The tier 1 job and the reader ran on the CPU (0). The budget line `budget_l1_l2` went from 5.054 to 5.325 of 13.0 GPU-h across L2.10's jobs (lead's reading, matches 0.271); `ste_job.py status` at writing reads 5.384 of 13.0 after other jobs (it was 5.358 at first writing). The 3-D render is not yet counted.
 
 ## Deviations
 

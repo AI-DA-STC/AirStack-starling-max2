@@ -1,0 +1,5 @@
+est EstimateErrorCfg(enabled=True, pos_sigma_m=0.0099, pos_tau_s=1.2, vel_sigma_mps=0.022, vel_tau_s=1.3, commander_reads='estimate')
+[noise_estimate.toml] 2v1 guard_mirror v strike_straight: held 4/200, closest3d min 1.009, 28s
+[noise_estimate.toml] 2v1 guard_mirror_z v strike_straight: held 200/200, closest3d min 1.009, 26s
+[noise_estimate.toml] 2v1 guard_mirror_z v strike_low: held 160/200, closest3d min 1.019, 26s
+[noise_estimate.toml] 3v2 guard_field_z v strike_straight: held 142/200, closest3d min 0.993, 42s

@@ -33,7 +33,7 @@ L1_L2_CAP_GPU_H = 13.0
 # 23 Nov 2026 (announced to the owner): L1.10 0.9 -> 1.7 with 0.6 from L1.8 (used 0.598), 0.1 from L1.6, 0.1 from
 # L1.15 (used 0.154): L1.10's runs need 1.7 at the time rule (ste_learning/drafts/L1_9_10_SPEC.md). The sum stays 9.1.
 L1_TASK_CAP_GPU_H = {"L1.0": 0.5, "L1.1": 0.4, "L1.2": 0.0, "L1.3": 0.0, "L1.4": 0.0, "L1.5": 0.3, "L1.6": 0.0,
-                     "L1.7": 0.1, "L1.8": 0.6, "L1.9": 1.6, "L1.10": 1.7, "L1.11": 1.2, "L1.12": 0.1, "L1.13": 2.1,
+                     "L1.7": 0.1, "L1.8": 0.6, "L1.9": 1.6, "L1.10": 1.7, "L1.11": 0.1, "L1.12": 0.1, "L1.13": 0.1,
                      "L1.14": 0.3, "L1.15": 0.2}
 # 24 Nov 2026 (L2.5 builder, for the lead to keep or drop): L2's first ID, L2.5, with the task row's 0.5 GPU-h
 # (WORK_BREAKDOWN L2.5), so that its CPU screen can be launched through scripts/ste_job.py; the other L2 IDs arrive with
@@ -46,7 +46,10 @@ L1_TASK_CAP_GPU_H = {"L1.0": 0.5, "L1.1": 0.4, "L1.2": 0.0, "L1.3": 0.0, "L1.4":
 # 2 Dec 2026 (the L2.10 builder, for the lead to keep or drop): L2.8 (R70 points 1-2, CPU) with 0.0 and L2.10 (R70 point
 # 4, spec ste_learning/drafts/L2_10_SPEC.md) with the owner-approved 1.6; L2.6 lowered to 0.2 (done, 0.145 used, T71) so
 # that the task caps stay within the 13.0.
-L2_TASK_CAP_GPU_H = {"L2.5": 0.5, "L2.6": 0.2, "L2.1": 0.0, "L2.7": 1.2, "L2.8": 0.0, "L2.10": 1.6}
+# 2 Dec 2026 (the lead, announced to the owner; R71): L2.9 (R70 point 3, the ratio test with noise, spec
+# ste_learning/drafts/L2_9_SPEC.md) with 3.1 (its main test ceiling 2.7 + K1 job 0.2 + pilot 0.2), from L1.11 1.2 -> 0.1
+# and L1.13 2.1 -> 0.1 (both finished on the laptop, 0 GPU-h on the RTX 5090's ledger). The sum stays 12.6.
+L2_TASK_CAP_GPU_H = {"L2.5": 0.5, "L2.6": 0.2, "L2.1": 0.0, "L2.7": 1.2, "L2.8": 0.0, "L2.10": 1.6, "L2.9": 3.1}
 # The L3-L6 pipeline check (owner, 24 Nov 2026, R23: cap 20 GPU-h, FIXED); the task split is the builder's for the lead
 # (spec ste_learning/drafts/L3_L6_PIPELINE_SPEC.md section 1), each PROPOSED; the caps add up to 11.4, the rest unallocated.
 L3_L6_CAP_GPU_H = 20.0
@@ -116,10 +119,11 @@ def test_the_l1_and_l2_budget_of_gate_g0():
     assert type(later.phase_cap_gpu_h) is float and all(type(cap) is float for _, cap in later.task_cap_gpu_h)
     assert TASK_IDS["L1"] == tuple(L1_TASK_CAP_GPU_H) and TASK_IDS["L2"] == tuple(L2_TASK_CAP_GPU_H)   # L2.5 first
     assert list(tomllib.loads(GOOD)["budget_l1_l2"]["task_cap_gpu_h"]) == list(TASK_IDS["L1"] + TASK_IDS["L2"])   # order
-    assert later.task_caps_total_gpu_h() == 12.6 <= later.phase_cap_gpu_h   # decimal: L1 9.1 + L2.5 0.5 + L2.6 0.2 + L2.7 1.2
-    # + L2.8 0.0 + L2.10 1.6
+    assert later.task_caps_total_gpu_h() == 12.6 <= later.phase_cap_gpu_h   # decimal: L1 6.0 + L2.5 0.5 + L2.6 0.2 + L2.7 1.2
+    # + L2.8 0.0 + L2.10 1.6 + L2.9 3.1
     assert cfg.budget_of("L2.6") is later and cfg.cap_gpu_h("L2.6") == 0.2 and phase_of("L2.6") == "L2"
     assert cfg.budget_of("L2.10") is later and cfg.cap_gpu_h("L2.10") == 1.6 and phase_of("L2.10") == "L2"
+    assert cfg.budget_of("L2.9") is later and cfg.cap_gpu_h("L2.9") == 3.1 and phase_of("L2.9") == "L2"
     assert cfg.budget_of("L2.8") is later and cfg.cap_gpu_h("L2.8") == 0.0 and phase_of("L2.8") == "L2"
     assert cfg.budget_of("L2.5") is later and cfg.cap_gpu_h("L2.5") == 0.5 and phase_of("L2.5") == "L2"
     assert cfg.budget_of("L2.1") is later and cfg.cap_gpu_h("L2.1") == 0.0 and phase_of("L2.1") == "L2"   # CPU screen

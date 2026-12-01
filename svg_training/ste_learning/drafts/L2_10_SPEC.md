@@ -1,4 +1,4 @@
-INTERNAL · spec of task L2.10 (height scripts on tier 1 and tier 2, R70 point 4), written before any of its runs; built 2 Dec 2026 (commit a9968260, branch l210-build; gate values as below, unchanged); frozen only by the lead's review · links: [HG_TASK_PLAN.md](HG_TASK_PLAN.md) "L2.10", [L2_6_SPEC.md](L2_6_SPEC.md), [RATIO_TEST_SPEC.md](RATIO_TEST_SPEC.md), [DISCUSSION](../DISCUSSION_2026-11-19_20.md) R70
+INTERNAL · spec of task L2.10 (height scripts on tier 1 and tier 2, R70 point 4), written before any of its runs; built 2 Dec 2026 (branch l210-build, merged to development; gate values as below, unchanged); FROZEN by the lead's review 2 Dec 2026 (section at the end) · links: [HG_TASK_PLAN.md](HG_TASK_PLAN.md) "L2.10", [L2_6_SPEC.md](L2_6_SPEC.md), [RATIO_TEST_SPEC.md](RATIO_TEST_SPEC.md), [DISCUSSION](../DISCUSSION_2026-11-19_20.md) R70
 
 Written 2 Dec 2026 by the STE architect (Opus agent), laptop session, before any build or run. Read-only CPU checks
 only; no GPU, no Isaac. Paths from `svg_training/`. Labels: FIXED (a ruling), MEASURED (a record or file),
@@ -247,3 +247,28 @@ for the reaches plus one hold (≈ −0.1); not cheaper: tier 1 is already free.
 - One start set per size, one seed, 1,000 games: shifts under about 40–60 games are not seen; paired games are read with
   unpaired intervals.
 - 3-D clips draw positions and yaw only, not tilt.
+
+## Lead's review (2 Dec 2026, RTX 5090 session): frozen, with the build's deviations
+Build reviewed by one Sonnet QC (7 findings), one fix round (run-contract tests for exits 3-6 and resume; the capture's
+parked-drone fill vectorised) and a Sonnet verifier. Recorded here, none moves a gate value:
+- **Machine.** L2.10 runs on the RTX 5090 (owner R71), not the laptop. The laptop rates stay in the tier-2 gate file as
+  the fallback; a run of record needs `--rates-from` a passed smoke, so the 5090's own measured rates set each size's
+  projection. The smoke's memory guard (device-wide + 0.5 GB <= 10.5 GB) is kept at the laptop value on the 5090's 32 GB:
+  conservative, and it keeps the run sized for either machine.
+- **Noise check is position-only.** The tier-2 driver uses the shared `noise_rule.game_noise`: a physics parameter file
+  counts as noise-on when a `state_error_pos*` key is above 0 (a velocity or attitude sigma alone is not position noise,
+  as in tier 1). Stricter than this spec's "any `state_error_*`" above; everything the spec refuses is still refused.
+- **tier1_run_ok is a refusal before Isaac (exit 2, nothing written)**, not a gated FAIL (exit 6): an unfinished tier-1
+  run must not make the tier-2 folder terminal. Recorded as PASS in `controls.json` when it holds.
+- **Memory guard gated in the smoke only**; INFO in a run of record (a finished, valid batch is never failed after the
+  fact; the run of record depends on the smoke having passed it).
+- **C-1a plays the size's `_z` Guard v `strike_high`** (20 ticks, <= 0.02 m, seed 130102) instead of L0.13's
+  mark_edge v straight, so the check exercises vertical flight. In the gate file.
+- **The reader pairs tier 1's first n games per cell with tier 2's n** (both 1,000 in the run: no change).
+- **The tier-2 gate file lists `blocking` in `noiseless_game_files`**: the condition check's reference file, never played.
+- **3v2 cap 0.32** is 1 s under the laptop-fallback worst case (1,153 s); unreachable in a run of record (smoke rates
+  required). Kept.
+- **Budget** (lead, announced to the owner): L2.6 1.5 -> 0.2 (done, 0.145 used), L1.11 1.2 -> 0.1 and L1.13 2.1 -> 0.1
+  (finished on the laptop, 0 GPU-h on the RTX 5090 ledger), L2.10 = 1.6 FIXED (R71), L2.9 = 3.1 PROPOSED (set again from
+  its pilot). The L1 + L2 task caps sum to 12.6 of 13.0.
+

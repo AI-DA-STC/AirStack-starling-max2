@@ -286,7 +286,9 @@ def test_l110_needs_1p7_and_its_cap_was_raised_to_it_from_three_tasks():
     assert (cfg.cap_gpu_h("L1.8"), cfg.cap_gpu_h("L1.6"), cfg.cap_gpu_h("L1.15")) == (0.6, 0.0, 0.2)
     assert 0.598 <= cfg.cap_gpu_h("L1.8") and 0.154 <= cfg.cap_gpu_h("L1.15")            # their used hours still fit
     l1 = [t for t, _ in cfg.budget_of("L1.10").task_cap_gpu_h if t.startswith("L1.")]
-    assert round(sum(cfg.cap_gpu_h(t) for t in l1), 6) == 9.1
+    # 2 Dec 2026 (the lead, announced to the owner): L1.11 1.2 -> 0.1 and L1.13 2.1 -> 0.1 moved 3.1 to L2.9 (R71); the
+    # L1 sum was 9.1 until then.
+    assert round(sum(cfg.cap_gpu_h(t) for t in l1), 6) == 6.0
     text = L110.read_text()
     assert "raised from 0.9 on 23 Nov 2026" in text and "at least 1.7 GPU-h" in text
     for task in ("L1.9", "L1.10"):

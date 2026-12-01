@@ -9,6 +9,7 @@ CPU, saved files only: no training, no game is played.
 The manifest names the folders (absolute, or relative to svg_training/), each launched through
 ``scripts/ste_job.py`` (its ``exit_code`` file), per arm and training pair::
 
+    tag = "1p15"                 # optional: the gate file set, "1p6" (the default) or "1p15"
     [route2.s1]                  # configs/ste_l3/skills_gates.toml, variant base (L3.3 pilot, L3.5 run 0, L5.2)
     pilot = "..."; run0 = "..."; guard = "..."
     strike = "..."               # optional: a Strike run of record (INFO)
@@ -16,11 +17,17 @@ The manifest names the folders (absolute, or relative to svg_training/), each la
     [route3.s1]                  # configs/ste_ls1/heads_gates.toml, variant base
     [route3.s2]                  # configs/ste_ls1/heads_gates.toml, variant base_s2 (its own run 0, owner R46)
 
-The gate files are fixed here (``GATE_FILES``), not chosen by the manifest. The rule is the route 3 gate file's
-``[reading]`` (hashed with it before the pilot; no margin is typed here, R38). Per side and pair a score:
+The gate files are fixed here, not named by the manifest: the manifest's ``tag`` picks one of two fixed sets.
+``"1p6"`` (or no tag) is the 1.6 m set above (``GATE_FILES``); ``"1p15"`` the 1.15 m set of LS1.4 at the 1.15 m tag
+(``GATE_FILES_1P15``; ste_learning/drafts/LS14_1P15_PLAN.md section 1): route 2 seed 1
+configs/ste_ls1/skills_seed1_gates_1p15.toml, seed 2 configs/ste_ls1/skills_seed2_gates_1p15.toml (its pilot: route
+2's 1.15 m pilot, under the seed-1 file), route 3 configs/ste_ls1/heads_gates_1p15.toml (variants base and base_s2).
+The two sets never mix: a pair's arms must share the game file and the run 0 opponent (``pair_gates``). The rule is
+the route 3 gate file's ``[reading]`` (hashed with it before the pilot; no margin is typed here, R38). Per side and pair
+a score:
 
 * Strike: the run 0 cell. A pair's score is the mean of its run 0's last ``last_reads`` reads (reaches against the
-  parked Guard over the reference's first starts); the margin is ``margin_cell`` (OP-34). Under option B (owner R46)
+  parked Guard of ``[run0] opponent`` over the reference's first starts); the margin is ``margin_cell`` (OP-34). Under option B (owner R46)
   each pair has its own run 0 on both arms, so the read is two pairs against two.
 * Guard: the pooled row of the final INFO batch (the trained Guard team against every script of the pool, on the
   reference starts), paired start by start (OP-30 (a)); the margin is ``margin_pooled``. The per-cell gaps against
@@ -37,8 +44,9 @@ work (a failed control, a crash, a stop: this read words none of them); a run 0 
 a pairing that does not hold between the arms of a pair (training seed, run 0 seed and variant, pool seed, recipe,
 game-step budget, game file, scoring starts, run 0 checkpoints and read sizes); a route 3 file flown without the skill
 network or with another network sha256; a learner table that is not its gate file's; route 2 seed 2's pilot unless it
-ran under the file it names (route 2's L3.3 pilot, under configs/ste_l3/skills_gates.toml) and its learner table is
-seed 2's. The learner table itself is never copied into the read: it writes the check result only.
+ran under route 2 seed 1's file of the same set (1.6 m: route 2's L3.3 pilot, under configs/ste_l3/skills_gates.toml;
+1.15 m: route 2's 1.15 m pilot, under skills_seed1_gates_1p15.toml) and its learner table is seed 2's; a ``tag`` that
+names no set. The learner table itself is never copied into the read: it writes the check result only.
 
 Writes <out>/read.json and read.md; exit 0 done, 2 refused. Results are "observed in the training simulator"; not for
 flight."""
@@ -69,12 +77,19 @@ SIDE_NAME = {"guard": "Guard", "strike": "Strike"}
 ARM_NAME = {"route2": "route 2 (the scripts fly the chosen skill)",
             "route3": "route 3 (the distilled skill network flies the chosen skill)"}
 CONFIGS = ROOT / "configs"
-GATE_FILES = {"route2": {"s1": CONFIGS / "ste_l3" / "skills_gates.toml",
+GATE_FILES = {"route2": {"s1": CONFIGS / "ste_l3" / "skills_gates.toml",          # the 1.6 m set (tag "1p6")
                          "s2": CONFIGS / "ste_ls1" / "skills_seed2_gates.toml"},
               "route3": {"s1": CONFIGS / "ste_ls1" / "heads_gates.toml",
                          "s2": CONFIGS / "ste_ls1" / "heads_gates.toml"}}
+GATE_FILES_1P15 = {"route2": {"s1": CONFIGS / "ste_ls1" / "skills_seed1_gates_1p15.toml",   # the 1.15 m set ("1p15")
+                              "s2": CONFIGS / "ste_ls1" / "skills_seed2_gates_1p15.toml"},
+                   "route3": {"s1": CONFIGS / "ste_ls1" / "heads_gates_1p15.toml",
+                              "s2": CONFIGS / "ste_ls1" / "heads_gates_1p15.toml"}}
+DEFAULT_TAG = "1p6"                # a manifest without ``tag``: the 1.6 m set, as before the 1.15 m set existed
+TAGS = (DEFAULT_TAG, "1p15")
+TAG_NAME = {"1p6": "the 1.6 m tag", "1p15": "the 1.15 m tag"}
 VARIANTS = {"route2": {"s1": "base", "s2": "base"}, "route3": {"s1": "base", "s2": "base_s2"}}
-PILOT_RAN_UNDER = {("route2", "s2"): ("route2", "s1")}     # route 2 seed 2 runs on route 2's L3.3 pilot
+PILOT_RAN_UNDER = {("route2", "s2"): ("route2", "s1")}     # route 2 seed 2 runs on route 2 seed 1's pilot (each set)
 READING_ARM = "route3"
 RUN0_FILE, CURVE_FILE = "learner_control.json", "curve.json"
 MARGIN_OF = {"strike": "margin_cell", "guard": "margin_pooled"}
@@ -127,8 +142,17 @@ def rule(route3: list, route2: list, margin: Fraction) -> str:
     return INCONCLUSIVE
 
 
-def load(arm: str, pair: str):
-    path = Path(GATE_FILES[arm][pair])
+def gate_files(tag: str) -> dict:
+    """The fixed gate file set of a manifest ``tag`` (looked up at call time, so a test's monkeypatched entry counts)."""
+    if tag == DEFAULT_TAG:
+        return GATE_FILES
+    if tag == "1p15":
+        return GATE_FILES_1P15
+    raise Refused(f"the manifest's tag {tag!r} names no gate file set: one of {TAGS} (no tag: {DEFAULT_TAG!r})")
+
+
+def load(arm: str, pair: str, files: dict | None = None):
+    path = Path((GATE_FILES if files is None else files)[arm][pair])
     try:
         gates = exploit.load_gates(path)
     except (ValueError, OSError) as err:
@@ -332,11 +356,15 @@ def verdict(side: str, entries: dict, margins: dict) -> dict:
 
 
 def read(m: dict) -> dict:
+    tag = m.get("tag", DEFAULT_TAG)
+    if not isinstance(tag, str):
+        raise Refused(f"the manifest's tag {tag!r} names no gate file set: one of {TAGS} (a string)")
+    files = gate_files(tag)
     for arm in ARMS:
         for pair in PAIRS:
             if not isinstance(m.get(arm, {}).get(pair), dict):
                 raise Refused(f"the manifest has no [{arm}.{pair}] table")
-    gates = {(a, p): load(a, p) for a in ARMS for p in PAIRS}
+    gates = {(a, p): load(a, p, files) for a in ARMS for p in PAIRS}
     reading = gates[(READING_ARM, PAIRS[0])].reading
     if any(gates[(READING_ARM, p)].sha256 != gates[(READING_ARM, PAIRS[0])].sha256 for p in PAIRS):
         raise Refused("route 3's pairs name different gate files: one [reading] rule serves both")
@@ -388,7 +416,8 @@ def read(m: dict) -> dict:
                                    for s in SIDES},
             "strike_runs_of_record": strike_info,
             "choice_share_note": "described, not worded; the late decision bins are survivor-biased"}
-    return {"gates": {f"{a} {p}": {"file": rel(gates[(a, p)].path), "sha256": gates[(a, p)].sha256,
+    return {"tag": tag, "tag_name": TAG_NAME[tag],
+            "gates": {f"{a} {p}": {"file": rel(gates[(a, p)].path), "sha256": gates[(a, p)].sha256,
                                    "variant": VARIANTS[a][p]} for a in ARMS for p in PAIRS},
             "label": str(gates[(READING_ARM, PAIRS[0])].run["kind"]),
             "reading": dict(reading), "reading_from": rel(gates[(READING_ARM, PAIRS[0])].path),
@@ -411,6 +440,7 @@ def plain(obj):
 
 def render(out: dict) -> str:
     lines = [f"Simulator: tier 1 training simulator; {STATUS}. Label: {out['label']}. {out['review']}", "",
+             f"Gate file set: {out['tag']} ({out['tag_name']}).", "",
              f"Route 2: {ARM_NAME['route2']}; route 3: {ARM_NAME['route3']}. Pair s1 = variant base (route 2 seed 1), "
              f"pair s2 = route 2 seed 2 (route 3 variant base_s2). The rule is {out['reading_from']} [reading].", ""]
     for side in SIDES:

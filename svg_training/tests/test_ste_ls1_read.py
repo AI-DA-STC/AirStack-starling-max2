@@ -29,6 +29,8 @@ import ste_ls1_read as reader  # noqa: E402
 
 ROOT = exploit.ROOT
 HEADS = ROOT / "configs" / "ste_ls1" / "heads_gates.toml"
+HEADS_1P15 = ROOT / "configs" / "ste_ls1" / "heads_gates_1p15.toml"     # the 1.15 m set (manifest tag "1p15")
+TAG_1P15 = "1p15"
 N = 1000                                   # the gate files' eval_games: the count grid of the read
 ARMS, PAIRS = ("route2", "route3"), ("s1", "s2")
 REACH_MIN = 0.0613                         # a synthetic run 0 mark (off the 0.001 grid), not the ceiling's
@@ -47,13 +49,14 @@ def _once(text: str, old: str, new: str) -> str:
     return text.replace(old, new, 1)
 
 
-def heads_text(reading: bool = True, fill: str | None = None, edits=()) -> str:
+def heads_text(reading: bool = True, fill: str | None = None, edits=(), source: Path = HEADS) -> str:
     """The committed heads gate file with its ``[reading]`` section replaced, always, by ``STAND_IN``'s four keys (read
     at call time, so a monkeypatched value reaches the file; the committed margins never reach the arithmetic,
     constraint 5), and its other ``FILL_`` marks filled (a value already filled is kept): ``REACH_MIN``, ``NET_SHAS``
     and a dated net folder. ``fill``: that margin written as a ``FILL_`` mark. ``reading`` False leaves the section out.
-    ``edits``: (old, new) replacements, each of a text found once."""
-    text = HEADS.read_text()
+    ``edits``: (old, new) replacements, each of a text found once. ``source``: the committed file (default the 1.6 m
+    heads file; ``HEADS_1P15`` for the 1.15 m set)."""
+    text = source.read_text()
     data = tomllib.loads(text)
 
     def is_fill(v) -> bool:
@@ -77,13 +80,18 @@ def heads_text(reading: bool = True, fill: str | None = None, edits=()) -> str:
     return text
 
 
-def use_heads(monkeypatch, path: Path) -> None:
+def files_of(tag: str | None) -> dict:
+    """The reader's gate file set of a manifest tag (None: no tag, the 1.6 m set)."""
+    return reader.GATE_FILES_1P15 if tag == TAG_1P15 else reader.GATE_FILES
+
+
+def use_heads(monkeypatch, path: Path, tag: str | None = None) -> None:
     for pair in PAIRS:
-        monkeypatch.setitem(reader.GATE_FILES["route3"], pair, path)
+        monkeypatch.setitem(files_of(tag)["route3"], pair, path)
 
 
-def gates_of(arm: str, pair: str):
-    return exploit.load_gates(reader.GATE_FILES[arm][pair])
+def gates_of(arm: str, pair: str, tag: str | None = None):
+    return exploit.load_gates(files_of(tag)[arm][pair])
 
 
 # ------------------------------------------------------------------------------------------------ the fake folders
@@ -181,25 +189,26 @@ def even(total: int, cells: list) -> dict:
     return {o: base + (1 if i < extra else 0) for i, o in enumerate(cells)}
 
 
-def build(tmp_path, monkeypatch, strike=None, guard=None, heads=None, strike_runs=()) -> tuple[Path, dict]:
+def build(tmp_path, monkeypatch, strike=None, guard=None, heads=None, strike_runs=(), tag=None) -> tuple[Path, dict]:
     """Every folder of the read and its manifest. ``strike`` {(arm, pair): k or [k per read]} (default ``STRIKE``,
     every read the same); ``guard`` {(arm, pair): k per cell or {opponent: k}} (default ``GUARD``); ``heads`` the
-    route 3 gate file's text (default ``heads_text()``); ``strike_runs`` the (arm, pair) given a Strike run of record.
-    Returns (manifest, {(arm, pair): {key: folder}})."""
+    route 3 gate file's text (default ``heads_text()`` of the tag's heads file); ``strike_runs`` the (arm, pair) given a
+    Strike run of record; ``tag`` the manifest's ``tag`` (None: no tag line, the 1.6 m set). Returns (manifest,
+    {(arm, pair): {key: folder}})."""
     path = tmp_path / "gates" / "heads_gates.toml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(heads if heads is not None else heads_text())
-    use_heads(monkeypatch, path)
+    path.write_text(heads if heads is not None else heads_text(source=HEADS_1P15 if tag == TAG_1P15 else HEADS))
+    use_heads(monkeypatch, path, tag)
     strike, guard = {**STRIKE, **(strike or {})}, {**GUARD, **(guard or {})}
-    folders, lines = {}, []
+    folders, lines = {}, ([f'tag = "{tag}"', ""] if tag is not None else [])
     for a, arm in enumerate(ARMS):
         for p, pair in enumerate(PAIRS):
-            gates, variant = gates_of(arm, pair), reader.VARIANTS[arm][pair]
+            gates, variant = gates_of(arm, pair, tag), reader.VARIANTS[arm][pair]
             base = tmp_path / arm / pair
             ks = strike[(arm, pair)]
             g = guard[(arm, pair)]
             f = {"pilot": make_pilot(tmp_path / arm / "pilot", gates_of(*reader.PILOT_RAN_UNDER.get((arm, pair),
-                                                                                                  (arm, pair)))),
+                                                                                                  (arm, pair)), tag)),
                  "run0": make_run0(base / "run0", gates, variant, ks if isinstance(ks, list) else [ks] * READS),
                  "guard": make_main(base / "guard", gates, variant, "guard",
                                     g if isinstance(g, dict) else {o: g for o in opponents(gates, "guard")},
@@ -300,10 +309,10 @@ def test_each_margin_on_the_count_grid(tmp_path, monkeypatch, capsys, side, whic
     _margins_reach_the_rule(tmp_path, monkeypatch, capsys, side, which, word)
 
 
-def _margins_reach_the_rule(tmp_path, monkeypatch, capsys, side, which, word, heads=None):
+def _margins_reach_the_rule(tmp_path, monkeypatch, capsys, side, which, word, heads=None, tag=None):
     case = _grid_case(side, which)
-    kw = _route3_from_total(side, case["total"], case["cells"], gates_of("route2", "s1"))
-    manifest, _ = build(tmp_path, monkeypatch, heads=heads if heads is not None else heads_text(), **kw)
+    kw = _route3_from_total(side, case["total"], case["cells"], gates_of("route2", "s1", tag))
+    manifest, _ = build(tmp_path, monkeypatch, heads=heads, tag=tag, **kw)
     code, err = run(manifest, tmp_path / "out", capsys)
     assert code == reader.EXIT_DONE, err
     assert read_json(tmp_path / "out")[side]["word"] == getattr(reader, word)
@@ -554,7 +563,7 @@ def test_stand_in_mirrors_no_limit(tmp_path):
     assert len(set(mine)) == len(mine)
     for v in mine:
         assert Fraction(str(v)) * 1000 != int(Fraction(str(v)) * 1000), v
-    committed = [v for v in tomllib.loads(HEADS.read_text())["reading"].values()
+    committed = [v for path in (HEADS, HEADS_1P15) for v in tomllib.loads(path.read_text())["reading"].values()
                  if isinstance(v, (int, float)) and not isinstance(v, bool)]
     assert not set(mine) & set(committed)
     path = tmp_path / "heads_gates.toml"
@@ -609,3 +618,94 @@ def test_a_second_read_needs_a_new_folder(tmp_path, monkeypatch, capsys):
     assert run(manifest, tmp_path / "out", capsys)[0] == reader.EXIT_DONE
     code, err = run(manifest, tmp_path / "out", capsys)
     assert code == reader.EXIT_REFUSED and "new folder" in err
+
+
+# ------------------------------------------------------------------------------------------------ the 1.15 m set
+# LS1.4 at the 1.15 m tag (ste_learning/drafts/LS14_1P15_PLAN.md section 1): the manifest's top-level ``tag = "1p15"``
+# picks the three 1.15 m gate files; no tag (or "1p6") keeps the 1.6 m set, which every test above reads.
+def test_the_gate_file_sets():
+    ls1, l3 = ROOT / "configs" / "ste_ls1", ROOT / "configs" / "ste_l3"
+    assert reader.GATE_FILES == {"route2": {"s1": l3 / "skills_gates.toml", "s2": ls1 / "skills_seed2_gates.toml"},
+                                 "route3": {"s1": HEADS, "s2": HEADS}}
+    assert reader.GATE_FILES_1P15 == {"route2": {"s1": ls1 / "skills_seed1_gates_1p15.toml",
+                                                 "s2": ls1 / "skills_seed2_gates_1p15.toml"},
+                                      "route3": {"s1": HEADS_1P15, "s2": HEADS_1P15}}
+    assert reader.TAGS == ("1p6", TAG_1P15) and reader.DEFAULT_TAG == "1p6"
+    assert reader.gate_files("1p6") is reader.GATE_FILES and reader.gate_files(TAG_1P15) is reader.GATE_FILES_1P15
+    assert reader.PILOT_RAN_UNDER == {("route2", "s2"): ("route2", "s1")}       # both sets: seed 2 reads seed 1's pilot
+
+
+def test_the_1p15_set_reads(tmp_path, monkeypatch, capsys):
+    manifest, folders = build(tmp_path, monkeypatch, tag=TAG_1P15)
+    assert manifest.read_text().startswith(f'tag = "{TAG_1P15}"')
+    code, err = run(manifest, tmp_path / "out", capsys)
+    assert code == reader.EXIT_DONE, err
+    r = read_json(tmp_path / "out")
+    assert r["tag"] == TAG_1P15
+    assert r["strike"]["word"] == r["guard"]["word"] == reader.NO_DROP
+    assert r["gates"]["route2 s1"]["file"] == "configs/ste_ls1/skills_seed1_gates_1p15.toml"
+    assert r["gates"]["route2 s2"]["file"] == "configs/ste_ls1/skills_seed2_gates_1p15.toml"
+    assert r["gates"]["route3 s1"]["sha256"] == r["gates"]["route3 s2"]["sha256"]     # the tmp_path copy of the heads file
+    assert r["reading"] == STAND_IN["reading"]
+    # route 2 seed 2 reads route 2 seed 1's 1.15 m pilot (made under the seed-1 file, not its own)
+    assert folders[("route2", "s1")]["pilot"] == folders[("route2", "s2")]["pilot"]
+    pilot = json.loads((folders[("route2", "s2")]["pilot"] / "pilot.json").read_text())
+    assert pilot["gates_sha256"] == gates_of("route2", "s1", TAG_1P15).sha256 != gates_of("route2", "s2", TAG_1P15).sha256
+    assert "1.15 m" in (tmp_path / "out" / "read.md").read_text()
+
+
+def test_no_tag_is_the_1p6_set(tmp_path, monkeypatch, capsys):
+    manifest, _ = build(tmp_path, monkeypatch)
+    assert "tag" not in tomllib.loads(manifest.read_text())
+    code, err = run(manifest, tmp_path / "out", capsys)
+    assert code == reader.EXIT_DONE, err
+    r = read_json(tmp_path / "out")
+    assert r["tag"] == "1p6" and r["gates"]["route2 s1"]["file"] == "configs/ste_l3/skills_gates.toml"
+
+
+@pytest.mark.parametrize("tag", ['"1p4"', '"1P15"', "1.15"])
+def test_an_unknown_tag_exits_2(tmp_path, monkeypatch, capsys, tag):
+    manifest, _ = build(tmp_path, monkeypatch, tag=TAG_1P15)
+    manifest.write_text(manifest.read_text().replace(f'tag = "{TAG_1P15}"', f"tag = {tag}", 1))
+    code, err = run(manifest, tmp_path / "out", capsys)
+    assert code == reader.EXIT_REFUSED and "tag" in err, err
+    assert not (tmp_path / "out" / "read.json").exists()
+
+
+def test_1p15_folders_read_under_the_1p6_set_exit_2(tmp_path, monkeypatch, capsys):
+    """The tag line dropped from a 1.15 m manifest: the 1.6 m files refuse the 1.15 m folders (the route 2 pilot ran
+    under the 1.15 m seed-1 file, the folders' shas are not the 1.6 m files'); nothing mixes the two sets."""
+    manifest, _ = build(tmp_path, monkeypatch, tag=TAG_1P15)
+    heads_1p6 = tmp_path / "gates" / "heads_1p6.toml"
+    heads_1p6.write_text(heads_text())
+    use_heads(monkeypatch, heads_1p6)
+    manifest.write_text(manifest.read_text().replace(f'tag = "{TAG_1P15}"\n', "", 1))
+    code, err = run(manifest, tmp_path / "out", capsys)
+    assert code == reader.EXIT_REFUSED, err
+    assert not (tmp_path / "out" / "read.json").exists()
+
+
+def test_the_committed_1p15_heads_file_waits_for_its_run0_mark(tmp_path, monkeypatch, capsys):
+    """heads_gates_1p15.toml holds one FILL_ mark (the net ceiling's run 0 mark, job 2): the read refuses it until then."""
+    manifest, _ = build(tmp_path, monkeypatch, tag=TAG_1P15)
+    left = exploit.unfilled(exploit.load_gates(HEADS_1P15))
+    use_heads(monkeypatch, HEADS_1P15, TAG_1P15)
+    code, err = run(manifest, tmp_path / "out", capsys)
+    if not left:
+        pytest.skip("job 2 has set heads_gates_1p15.toml's run 0 mark")
+    assert left == ["[run0] skills_reach_min"]
+    assert code == reader.EXIT_REFUSED and "FILL_" in err and "skills_reach_min" in err
+
+
+def test_the_committed_1p15_margins_run_through_the_rule(tmp_path, monkeypatch, capsys):
+    """Owner R64 (1 Dec 2026): heads_gates_1p15.toml's own margins (0.03 Guard pooled, 0.02 Strike run 0 cell) and
+    last_reads reach the rule on the count grid (each margin just met, just crossed, past twice), through the 1.15 m
+    set; the file's other FILL_ mark (the run 0 mark) is filled synthetically, as in every test of this file."""
+    committed = tomllib.loads(HEADS_1P15.read_text())["reading"]
+    assert {k: committed[k] for k in exploit.READING_MARGINS} == {"margin_pooled": 0.03, "margin_cell": 0.02}
+    monkeypatch.setitem(STAND_IN, "reading", dict(committed))
+    for side in ("strike", "guard"):
+        for which, word in (("met", "NO_DROP"), ("crossed", "INCONCLUSIVE"), ("below", "BELOW")):
+            sub = tmp_path / f"{side}_{which}"
+            sub.mkdir()
+            _margins_reach_the_rule(sub, monkeypatch, capsys, side, which, word, tag=TAG_1P15)

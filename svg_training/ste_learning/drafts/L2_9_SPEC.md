@@ -119,11 +119,22 @@ Unchanged from T114 (spec RATIO_TEST_SPEC.md "Reading"), on the new cells:
   is played, so on every table here: height results rest on tier 1's unfitted vertical response (exploratory).
 - **How they got through** (over, under, around, clear; T114's thresholds `min_dz_m` 0.05, `clear_margin_m` 0.5) and
   **how busy the filter was**, per size, as T114.
-- **INFO arms** (read by hand from `results.json`, written into the record): at 2v1, 3v2, 4v3 the best `_z` script
-  (maximin among the three `_z` scripts only, reading 1, the reader's tie rules) and each of its eight cells on the
-  main, true-state and 3σ files, with Wilson intervals and paired differences. Flagged to the owner (not changing any
-  word): the worst hold moves by 0.10 or more between the main and the true-state arm ("leans on the commander's
-  input"), or the 3σ arm turns its "defended" into "not defended" or "cannot tell" ("leans on σ", EXPLORATORY).
+- **INFO arms** (read by hand from `results.json`, written into the record; no word, ratio or training-list entry
+  changes). At each of 2v1, 3v2 and 4v3:
+  - *The script S*: the best `_z` script, chosen once, **on the main file**: maximin among the three `_z` scripts only,
+    over every Strike script played at the size (reading 1: six at 2v1, eight at 3v2 and 4v3), with the reader's tie
+    rules. The same S is read in all three files; it is not chosen again per file.
+  - *Its cells*: S against each of those Strike scripts on the main, true-state and 3σ files, with Wilson 95 %
+    intervals and, per Strike script, the paired difference to the main file (same starts).
+  - *S's worst hold per file*: S's lowest hold over that same Strike set, in each file on its own (the hardest Strike
+    script may differ between files; each is printed).
+  - *S's word per file*: T114's defended rule applied to S's worst hold in that file. This is S's own word, not the
+    size's word in the ratio table (the size's best script may be a non-`_z` script).
+  - Flag 1, "leans on the commander's input": S's worst hold on the true-state file differs from its worst hold on the
+    main file by 0.10 or more (100 of 1,000 games), in either direction.
+  - Flag 2, "leans on σ" (EXPLORATORY): S's word is "defended" on the main file and "not defended" or "cannot tell"
+    on the 3σ file.
+  - A flag goes to the owner beside the result; it changes nothing above.
 - **Beside it, INFO**: T114's noiseless words and holds per size (record T114), and the UNREPRODUCED HANDOFF §0 figures
   replaced by these.
 - **Withholding**: any control not PASS, or a cut or stopped sweep group: no word, no ratio (reader rule). A cut INFO arm
@@ -141,6 +152,13 @@ reading 1 and the Wilson lower bound:
 | reading 1 fails, reading 2 defended | the failure is the late-switch attackers: the training opponent pool must hold both late scripts |
 | reading 2 fails, reading 3 defended | the failure rests on strike_high / strike_low, i.e. on tier 1's unfitted vertical response: the owner decides whether to train before the vertical fit (L1.3) |
 | L2.10's reading 4 fired at the size (tier 2 ≥ 0.10 below tier 1 for the `_z` script against high or low) | the word is marked "tier 1 only"; training at that size goes to the owner |
+
+"Fails" = not defended or cannot tell. Rows 3 and 4 add to row 2 (the size is on the training list either way); they
+say which attackers the training pool must hold. No other case exists: readings 2 and 3 drop Strike scripts from
+reading 1 (3's dropped set contains 2's), and over fewer Strike scripts every Guard script's worst hold can only rise,
+so the best script's worst hold can only rise; at 1,000 games the Wilson lower bound rises with the count. A size
+defended in reading 1 is therefore defended in readings 2 and 3, and one defended in reading 2 is defended in reading 3.
+The control-size line of row 1 is not an L2.9 outcome: L2.9 supplies the word, the training spec names the control.
 
 So the expected outcome (4v3 trained, 2v1 a control) changes if 4v3 is defended (no 4v3 training), if 2v1 or 3v2 is not
 defended (they join), or if every failure sits in reading 2 or 3 (the training target becomes the late or vertical
@@ -191,9 +209,11 @@ INFO arms only at 4v3, or 36 cells a batch (each a gate-file change before any r
 
 ## GPU-hours on the RTX 5090 (projection; nothing measured for L2.9 yet)
 Expected: T114's 2,188 s scaled by the cell-weighted per-tick cost (T114's 36-cell probe rates, linear in games:
-× 2.30 for 990 + 72 same-seed + 132 INFO + 2 K1 cells against T114's 480 + 36): about 5,000 s. Noise and the `_z`
+× 2.30 for 990 + 72 same-seed + 132 INFO + 2 K1 cells against T114's 480 + 36, each cell weighted by its size's
+per-cell rate; the plain cell count gives 1,196 / 516 = 2.32): about 5,000 s. Noise and the `_z`
 scripts add work per tick (UNVERIFIED; the pilot measures it). Ceiling: the cap rule with T114's probe rates × 2 (× 2.25
-at one Strike drone) standing in for the pilot: 8,153 s × 1.1 + 600 s = 2.66 h.
+at one Strike drone) standing in for the pilot: 8,175 s × 1.1 + 600 s = 9,593 s = 2.665 h (the driver's
+`project_grid`, 28 batches), 2.7 rounded up.
 
 | Job | Expected | Ceiling |
 |---|---|---|
@@ -269,7 +289,11 @@ seed and one start set per size; no multiplicity correction over 990 cells. Obse
 
 ## Open questions for the lead
 1. Adding L2.9 to `TASK_IDS` and `configs/ste_learning.toml` (step 0) is left to the lead: L2.10's work edits the same
-   lines, and the cap line follows the owner's 2 Dec ruling, not yet committed.
+   lines, and the cap line follows the owner's 2 Dec ruling, not yet committed. It blocks the first launch (the K1 job
+   too: `ste_job.py launch --task L2.9` is refused, and `--pilot` raises `KeyError` in `gates_cap_h` before it writes
+   `pilot.json`). The L1 + L2 task caps sum to 12.3 of 13.0 today and the loader refuses a sum above the phase cap
+   (`ste/config.py:204`): L2.9 at 0.4 alone fits (12.7), L2.9 at 0.4 with L2.10 at 1.6 does not (14.3), so the line
+   lands with the lead's rebalance of the finished tasks' caps to their used hours (5.054 before L2.10).
 2. 72 cells a batch is the plan's choice; the filter's early stop is batch-wide, so a larger batch may iterate more
    sweeps per tick. The pilot measures only 72. Measure 36 as well (one more line in `[pilot]`, about 0.05 GPU-h)?
 3. The extra 2-D clips and the 3-D clips need a post-read tool (about 200 lines plus tests), not needed for the launch.

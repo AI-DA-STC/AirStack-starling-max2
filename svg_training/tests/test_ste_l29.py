@@ -226,16 +226,18 @@ def test_every_game_file_played_at_a_size_draws_the_same_starts(size):
 # ================================================================================================ end to end (CPU)
 def _tiny(tmp_path: Path) -> Path:
     """The main gate file at test sizes (CPU, 2 games per cell, 60-tick games, a placeholder projection): the code path,
-    never a result. K1 is dropped: its band needs finished 120 s games (a cut game fails it, ste/sweep.py)."""
+    never a result. K1 stays first and keeps the full 2,400-tick game (its band needs finished games: a cut game fails it,
+    ste/sweep.py); only its bands widen to the 2 games played (0-2), so it is played and checked inside the main file."""
     text = MAIN.read_text()
     for old, new in {'device = "cuda"': 'device = "cpu"', "games_per_cell = 1000": "games_per_cell = 2",
                      "ticks_cap = 2400                   # = the game": "ticks_cap = 60   # smoke",
                      "cap_check_every_ticks = 100": "cap_check_every_ticks = 2"}.items():
         assert old in text, old
         text = text.replace(old, new)
-    text, k = re.subn(r'\[\[groups\]\]\nname = "ctl_k1_.*?(?=\n\[\[groups\]\])', "", text, flags=re.S)
-    assert k == 2
-    text = text.replace('"ctl_k1_2v1", "ctl_k1_3v2", ', "")
+    for old, new in {"expect_max = 5\n": "expect_max = 2\nticks = 2400\n",
+                     "expect_min = 766 ": "expect_min = 0 ", "expect_max = 870\n": "expect_max = 2\nticks = 2400\n"}.items():
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
     text = text.replace("\nticks = 200", "\nticks = 30").replace("\nticks = 600", "\nticks = 20")
     head = "\n[projection.seconds_per_batch_tick]\n"
     assert text.count(head) == 1
@@ -264,9 +266,12 @@ def test_the_main_file_runs_on_the_cpu_with_every_control_passing_and_paired_sta
     assert code == EXIT_DONE
     result = json.loads((out / "results.json").read_text())
     assert result["controls_all_pass"], result["controls"]
+    for name in K1_GROUPS:                                                       # K1 played and checked in the main file
+        assert result["controls"][name]["status"] == "PASS"
+        assert re.fullmatch(r"[0-2] holds in 2 games, band 0-2", result["controls"][name]["detail"])
     assert result["controls"]["paired_starts"]["detail"].startswith("15 start setting(s)")   # INFO arms paired too
     assert result["meta"]["position_noise"] == "on" and result["noise_label"] is None
-    assert result["meta"]["noiseless_control_groups"] == ["ctl_reach_fires_1v1", "ctl_reach_fires_5v3"]
+    assert result["meta"]["noiseless_control_groups"] == [*K1_GROUPS, "ctl_reach_fires_1v1", "ctl_reach_fires_5v3"]
     groups = {g["name"]: g for g in result["groups"]}
     assert all(len(groups[f"r{s}"]["rows"]) == (54 if s.endswith("v1") else 72) for s in SIZES)
     assert all(len(groups[n]["rows"]) == (18 if n.endswith("v1") else 24) for n in INFO_ARMS)

@@ -9,7 +9,9 @@ control; the starts come from the tier-1 run and a changed start is refused; pla
 returns the pass record and the kept games; the tier-1 sweep driver and the tier-2 driver end to end on the CPU (the
 tier-2 one on the PyTorch reference world) at 2v1, 3v2 and 4v3 (16 games, 60 ticks), every control passing; z_lift on
 the real scripts and with a parent named as its _z Guard; the words are L2.6's; the owner flag and the pick rules;
-nothing is written outside the run folder."""
+nothing is written outside the run folder; the tier-2 driver's run contract (a stop exits 4 and the same command
+resumes at the next unchecked batch, the cap exits 3, a non-finite value 5 and a failed control 6, both never
+retried; QC review round 1); the capture's parked-drone fill equals the per-frame loop it replaced."""
 from __future__ import annotations
 
 import hashlib
@@ -592,3 +594,132 @@ def test_nothing_written_outside_the_run_folders(e2e):
     tops = {p.name for p in e2e["tmp"].iterdir()}
     assert tops <= {"tier1", "tier2_2v1", "tier2_3v2", "tier2_4v3", "read", "shared", "l210_tier1_test_gates.toml",
                     "l210_tier2_test_gates.toml"}, tops
+
+
+# ================================================================================================ run contract (CPU)
+def _contract_args(e2e, rd: Path, settings: Path | None = None) -> list[str]:
+    """A small dry-CPU tier-2 run at 2v1 (4 games a cell, the test's 60 ticks a batch: every reach game reaches) on the
+    end-to-end tier-1 run."""
+    return ["--settings", str(settings or e2e["t2_gates"]), "--size", "2v1", "--tier1-run", str(e2e["t1"]),
+            "--run-dir", str(rd), "--cap-h", "0.1", "--dry-cpu", "--games", "4", "--max-ticks", str(TICKS)]
+
+
+def _batch_of(cells) -> str:
+    first = tuple(cells[0])
+    return "reach" if first == (tool.ZERO, tool.REACH_STRIKE) else "stand" if first[1] == tool.ZERO else "main"
+
+
+@pytest.fixture
+def spy(monkeypatch, tmp_path):
+    """Records the batches the driver plays (``exploit.play_cells``); ``before[batch]`` runs before the batch,
+    ``after[batch](pg)`` edits its result."""
+    monkeypatch.setenv(shared.SHARED_ENV, str(tmp_path / "shared"))
+    monkeypatch.setenv(shared.LEGACY_LOGS_ENV, "")
+    real = exploit.play_cells
+    rec = {"calls": [], "before": {}, "after": {}}
+
+    def play(cfg, size, ref, cells, *args, **kw):
+        batch = _batch_of(cells)
+        rec["calls"].append(batch)
+        if batch in rec["before"]:
+            rec["before"][batch]()
+        pg = real(cfg, size, ref, cells, *args, **kw)
+        return rec["after"][batch](pg) if batch in rec["after"] else pg
+
+    monkeypatch.setattr(exploit, "play_cells", play)
+    return rec
+
+
+def _controls(rd: Path) -> dict:
+    return json.loads((rd / "controls.json").read_text())
+
+
+def test_a_stop_signal_exits_4_and_the_same_command_resumes_at_the_next_unchecked_batch(e2e, spy, tmp_path):
+    import os
+    import signal
+    rd = tmp_path / "run"
+    spy["before"]["stand"] = lambda: os.kill(os.getpid(), signal.SIGTERM)       # SIGTERM while the stand batch starts
+    assert tool.main(_contract_args(e2e, rd)) == 4
+    assert spy["calls"] == ["reach", "stand"] and not (rd / "results.json").exists()
+    c = _controls(rd)
+    assert c["reach_fires_2v1"]["status"] == "PASS" and "stand_still_2v1" not in c
+    reach = (rd / "games" / "reach_2v1.npz").read_bytes()
+    spy["calls"].clear()
+    spy["before"].clear()
+    assert tool.main(_contract_args(e2e, rd)) == 0                              # the same command
+    assert spy["calls"] == ["stand", "main"]                                    # reach is not played again
+    assert (rd / "games" / "reach_2v1.npz").read_bytes() == reach
+    c = _controls(rd)
+    assert {"c1a_stand_2v1_launch2", "c1a_main_2v1_launch2"} <= set(c) and "c1a_reach_2v1_launch2" not in c
+    assert {v["status"] for v in c.values()} <= {"PASS", "INFO"}
+    assert json.loads((rd / "results.json").read_text())["complete"] is True
+
+
+def test_the_cap_exits_3_and_the_run_resumes(e2e, spy, tmp_path, monkeypatch):
+    from svg_training.ste.run_contract import RunGuard
+    settings = tmp_path / "l210_tier2_every_tick_gates.toml"        # the cap is asked before every tick
+    text = e2e["t2_gates"].read_text()
+    assert "cap_check_every_ticks = 100" in text
+    settings.write_text(text.replace("cap_check_every_ticks = 100", "cap_check_every_ticks = 1"))
+    rd = tmp_path / "run"
+    with monkeypatch.context() as mp:
+        mp.setattr(RunGuard, "cap_reached", lambda self: True)
+        assert tool.main(_contract_args(e2e, rd, settings)) == 3
+    assert spy["calls"] == ["reach"] and not (rd / "games" / "reach_2v1.npz").exists()
+    assert tool.main(_contract_args(e2e, rd, settings)) == 0
+    assert spy["calls"] == ["reach", "reach", "stand", "main"]
+    assert json.loads((rd / "results.json").read_text())["complete"] is True
+
+
+def test_a_non_finite_value_exits_5_and_is_never_retried(e2e, spy, tmp_path):
+    rd = tmp_path / "run"
+    spy["after"]["main"] = lambda pg: {**pg, "physics_nonfinite": 1}
+    assert tool.main(_contract_args(e2e, rd)) == 5
+    assert _controls(rd)["tier2_2v1"]["status"] == "NONFINITE" and not (rd / "results.json").exists()
+    spy["calls"].clear()
+    spy["after"].clear()
+    assert tool.main(_contract_args(e2e, rd)) == 5                              # the same command: no retry
+    assert spy["calls"] == [] and not (rd / "results.json").exists()
+
+
+def test_a_failed_control_exits_6_and_the_folder_is_terminal(e2e, spy, tmp_path):
+    rd = tmp_path / "run"
+
+    def reach_in_stand(pg):
+        outcome = pg["outcome"].copy()
+        outcome[0] = STRIKE_WIN
+        return {**pg, "outcome": outcome}
+    spy["after"]["stand"] = reach_in_stand
+    assert tool.main(_contract_args(e2e, rd)) == 6
+    assert _controls(rd)["stand_still_2v1"]["status"] == "FAIL" and not (rd / "results.json").exists()
+    assert "results.md" in {p.name for p in rd.iterdir()}                      # the controls, no number
+    spy["calls"].clear()
+    spy["after"].clear()
+    assert tool.main(_contract_args(e2e, rd)) == 6                              # terminal: a new run needs a new folder
+    assert spy["calls"] == [] and not (rd / "results.json").exists()
+
+
+# ================================================================================================ capture post-processing
+def _park_reference(p: np.ndarray, a: np.ndarray) -> np.ndarray:
+    """replay3d._collect's per-frame loop as built (the oracle of the vectorised fill)."""
+    p = p.copy()
+    for m in range(p.shape[1]):
+        last = p[0, m].copy()
+        for f in range(p.shape[0]):
+            if a[f, m] and np.abs(p[f, m, :2]).max() < r3.PARK_LIMIT_M:
+                last = p[f, m].copy()
+            else:
+                p[f, m] = last
+    return p
+
+
+def test_the_parked_drone_fill_equals_the_per_frame_loop():
+    rng = np.random.default_rng(0)
+    for frames, drones in ((1, 1), (2, 3), (41, 7), (300, 5)):
+        p = rng.normal(0, 3, (frames, drones, 3)).astype(np.float32)
+        far = rng.random((frames, drones)) < 0.2
+        p[far, 0] = 1000.0                                                     # parked at 1 km
+        a = rng.random((frames, drones)) < 0.8
+        a[frames // 2:, 0] = False                                             # a drone out for good
+        a[0, -1] = False                                                       # out at the first frame
+        assert np.array_equal(r3._hold_parked(p, a), _park_reference(p, a)), (frames, drones)

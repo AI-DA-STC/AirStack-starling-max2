@@ -144,6 +144,17 @@ def _refuse_surviving_guard(cfg: GameCfg) -> None:
                          f"one-for-one tags (0)")
 
 
+def _hold_parked(p: np.ndarray, alive: np.ndarray) -> np.ndarray:
+    """A copy of ``p`` [F, M, 3] in which every frame where drone m is out (not ``alive`` [F, M], or parked beyond
+    PARK_LIMIT_M) shows drone m where it last was in the game (its frame-0 position before any such frame). Vectorised
+    (STE L2.10 QC: the main batch keeps 352 games x 2,401 frames); equal to the per-frame loop it replaced
+    (tests/test_ste_l210.py)."""
+    frames = np.arange(p.shape[0])[:, None]
+    shown = alive & (np.abs(p[..., :2]).max(axis=-1) < PARK_LIMIT_M)
+    src = np.maximum.accumulate(np.where(shown, frames, 0), axis=0)    # [F, M]: the last shown frame (0 if none)
+    return np.take_along_axis(p, src[..., None], axis=0)
+
+
 def _collect(game, res, cfg: GameCfg, guards: int, strikes: int, keep: list[int], ticks_cap: int,
              batch_games: int, unfinished: bool = False) -> Capture:
     """Per-game numbers (as play_batch / play_cells report them) and one Trajectory per kept game. A kept game that did
@@ -166,14 +177,8 @@ def _collect(game, res, cfg: GameCfg, guards: int, strikes: int, keep: list[int]
             raise RuntimeError(f"game {g} did not finish within {ticks_cap} ticks")
         if open_game:
             end = pos.shape[0] - 1                      # every tick played (STE L2.10: a kept game cut by the clock)
-        p, a = pos[: end + 1, k].copy(), alive[: end + 1, k].copy()
-        for m in range(p.shape[1]):                     # a drone that is out: shown where it was last in the game
-            last = p[0, m].copy()
-            for f in range(end + 1):
-                if a[f, m] and np.abs(p[f, m, :2]).max() < PARK_LIMIT_M:
-                    last = p[f, m].copy()
-                else:
-                    p[f, m] = last
+        a = alive[: end + 1, k].copy()
+        p = _hold_parked(pos[: end + 1, k], a)          # a drone that is out: shown where it was last in the game
         trajs.append(Trajectory(
             pos_m=p.astype(np.float32), yaw_rad=yaw[: end + 1, k].astype(np.float32), alive=a.astype(bool),
             guards=guards, strikes=strikes, half_m=float(ar.half_m[g]), wall_margin_m=float(cfg.arena.wall_margin_m),

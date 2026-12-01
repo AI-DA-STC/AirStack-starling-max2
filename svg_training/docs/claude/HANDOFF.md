@@ -4,13 +4,42 @@ INTERNAL · the lab's AI-assistant hand-over notes: where the work stands, what 
 
 > **How to use this file.** Read it at the start of a session, after [../../CLAUDE.md](../../CLAUDE.md).
 > §4 is the current state, §5 is what is waiting on people. Update both before you stop.
-> Last updated: 2 December 2026 (~02:30), on the RTX 5070 Ti laptop, before the overnight hand-over to the RTX 5090 (R70 recorded; L2.8 built, reviewed, merged; L2.10 spec reviewed; next on the 5090: full suite, L2.10 build and run, then L2.9)
+> Last updated: 2 December 2026 (~06:45), on the RTX 5090, overnight session (R71 recorded; L2.10 and L2.9 run, recorded, reviewed, clips made; training spec TRAIN_HG_SPEC frozen; run-0 build in progress on branch hg-build)
 
 ## 0. Resume here (for a new session or another Claude account)
 
 Everything needed is in this folder; nothing depends on the previous chat. Claude's user memory (`~/.claude/…`) and
 the private NUS workspace (`~/ma_skills-self-play/`, 5090 only) do **not** travel with git: if this file and a memory
 note disagree, this file wins.
+
+### 2 December 2026 (~06:45) — RTX 5090 overnight: L2.10 + L2.9 DONE; training spec frozen; run-0 build RUNNING (read this first)
+
+- **Owner ruling R71** (this session, recorded in DISCUSSION §16): the overnight hand-over approved; L2.10 cap 1.6; L2.9
+  cap from its pilot inside the 13 GPU-h; then, asked for the training cap: "no cap needed for now", "as in no need for the
+  cap limit , just train whatever". The launcher still takes a number per job: the lead sets it from each pilot and
+  records "lead's cap, no owner limit (R71)". Training is booked to its own section `[budget_hg]` (being built).
+- **Full suite** on the laptop's L2.8 merges (b37f8ef2): 3727 passed, 0 failed. On 04bad94c: 2 failures, both
+  `test_ste_l1side` pins of the L1.11/L1.13 caps the lead lowered (fixed in eb852d15). On 56c42e7a: 3801 passed, 0 failed.
+- **Budget move** (lead, announced): L1.11 1.2 → 0.1 and L1.13 2.1 → 0.1 (finished on the laptop, 0 GPU-h here), L2.6 1.5
+  → 0.2, L2.10 1.6 FIXED (R71), L2.9 3.1; the L1 + L2 task caps sum to 12.6 of 13.0. L1 + L2 used 7.17 after the night.
+- **L2.10** (record `records/2026-12-02_ste_l210_height_tier12_record.md`, T115–T120, INFO, one reviewer): every control PASS;
+  no owner flag (tier 2 at or above tier 1 for the `_z` scripts); 2v1 and 3v2 defended on both tiers, 4v3 not; 0.41 GPU-h
+  with the 3-D clips (new tool `scripts/ste_clips3d_picks.py`, one QC).
+- **L2.9** (record `records/2026-12-02_ste_l29_ratio_noise_record.md`, T121–T124, INFO, two reviewers; Opus advisor agent GO
+  before launch with three spec changes): every control PASS, K1 = T114's counts exactly; x=1 → 2 Guards, x=2 → 3, x=3 → none
+  up to 5 (4v3 best guard_mark_edge_z 12.8 % v strike_straight; strike_sacrifice takes guard_field_z to 0); decision table:
+  4v3 to training, 2v1 control. 1.71 GPU-h with the clip jobs (new tool `scripts/ste_l29_clips.py`, replay EQUAL).
+- **Ledger numbers**: T115–T124 written here directly on `development`, as T113/T114 were (the laptop's brief asked for
+  W numbers; the laptop was idle, so no clash).
+- **Training spec** `ste_learning/drafts/TRAIN_HG_SPEC.md` FROZEN for the build (two review rounds of two Sonnet
+  reviewers): route 1 velocity Guards, win-only, 4v3 trained (pass = "defended"), 2v1 control (no drop, m 0.03); run 0
+  R0a 2v1 v strike_high (mark 0.876), R0b 4v3 v strike_straight (0.344), R0c 4v3 v strike_sacrifice (0.460); late
+  scripts held out, not gated. The lead's calls under R71 are listed in its §20 for the owner to review.
+- **Running at hand-over**: workflow building the run-0 code on branch `hg-build` (worktree
+  `~/AirStack-starling-max2-hgbuild`): B1, B2, B7, B11, B4, then B6, B3, B10, T10; then Sonnet QC, fix, verify. Next: merge,
+  full suite, pilot HG.0 (fills the gate files' pilot values), run 0 HG.1, main runs only if run 0 learns.
+- **Not pushed** (owner pushes). Worktrees made tonight: `-l210`, `-l29`, `-clips`, `-l29clips`, `-trainspec` (merged;
+  safe to remove), `-hgbuild` (in work).
 
 ### 2 December 2026 (~02:30) — LAPTOP → RTX 5090 (overnight): R70 BUILT (L2.8); NEXT L2.10 THEN L2.9 (read this first)
 

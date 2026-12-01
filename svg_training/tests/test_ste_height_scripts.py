@@ -6,7 +6,13 @@ towards (``guard_mirror_z``, ``guard_mark_edge_z``: the parent's marked drone; `
 in plan view). Two Strike scripts fly ``strike_straight`` level and go to a band edge only when a live Guard drone is close
 or the zone is near (``strike_late_low``, ``strike_late_high``). Tests 1-9 of the plan, in its order. CPU, the blocking
 game file (``configs/ste_l2/ratio_1p15_tag_off.toml``, noiseless); test 9 adds the noise block in code.
+
+The scripts live in ``opponents/height_scripts.py``, not appended to ``scripted.py`` as the plan said: the LS1 files and
+gate files pin ``scripted.py``'s sha256 (``configs/ste_ls1/*.toml`` ``scripted_sha256``), so the parents stay untouched and
+the "parents unchanged" part of test 2 becomes "scripted.py is byte for byte the pinned file".
 """
+import subprocess
+import sys
 import math
 import tomllib
 from pathlib import Path
@@ -18,9 +24,8 @@ from svg_training.core.game import SvgGame
 from svg_training.core.game_config import EstimateErrorCfg, load_game_cfg
 from svg_training.core.observations import OBS_DIM, SLOT, ObsView
 from svg_training.core.play import play_match
-from svg_training.opponents import scripted
-from svg_training.opponents.scripted import (FIELD_RANGE_M, REGISTRY, STEER_RAMP_M, _pack, _slots, _unit,
-                                             make_strategy, steer)
+from svg_training.opponents import height_scripts, scripted
+from svg_training.opponents.scripted import REGISTRY, STEER_RAMP_M, _slots, make_strategy
 
 ROOT = Path(__file__).resolve().parents[1]
 RATIO_FILE = ROOT / "configs/ste_l2/ratio_1p15_tag_off.toml"
@@ -107,56 +112,6 @@ def random_obs(team, n=256, k=None, seed=0, level=False):
     return torch.where(alive[..., None] | keep, o, torch.zeros_like(o))
 
 
-# ------------------------------------------------------------------------------------------------ the parents before L2.8b
-# Verbatim copies of the parents' pick code as it stood before the L2.8b refactor (development 87defebb,
-# scripted.py:88-101 and :128-145), so the refactor can be checked against it on the same machine, bit for bit.
-class _OldMarked:
-    def _marked(self, obs):
-        pg = self.cfg.pad_guards
-        rp, rv, pres = _slots(obs, pg, self.cfg.pad_strikes)
-        own_p, own_v = obs[..., V.own_pos][..., :2], obs[..., V.own_vel][..., :2]
-        g = obs.shape[1]
-        n_live = pres.sum(-1)
-        rank = torch.arange(g, device=obs.device)[None, :] % n_live.clamp(min=1)
-        pick = pres & ((pres.cumsum(-1) - 1) == rank[..., None])
-        w = pick.to(obs.dtype)[..., None]
-        strike_p = own_p + (rp * w).sum(-2)
-        strike_v = own_v + (rv * w).sum(-2)
-        return strike_p, strike_v, n_live > 0, own_p
-
-
-class _OldMirror(_OldMarked, scripted.GuardMirror):
-    pass
-
-
-class _OldMarkEdge(_OldMarked, scripted.GuardMarkEdge):
-    pass
-
-
-class _OldField(scripted.GuardField):
-    def act(self, obs):
-        pg = self.cfg.pad_guards
-        own_p = obs[..., V.own_pos][..., :2]
-        r = obs[..., V.zone_radius, None]
-        rp, _, pres = _slots(obs, pg, self.cfg.pad_strikes)
-        dist = rp.norm(dim=-1).masked_fill(~pres, float("inf"))
-        near = dist.argmin(-1)
-        found = pres.any(-1)
-        rel = torch.gather(rp, 2, near[..., None, None].expand(-1, -1, 1, 2))[:, :, 0]
-        edge = _unit(own_p + rel) * r
-        pull = steer(edge - own_p) * found[..., None]
-        tp, _, tpres = _slots(obs, 0, pg)
-        d = tp.norm(dim=-1).clamp(min=1e-6)
-        mag = (1.0 / d ** 2 - 1.0 / FIELD_RANGE_M ** 2) * (tpres & (d < FIELD_RANGE_M))
-        push = -(tp / d[..., None] * mag[..., None]).sum(-2)
-        a = pull + push
-        a = a / a.norm(dim=-1, keepdim=True).clamp(min=1.0)
-        return _pack(a, obs)
-
-
-OLD = {"guard_mirror": _OldMirror, "guard_mark_edge": _OldMarkEdge, "guard_field": _OldField}
-
-
 # ------------------------------------------------------------------------------------------------ 1. registry
 @pytest.mark.parametrize("name", sorted(PARENT))
 def test_1_registered_and_refuse_the_wrong_team(name):
@@ -168,13 +123,46 @@ def test_1_registered_and_refuse_the_wrong_team(name):
 
 
 # ------------------------------------------------------------------------------------------------ 2. level = parent
-@pytest.mark.parametrize("parent", sorted(OLD))
+def test_1_registered_by_importing_scripted_alone():
+    """Any import of the scripted module runs the package's __init__, which registers the height scripts."""
+    code = ("from svg_training.opponents.scripted import REGISTRY, make_strategy; "
+            "assert all(n in REGISTRY for n in %r)" % sorted(PARENT))
+    subprocess.run([sys.executable, "-c", code], check=True, cwd=ROOT,
+                   env={"PYTHONPATH": str(ROOT / "source"), "CUDA_VISIBLE_DEVICES": "", "PATH": "/usr/bin:/bin"})
+
+
+def test_2_parents_unchanged_scripted_is_the_pinned_file():
+    """The parents are untouched: scripted.py is byte for byte the file the LS1 gate files pin."""
+    import hashlib
+    pin = tomllib.loads((ROOT / "configs/ste_ls1/distil_gates.toml").read_text())
+    want = [v for k, v in _flat(pin) if k == "scripted_sha256"]
+    assert want and hashlib.sha256((ROOT / "source/svg_training/opponents/scripted.py").read_bytes()).hexdigest() == want[0]
+
+
+def _flat(d, out=None):
+    out = [] if out is None else out
+    for k, v in d.items():
+        _flat(v, out) if isinstance(v, dict) else out.append((k, v))
+    return out
+
+
 @pytest.mark.parametrize("level", [False, True])
-def test_2_parents_unchanged_by_the_refactor(parent, level):
-    """The parents' actions equal the pre-refactor code bit for bit on fixed-seed observations (any heights)."""
-    for cfg in (CFG, FLAT):
-        obs = random_obs("guard", seed=11, level=level)
-        assert torch.equal(mk(parent, cfg).act(obs), OLD[parent]("guard", cfg, 1, "cpu", 0).act(obs))
+def test_2_the_picks_are_the_parents_own(level):
+    """_marked_pick reproduces the parent's _marked (marked position and found) bit for bit; _nearest_pick picks the
+    present Strike slot of least plan-view distance (the parent's argmin), on fixed-seed observations."""
+    g = mk("guard_mirror")
+    for seed in (11, 12):
+        obs = random_obs("guard", seed=seed, level=level)
+        sp, _, found, own_p = g._marked(obs)
+        pick, f2 = height_scripts._marked_pick(obs, CFG)
+        rp, _, pres = _slots(obs, PG, PS)
+        assert torch.equal(found, f2) and (pick.sum(-1) == found.long()).all()
+        assert torch.equal(own_p + (rp * pick.to(obs.dtype)[..., None]).sum(-2), sp)
+        near, f3 = height_scripts._nearest_pick(obs, CFG)
+        dist = rp.norm(dim=-1).masked_fill(~pres, float("inf"))
+        assert torch.equal(f3, pres.any(-1)) and (near.sum(-1) == f3.long()).all()
+        picked = (dist * near).nan_to_num(0.0).sum(-1)
+        assert torch.equal(picked[f3], dist.amin(-1)[f3])
 
 
 @pytest.mark.parametrize("name", sorted(GUARD_Z))
@@ -249,7 +237,7 @@ def test_4_marked_pick_follows_the_parent(name):
     obs = team_obs("guard", GUARDS3, STRIKES3, others_alive=[True, False, True])
     a = mk(name).act(obs)[0]
     assert [float(x) for x in a[:, 2]] == pytest.approx([_vz(STRIKES3[i][2]) for i in (0, 2, 0)], abs=1e-5)
-    _, _, _, _, pick = mk(GUARD_Z[name])._marked(obs, with_pick=True)         # the parent's own pick, one-hot
+    pick, _ = height_scripts._marked_pick(obs, CFG)
     assert pick[0].nonzero()[:, 1].tolist() == [0, 2, 0]
 
 
@@ -262,8 +250,8 @@ def test_4_field_pick_is_the_nearest_in_plan_view():
     assert float(a[2]) == pytest.approx(_vz(1.0), abs=1e-5)
     a = mk("guard_field_z").act(team_obs("guard", guards, strikes, others_alive=[False, True, True]))[0, 0]
     assert float(a[2]) == pytest.approx(_vz(1.4), abs=1e-5)
-    _, near, found = mk("guard_field").act(team_obs("guard", guards, strikes), with_pick=True)
-    assert near.tolist() == [[0]] and found.tolist() == [[True]]
+    near, found = height_scripts._nearest_pick(team_obs("guard", guards, strikes), CFG)
+    assert near[0, 0].nonzero()[:, 0].tolist() == [0] and found.tolist() == [[True]]
 
 
 # ------------------------------------------------------------------------------------------------ 5. clamp
@@ -311,7 +299,7 @@ def test_8_late_scripts_hold_height_far_out(name):
     """No Guard drone within the clearance and the zone far: vz 0 and the action is strike_straight's exactly."""
     far = (-2.75, 0.0, 1.2)
     radius = 1.6
-    assert math.hypot(*far[:2]) >= radius + scripted.LATE_SWITCH_M
+    assert math.hypot(*far[:2]) >= radius + height_scripts.LATE_SWITCH_M
     guards = [(2.5, 2.5, 1.2), (-2.75 + CLEAR_M + 0.05, 0.0, 1.2)]           # one far, one just outside the clearance
     obs = _strike_obs(far, guards)
     a = mk(name).act(obs)
@@ -329,7 +317,7 @@ def test_8_late_scripts_switch_on_a_guard_or_the_zone(name, why):
         own = (-2.75, 0.0, 1.2)
         obs = _strike_obs(own, [(-2.75 + CLEAR_M - 0.05, 0.0, 1.6)])
     else:
-        own = (-(1.6 + scripted.LATE_SWITCH_M - 0.05), 0.0, 1.2)
+        own = (-(1.6 + height_scripts.LATE_SWITCH_M - 0.05), 0.0, 1.2)
         obs = _strike_obs(own, [(2.5, 2.5, 1.2)])
     a = mk(name).act(obs)[0, 0]
     assert float(a[2]) == pytest.approx(sign, abs=1e-6) and float(a[:2].abs().max()) == 0.0

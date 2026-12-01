@@ -81,9 +81,11 @@ EXCLUDED = ("random",)        # RandomActions draws from its own stateful genera
 TEAM_PLAYERS = {"guard": "guards", "strike": "strikes"}
 
 
-def pool_members(players: dict, team: str) -> list[str]:
-    """The pool of ``team``: the gate file's ``[players]`` list of that team, in order, without ``random``."""
-    return [p for p in players[TEAM_PLAYERS[team]] if p not in EXCLUDED]
+def pool_members(players: dict, team: str, held_out=()) -> list[str]:
+    """The pool of ``team``: the gate file's ``[players]`` list of that team, in order, without ``random`` and without
+    the ``held_out`` scripts (HG B4, ``[pool] held_out``: scored, never trained against; empty: today's pool)."""
+    out = set(held_out)
+    return [p for p in players[TEAM_PLAYERS[team]] if p not in EXCLUDED and p not in out]
 
 
 class OpponentPool:

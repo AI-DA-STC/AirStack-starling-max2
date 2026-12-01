@@ -122,7 +122,6 @@ def test_1_registered_and_refuse_the_wrong_team(name):
         make_strategy(name, wrong, CFG, 1, "cpu", 0)
 
 
-# ------------------------------------------------------------------------------------------------ 2. level = parent
 def test_1_registered_by_importing_scripted_alone():
     """Any import of the scripted module runs the package's __init__, which registers the height scripts."""
     code = ("from svg_training.opponents.scripted import REGISTRY, make_strategy; "
@@ -131,6 +130,7 @@ def test_1_registered_by_importing_scripted_alone():
                    env={"PYTHONPATH": str(ROOT / "source"), "CUDA_VISIBLE_DEVICES": "", "PATH": "/usr/bin:/bin"})
 
 
+# ------------------------------------------------------------------------------------------------ 2. level = parent
 def test_2_parents_unchanged_scripted_is_the_pinned_file():
     """The parents are untouched: scripted.py is byte for byte the file the LS1 gate files pin."""
     import hashlib
@@ -163,6 +163,23 @@ def test_2_the_picks_are_the_parents_own(level):
         assert torch.equal(f3, pres.any(-1)) and (near.sum(-1) == f3.long()).all()
         picked = (dist * near).nan_to_num(0.0).sum(-1)
         assert torch.equal(picked[f3], dist.amin(-1)[f3])
+        parent_near = torch.nn.functional.one_hot(dist.argmin(-1), PS).bool() & pres   # GuardField.act's own argmin
+        assert torch.equal(near, parent_near)
+
+
+def test_2_nearest_pick_exact_tie_takes_the_parents_slot():
+    """Two Strike drones at exactly the same plan-view distance (mirror images about the Guard's line), different
+    heights: the pick is the slot the parent's argmin takes (the first), and guard_field_z flies to that one's height."""
+    guards = [(-1.3, 0.0, 1.2)]
+    strikes = [(-2.0, 0.5, 1.0), (-2.0, -0.5, 1.4), (2.5, 0.0, 1.3)]
+    obs = team_obs("guard", guards, strikes)
+    rp, _, pres = _slots(obs, PG, PS)
+    dist = rp.norm(dim=-1).masked_fill(~pres, float("inf"))
+    assert float(dist[0, 0, 0]) == float(dist[0, 0, 1])                  # an exact tie
+    near, _ = height_scripts._nearest_pick(obs, CFG)
+    assert torch.equal(near, torch.nn.functional.one_hot(dist.argmin(-1), PS).bool() & pres)
+    assert near[0, 0].nonzero()[:, 0].tolist() == [0]
+    assert float(mk("guard_field_z").act(obs)[0, 0, 2]) == pytest.approx(_vz(1.0), abs=1e-5)
 
 
 @pytest.mark.parametrize("name", sorted(GUARD_Z))
@@ -264,6 +281,15 @@ def test_5_target_clamped_to_the_band_inset(name, own_z, strike_z, target):
     assert float(a[2]) == pytest.approx(_vz(target, own_z), abs=1e-5)
 
 
+@pytest.mark.parametrize("name", sorted(GUARD_Z))
+def test_5_no_live_strike_gives_no_vertical_command_even_outside_the_inset(name):
+    """Every Strike drone out, Guards at 0.52 m and 1.78 m (outside the clamp inset 0.6-1.7 m): vz 0, not a pull back
+    into the inset (the clamp acts on a picked Strike drone's height only)."""
+    obs = team_obs("guard", [(-1.4, 0.3, 0.52), (0.6, -1.4, 1.78)], STRIKES3, others_alive=[False, False, False])
+    a = mk(name).act(obs)
+    assert float(a[0, :, 2].abs().max()) == 0.0
+
+
 # ------------------------------------------------------------------------------------------------ 6. Starling layer off
 @pytest.mark.parametrize("name", sorted(PARENT))
 def test_6_starling_layer_off_is_the_parent_exactly(name):
@@ -317,6 +343,7 @@ def test_8_late_scripts_switch_on_a_guard_or_the_zone(name, why):
         own = (-2.75, 0.0, 1.2)
         obs = _strike_obs(own, [(-2.75 + CLEAR_M - 0.05, 0.0, 1.6)])
     else:
+        assert height_scripts.LATE_SWITCH_M == 0.9                       # PROPOSED, R70 plan v2: a change shows here
         own = (-(1.6 + height_scripts.LATE_SWITCH_M - 0.05), 0.0, 1.2)
         obs = _strike_obs(own, [(2.5, 2.5, 1.2)])
     a = mk(name).act(obs)[0, 0]

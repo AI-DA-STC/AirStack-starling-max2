@@ -86,9 +86,9 @@ class RandomActions(_Scripted):
 class _Guard(_Scripted):
     TEAM = "guard"
 
-    def _marked(self, obs: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
-        """Guard i marks live Strike drone (i mod S_live) in slot order. Returns the marked drone's
-        (position rel zone [N, G, 2], velocity [N, G, 2], found [N, G] bool), and own position [N, G, 2]."""
+    def _marked(self, obs: Tensor, with_pick: bool = False) -> tuple[Tensor, ...]:
+        """Guard i marks live Strike drone (i mod S_live) in slot order. Returns the marked drone's (position rel zone
+        [N, G, 2], velocity [N, G, 2], found [N, G] bool), own position [N, G, 2] (+ with_pick: the one-hot [N, G, S])."""
         pg = self.cfg.pad_guards
         rp, rv, pres = _slots(obs, pg, self.cfg.pad_strikes)                    # [N, G, 3, 2], .., [N, G, 3]
         own_p, own_v = obs[..., _V.own_pos][..., :2], obs[..., _V.own_vel][..., :2]
@@ -99,7 +99,7 @@ class _Guard(_Scripted):
         w = pick.to(obs.dtype)[..., None]
         strike_p = own_p + (rp * w).sum(-2)
         strike_v = own_v + (rv * w).sum(-2)
-        return strike_p, strike_v, n_live > 0, own_p
+        return (strike_p, strike_v, n_live > 0, own_p) + ((pick,) if with_pick else ())
 
 
 class _GuardMark(_Guard):
@@ -125,8 +125,8 @@ class GuardMarkInside(_GuardMark):
 class GuardField(_Guard):
     """Pulled to the edge point facing the nearest Strike drone, pushed off team-mates within 1.1 m (1/d^2)."""
 
-    def act(self, obs: Tensor) -> Tensor:
-        pg = self.cfg.pad_guards
+    def act(self, obs: Tensor, with_pick: bool = False) -> Tensor | tuple[Tensor, Tensor, Tensor]:
+        pg = self.cfg.pad_guards                                     # with_pick: (action, near [N, G], found [N, G])
         own_p = obs[..., _V.own_pos][..., :2]
         r = obs[..., _V.zone_radius, None]
         rp, _, pres = _slots(obs, pg, self.cfg.pad_strikes)
@@ -142,7 +142,7 @@ class GuardField(_Guard):
         push = -(tp / d[..., None] * mag[..., None]).sum(-2)
         a = pull + push
         a = a / a.norm(dim=-1, keepdim=True).clamp(min=1.0)
-        return _pack(a, obs)
+        return (_pack(a, obs), near, found) if with_pick else _pack(a, obs)
 
 
 class GuardMirror(_Guard):
@@ -482,4 +482,125 @@ REGISTRY.update({
     "strike_low": StrikeLow,
     "strike_sacrifice": StrikeSacrifice,
     "strike_converge": StrikeConverge,
+})
+
+
+# ------------------------------------------------------------------ STE task L2.8b (owner ruling R70 point 2): height scripts
+# Added at the end of the module so that the line numbers cited elsewhere still hold. Spec: ste_learning/drafts/
+# HG_TASK_PLAN.md, section "L2.8b Height scripts". The vertical command is _StrikeHeight's: vz = clamp(dz / STEER_RAMP_M,
+# -1, 1), vertical first (the horizontal part scaled by sqrt(1 - vz^2)), yaw rate 0; no deadband (a deadband would leave
+# a height gap). With the Starling layer off (a 2-D game) each script returns exactly its parent's action.
+LATE_SWITCH_M = 0.9      # strike_late_*: switch height when nearer the zone edge than this, plan view (PROPOSED, R70 plan v2;
+                         # the scratch probe's value)
+
+
+def _strike_rel_z_m(obs: Tensor, cfg: GameCfg) -> Tensor:
+    """[N, M, S] each Strike slot's height relative to the own drone (slot field 2, m; 0 where absent)."""
+    start = _V.SLOTS_FROM + SLOT * cfg.pad_guards
+    return obs[..., start:start + SLOT * cfg.pad_strikes].reshape(*obs.shape[:2], cfg.pad_strikes, SLOT)[..., 2]
+
+
+def _vertical_first(xy: Tensor, vz: Tensor, obs: Tensor) -> Tensor:
+    """xy [N, M, 2], vz [N, M] in [-1, 1] -> actions [N, M, 4]: xy scaled by sqrt(1 - vz^2), yaw rate 0; out drones zero."""
+    xy = xy * (1.0 - vz ** 2).clamp(min=0.0).sqrt()[..., None]
+    a = torch.cat((xy, vz[..., None], torch.zeros_like(vz[..., None])), dim=-1)
+    return a * obs[..., _V.alive:_V.alive + 1]
+
+
+class _GuardHeight(_Guard):
+    """The parent's action (PARENT) plus a vertical command to the height of the Strike drone the parent steers towards,
+    clamped to the band inset (lo + BAND_INSET_M to hi - BAND_INSET_M); vertical first. No live Strike drone: vz 0.
+    _pick returns the parent's action, its pick (one-hot over the Strike slots [N, G, S] bool) and found [N, G]."""
+    PARENT: type = _Guard
+
+    def __init__(self, team: str, cfg: GameCfg, num_games: int, device, seed: int = 0):
+        super().__init__(team, cfg, num_games, device, seed)
+        lo, hi = cfg.arena.height_band_m
+        self.z_min_m, self.z_max_m = lo + BAND_INSET_M, hi - BAND_INSET_M
+        self.three_d = cfg.starling.enabled is True       # a Python bool from the config, read once
+
+    def _pick(self, obs: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        raise NotImplementedError
+
+    def act(self, obs: Tensor) -> Tensor:
+        if not self.three_d:
+            return self.PARENT.act(self, obs)
+        a, pick, found = self._pick(obs)
+        own_z = obs[..., 2]                                                          # [N, G] world m
+        rel_z = (_strike_rel_z_m(obs, self.cfg) * pick.to(obs.dtype)).sum(-1)
+        z_target = (own_z + rel_z).clamp(self.z_min_m, self.z_max_m)
+        vz = ((z_target - own_z) / STEER_RAMP_M).clamp(-1.0, 1.0) * found
+        return _vertical_first(a[..., :2], vz, obs)
+
+
+class _GuardMarkedHeight(_GuardHeight):
+    """Pick = the parent's own _marked (live Strike drone i mod S_live)."""
+
+    def _pick(self, obs: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        _, _, found, _, pick = self._marked(obs, with_pick=True)
+        return self.PARENT.act(self, obs), pick, found
+
+
+class GuardMirrorZ(_GuardMarkedHeight, GuardMirror):
+    """guard_mirror at the height of the Strike drone it marks."""
+    PARENT = GuardMirror
+
+
+class GuardMarkEdgeZ(_GuardMarkedHeight, GuardMarkEdge):
+    """guard_mark_edge at the height of the Strike drone it marks."""
+    PARENT = GuardMarkEdge
+
+
+class GuardFieldZ(_GuardHeight, GuardField):
+    """guard_field at the height of the Strike drone nearest in plan view (the parent's own argmin)."""
+    PARENT = GuardField
+
+    def _pick(self, obs: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        a, near, found = GuardField.act(self, obs, with_pick=True)
+        pick = torch.nn.functional.one_hot(near, self.cfg.pad_strikes).bool()
+        return a, pick, found
+
+
+class _StrikeLate(_Strike):
+    """strike_straight's path, holding its height (vz 0) until a live Guard drone is within keepout_strike_m +
+    StrikeFlank.MARGIN_M in plan view (strike_flank's clearance) or the zone centre is nearer than zone radius +
+    LATE_SWITCH_M in plan view; then to BAND_INSET_M inside the band floor (or top, TOP), vertical first. Stateless, no
+    latch: outside both triggers it holds height again."""
+    TOP = False
+
+    def __init__(self, team: str, cfg: GameCfg, num_games: int, device, seed: int = 0):
+        super().__init__(team, cfg, num_games, device, seed)
+        lo, hi = cfg.arena.height_band_m
+        self.target_z_m = hi - BAND_INSET_M if self.TOP else lo + BAND_INSET_M
+        self.clear_m = cfg.rules.keepout_strike_m + StrikeFlank.MARGIN_M
+        self.three_d = cfg.starling.enabled is True       # a Python bool from the config, read once
+
+    def act(self, obs: Tensor) -> Tensor:
+        own_p = obs[..., _V.own_pos][..., :2]
+        xy = steer(-own_p)
+        if not self.three_d:
+            return _pack(xy, obs)
+        rp, _, pres = _slots(obs, 0, self.cfg.pad_guards)                            # [N, S, G, 2] rel own
+        guard_near = (pres & (rp.norm(dim=-1) < self.clear_m)).any(-1)               # [N, S]
+        zone_near = own_p.norm(dim=-1) < obs[..., _V.zone_radius] + LATE_SWITCH_M
+        vz = ((self.target_z_m - obs[..., 2]) / STEER_RAMP_M).clamp(-1.0, 1.0) * (guard_near | zone_near)
+        return _vertical_first(xy, vz, obs)
+
+
+class StrikeLateLow(_StrikeLate):
+    """Level, then to the bottom of the height band when a Guard drone is close or the zone is near (see _StrikeLate)."""
+    TOP = False
+
+
+class StrikeLateHigh(_StrikeLate):
+    """Level, then to the top of the height band when a Guard drone is close or the zone is near (see _StrikeLate)."""
+    TOP = True
+
+
+REGISTRY.update({
+    "guard_mirror_z": GuardMirrorZ,
+    "guard_mark_edge_z": GuardMarkEdgeZ,
+    "guard_field_z": GuardFieldZ,
+    "strike_late_low": StrikeLateLow,
+    "strike_late_high": StrikeLateHigh,
 })

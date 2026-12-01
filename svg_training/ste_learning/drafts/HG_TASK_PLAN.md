@@ -66,8 +66,9 @@ Tests: each equals its parent value for value but for the named keys; the noise 
    by path AND sha256 (a frozen file that changes fails); every other file must carry `position_noise`; the test
    collects every string value ending in `.toml` anywhere in the file (`[games]` tables, `game_file =`, `skills_gates`,
    `cells`, nested), resolves each from `svg_training/`, FAILS CLOSED on one it cannot resolve, and with `"on"` requires
-   every resolved game file (a file with `[game]` and `[arena]`) to have the noise on unless its `[games]` name is in
-   `noiseless_game_files`. Gate files referenced by a gate file are scanned as gate files.
+   every resolved game file (a file with `[game]` and `[arena]`) to have the noise on unless its `[games]` name (or path)
+   is in `noiseless_game_files`. A tier 2 (physics backend) game file cannot carry `[estimate_error]`
+   (`core/game_config.py:338-340`): it counts as noise-on when its physics params file has any `state_error_*` above 0. Gate files referenced by a gate file are scanned as gate files.
 5. Training drivers get the same driver-side check when the training spec is written (point 5); the scan test covers
    their gate files from now on.
 
@@ -117,8 +118,9 @@ vz ≈ 0.04: no chatter, and **no deadband** (a deadband would leave a height ga
 ## L2.8c Ratio-test tooling (for L2.9; built with L2.8, tests first)
 1. **Control kind `cell_count_band`** in `ste/sweep.py` (a one-cell group with `expect_min`, `expect_max` holds; a count
    outside stops the run, exit 6). K1 (T114 replay, the noiseless game, its own seed and starts draw): `guard_mirror`
-   2v1 v `strike_high`, band 0–5 of 1,000 (T114 0); `guard_field` 3v2 v `strike_straight`, band 782–854 (T114 818 ±
-   3 binomial SD, SD = √(1000 · 0.818 · 0.182) = 12.2). Why a band: T114's per-game files are on the RTX 5090 only and the
+   2v1 v `strike_high`, band 0–5 of 1,000 (T114 0); `guard_field` 3v2 v `strike_straight`, band 766–870 (T114 818 ±
+   3 SD of the difference between two 1,000-game draws, √2 · 12.2 = 17.2 → ±52; binomial SD √(1000 · 0.818 · 0.182) =
+   12.2; v2 had ±3 SD of one draw, 782–854, which would stop about 3.5 % of good runs: L2.10 spec review). Why a band: T114's per-game files are on the RTX 5090 only and the
    laptop's torch build may sum differently, so an exact replay cannot be checked here; the band still catches a
    different game. K1 runs first in the L2.9 job and in its pilot (or as a short control job before the pilot if the
    pilot mode cannot play it; the builder checks).

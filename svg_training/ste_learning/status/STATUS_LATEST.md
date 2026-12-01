@@ -30,4 +30,4 @@ INTERNAL · the latest status of STE's own learning track and the NUS port, over
 
 **Waiting on you.** 1. Go for the revised height-guard plan (six points in HANDOFF §0). 2. The flight session for the vertical logs (NEAR-962), when convenient.
 
-**Ready to push.** 58 commits on `development` (this one included); mirror updated; push from GitHub Desktop, then pull `development` on the laptop.
+**Ready to push.** 56 commits on `development` (this one included); mirror updated; push from GitHub Desktop, then pull `development` on the laptop.

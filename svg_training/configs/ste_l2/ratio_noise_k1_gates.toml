@@ -1,0 +1,120 @@
+# STE task L2.9 Ratio test with position noise: the K1 CONTROL JOB (owner ruling R70 point 3; task plan
+# ste_learning/drafts/HG_TASK_PLAN.md, "L2.8c" item 1 and "L2.9"). The gate file, written before any run (STANDARDS
+# section 7), in the sweep driver's format (scripts/ste_sweep_l011.py). Spec: ste_learning/drafts/L2_9_SPEC.md, "Controls"
+# and "Order". Edit it only BEFORE its first launch; never after a result.
+#
+# Why its own job: the plan asks K1 to run first in the L2.9 job AND in its pilot, "or as a short control job before the
+# pilot if the pilot mode cannot play it". It cannot: the driver's --pilot plays only [pilot]'s timing cells on the game
+# of a group named "base" and evaluates no control (scripts/ste_sweep_l011.py pilot()). So K1 runs here, in sweep mode,
+# before the pilot spends GPU time on a game that may differ from T114's; the main gate file
+# (configs/ste_l2/ratio_noise_gates.toml) plays the same two groups again first.
+#
+# What K1 is: two T114 cells replayed on T114's noiseless blocking game (configs/ste_l2/ratio_1p15_tag_off.toml), each a
+# cell_count_band control (ste/sweep.py): 2v1 guard_mirror v strike_high, holds 0-5 of 1,000 (T114: 0); 3v2 guard_field v
+# strike_straight, holds 766-870 (T114: 818; +- 3 SD of the difference between two 1,000-game draws, sqrt(2) x 12.2 =
+# 17.2 -> +- 52). A count outside its band stops the job (exit 6, CONTROL_FAILED) and nothing after it is launched. Same
+# seed and device as T114 (110000, CUDA), so on the RTX 5090 the starts are T114's; the band still covers a different
+# batch packing (T114 played 36 cells a batch; the filter's early stop is batch-wide) and another torch build.
+#
+# Position noise: [run] position_noise = "on" with the one game file listed in noiseless_game_files (R70 rule item 2:
+# only control groups may play it; ste/noise_rule.py). Device "cuda", a GPU job: scripts/ste_job.py launch --task L2.9
+# --gpu-h 0.2 ... --cap-h 0.2. WORST CASE: 2 batches x 2,400 ticks at T114's 36-cell rates on the same game (2v1 0.029,
+# 3v2 0.063 s per tick; one cell is cheaper) = 221 s, x 1.1 + the 300 s clip reserve = 543 s = 0.15 h <= 0.2 h.
+# Simulator: training simulator, tier 1 (fast engine), Starling layer on, tag off, no position noise (a control).
+
+[run]
+task = "L2.9"
+kind = "INFO"
+seed = 110000                      # T114's game seed: on CUDA the 2v1 and 3v2 starts are T114's
+games_per_cell = 1000
+cells_per_batch = 1                # one cell per group, as in the main gate file
+ticks_cap = 2400                   # = the game length: every game finishes
+device = "cuda"                    # the RTX 5090, as T114
+cap_check_every_ticks = 100
+require_projection = true
+position_noise = "on"              # R70 rule: every gate file says it; this job plays only its noiseless control file
+noiseless_game_files = ["ratio"]   # T114's noiseless game, for the two K1 controls only
+
+[players]
+guards = ["guard_mirror", "guard_field"]
+strikes = ["strike_straight", "strike_high"]
+one_strike_duplicates = ["strike_sacrifice", "strike_converge"]   # not played here
+z_up_info = ["strike_high"]
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+multi_guard_labels = {}
+
+[games]
+ratio = { file = "configs/ste_l2/ratio_1p15_tag_off.toml", sha256 = "13519bc746484b022bb4641975b7cae42b8567228de61e874278440f743ba181" }
+
+[confounds]
+ring_outside_zone_m = 0.3
+zone_2p4 = "not screened here"
+arena_7p5 = "not screened here"
+height_offset_cell = "not screened here (two known cells of T114 only)"
+
+[[groups]]
+name = "ctl_k1_2v1"
+role = "control"
+control = "cell_count_band"
+game = "ratio"
+size = "2v1"
+guards = ["guard_mirror"]
+strikes = ["strike_high"]
+expect_min = 0                     # T114 0 of 1,000; band 0-5 (plan L2.8c)
+expect_max = 5
+
+[[groups]]
+name = "ctl_k1_3v2"
+role = "control"
+control = "cell_count_band"
+game = "ratio"
+size = "3v2"
+guards = ["guard_field"]
+strikes = ["strike_straight"]
+expect_min = 766                   # T114 818 of 1,000 +- 52 (plan L2.8c)
+expect_max = 870
+
+[cut]
+protected = ["ctl_k1_2v1", "ctl_k1_3v2"]
+safety_factor = 1.1
+
+[projection.seconds_per_batch_tick]
+# T114's measured RTX 5090 rates on this game at 36 cells x 1.5, rounded up (configs/ste_l2/ratio_test_gates.toml): an
+# upper bound for a one-cell batch.
+"2v1" = 0.029
+"3v2" = 0.063
+
+[controls]
+stop_on_fail = true
+same_seed_closest_tol_m = 1e-6     # not read (no same-seed group)
+global_checks = ["tags_one_for_one", "paired_starts", "no_nonfinite_actions", "no_tags"]
+
+[shortlist]
+always = []
+info_reference = {}
+candidates = []
+report_only = []
+max_variants = 1
+trivial_at = 0.8
+tie_window_games = 50
+tie_breaks = ["lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order"]
+
+[clips]
+# STANDARDS section 8: one CPU replay of the 3v2 cell (the clip seed's own starts).
+cells = [["guard_field", "strike_straight"]]
+group = "ctl_k1_3v2"
+games = 1
+seed = 680000
+max_ticks = 2400
+speed = 8
+fps = 10
+dpi = 50
+reserve_s = 300
+
+[pilot]
+# Required by the format; not run (this job has no "base" group).
+sizes = ["3v2"]
+cells_per_batch = [1]
+ticks = 120
+warmup_ticks = 20
+guard_order = ["guard_field", "guard_mirror"]

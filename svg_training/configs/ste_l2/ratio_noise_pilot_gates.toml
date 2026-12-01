@@ -1,0 +1,101 @@
+# STE task L2.9 Ratio test with position noise: the PILOT's gate file (owner ruling R70 point 3; owner, 2 Dec 2026: "L2.9
+# cap comes from its pilot"). Run ONLY with scripts/ste_sweep_l011.py --pilot (never in sweep mode). Written before any
+# run (STANDARDS section 7). Spec: ste_learning/drafts/L2_9_SPEC.md, "Pilot and cap".
+#
+# Why a file of its own: the pilot mode times [pilot]'s cells on the game of a group named "base"
+# (scripts/ste_sweep_l011.py pilot()); the main gate file (configs/ste_l2/ratio_noise_gates.toml) has no such group, and
+# naming one of its sizes "base" would title that size "base case" in the driver's figures
+# (scripts/make_ste_l011_figures.py). This file's [players], [games] blocking entry and [pilot] equal the main file's
+# (tests/test_ste_l29.py), so the pilot's points (pilot.json) project the MAIN plan with
+# scripts/ste_sweep_l011.py project_grid(<the main file>, <points>) (spec, "Pilot and cap"); this file's own pilot.md
+# projection covers only its "base" group and is not read.
+#
+# What it measures: seconds per tick and peak GPU memory at each of the 15 sizes, 72 cells x 1,000 games (every Guard
+# script against every Strike script; at one Strike drone the two duplicates are timed too, so the 54-cell batches there
+# are charged at the 72-cell rate), ticks 20-140 of the noisy blocking game, on the RTX 5090, launched with
+# PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True and under the same GPU sharing the main run will have. A GPU job:
+# scripts/ste_job.py launch --task L2.9 --gpu-h 0.2 ... --pilot --cap-h 0.2. Expected about 0.07 h (15 sizes x 140 ticks
+# at about twice T114's 36-cell rates, plus about 4 s of set-up a size; UNVERIFIED until measured).
+# Simulator: training simulator, tier 1 (fast engine), Starling layer on, the commander reading the noisy estimate, tag off.
+
+[run]
+task = "L2.9"
+kind = "INFO"
+seed = 110000
+games_per_cell = 1000
+cells_per_batch = 72
+ticks_cap = 2400
+device = "cuda"                    # the RTX 5090
+cap_check_every_ticks = 100
+require_projection = true          # not read by --pilot (it fills the main file's table)
+position_noise = "on"              # R70: the pilot times the noisy game
+
+[players]
+guards = ["guard_parked_centre", "guard_parked_ring", "guard_mark_edge", "guard_mark_inside", "guard_mirror", "guard_field", "guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge", "strike_late_low", "strike_late_high"]
+one_strike_duplicates = ["strike_sacrifice", "strike_converge"]
+z_up_info = ["strike_high", "strike_low", "strike_late_low", "strike_late_high"]
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+multi_guard_labels = { guard_parked_centre = "parked (holds starts; = still at 2+ Guards)" }
+
+[games]
+blocking = { file = "configs/ste_l2/blocking_1p15_noise.toml", sha256 = "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf" }
+
+[confounds]
+ring_outside_zone_m = 0.3
+zone_2p4 = "not screened here (a timing pilot)"
+arena_7p5 = "not screened here (a timing pilot)"
+height_offset_cell = "not screened here (a timing pilot)"
+
+[[groups]]
+# The pilot mode reads only this group's game; it is never played as a sweep.
+name = "base"
+role = "sweep"
+factor = "pilot game"
+level = "the noisy blocking game (timing only)"
+game = "blocking"
+size = "5v3"
+guards = "all"
+strikes = "all"
+
+[cut]
+protected = ["base"]
+safety_factor = 1.1
+
+[projection.seconds_per_batch_tick]
+# Not read by --pilot.
+
+[controls]
+stop_on_fail = true
+same_seed_closest_tol_m = 1e-6
+global_checks = ["tags_one_for_one", "paired_starts", "no_nonfinite_actions", "no_tags"]
+
+[shortlist]
+always = []
+info_reference = {}
+candidates = ["base"]
+report_only = []
+max_variants = 1
+trivial_at = 0.8
+tie_window_games = 50
+tie_breaks = ["lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order"]
+
+[clips]
+# Required by the format; the pilot makes no clips.
+cells = [["guard_field_z", "strike_high"]]
+group = "base"
+games = 1
+seed = 680000
+max_ticks = 2400
+speed = 8
+fps = 10
+dpi = 50
+reserve_s = 600                    # = the main file's: project_grid adds the reserve of the file it is given
+
+[pilot]
+# = the main gate file's [pilot] (tests/test_ste_l29.py).
+sizes = ["1v1", "2v1", "3v1", "4v1", "5v1", "1v2", "2v2", "3v2", "4v2", "5v2", "1v3", "2v3", "3v3", "4v3", "5v3"]
+cells_per_batch = [72]
+ticks = 120
+warmup_ticks = 20
+guard_order = ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z", "guard_mark_edge", "guard_mirror", "guard_field", "guard_mark_inside", "guard_parked_ring", "guard_parked_centre"]

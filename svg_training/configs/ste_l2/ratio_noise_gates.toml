@@ -1,0 +1,450 @@
+# STE task L2.9 Ratio test with position noise (INFO; owner ruling R70 point 3, 1 Dec 2026): the gate file, written before
+# any run (STANDARDS section 7; ste_learning/VALIDATION_QC.md section 0), in the sweep driver's format
+# (scripts/ste_sweep_l011.py, logic ste/sweep.py). Spec, written before any run, with the reading, the pilot, the cap
+# rule and the clips: ste_learning/drafts/L2_9_SPEC.md. Shape of T114's gate file (configs/ste_l2/ratio_test_gates.toml,
+# spec ste_learning/drafts/RATIO_TEST_SPEC.md) with R70's changes (task plan ste_learning/drafts/HG_TASK_PLAN.md, "L2.9").
+# Reader scripts/ste_ratio_read.py (its pre-registered reading is [read] below). Edit it only BEFORE the test's first
+# launch; never after a result.
+#
+# What changed against T114 (plan "L2.9" table): the game is configs/ste_l2/blocking_1p15_noise.toml (T114's blocking
+# game + tier 1's nominal position noise, the commander reading the noisy estimate); [run] position_noise = "on" (R70
+# rule, ste/noise_rule.py), the noiseless files only for controls; 9 Guard scripts (+ guard_mirror_z, guard_mark_edge_z,
+# guard_field_z, opponents/height_scripts.py) and 8 Strike scripts (+ strike_late_low, strike_late_high; 6 at one Strike
+# drone): 5 x 54 + 10 x 72 = 990 cells, 1,000 games each (990,000 games), each size's cells in one batch; the control K1
+# (cell_count_band, L2.8c) first; INFO arms of the three _z scripts at 2v1, 3v2, 4v3 on the true-state and the 3-sigma
+# files (role "sensitivity" with strike_start_dz_m = 0, so the reader's size tables never see them; not protected: cut
+# first if the cap runs short); three readings ([read] late_info, z_up_info with the late scripts).
+#
+# Device and time: device "cuda" (the RTX 5090, 32 GB), a GPU job; launch with PYTORCH_CUDA_ALLOC_CONF=
+# expandable_segments:True (T114: without it PyTorch's cache reserved up to 29.7 GiB). The cap is NOT in this file: it
+# goes on the launch command (scripts/ste_job.py launch --gpu-h H ... --cap-h H) and in configs/ste_learning.toml, derived
+# from the pilot by the spec's rule (owner, 2 Dec 2026: "L2.9 cap comes from its pilot"). [projection.seconds_per_batch_tick]
+# is EMPTY until the pilot (configs/ste_l2/ratio_noise_pilot_gates.toml, --pilot) fills it, before the first launch:
+# the pilot's seconds per tick at 72 cells x 1.5 (T114's late-tick factor, MEASURED x 1.47 at 5v3), rounded up to three
+# decimals (T114's rule). With require_projection = true the driver refuses the run until every size is filled
+# (scripts/ste_sweep_l011.py preflight, "fill it from the pilot (QC I3)"). That table is a time estimate, not a gate: it
+# is the only edit allowed after the pilot, and the sha256 pinned at launch is of the filled file.
+#
+# Run notes (LEAD CALL 21 Nov 2026, carried from L0.11): never suspend the machine during a GPU job. K1 runs first here
+# AND as its own short control job before the pilot (configs/ste_l2/ratio_noise_k1_gates.toml): the driver's pilot mode
+# plays no control (scripts/ste_sweep_l011.py pilot()). Simulator: training simulator, tier 1 (fast engine), Starling
+# layer on: commander copy reading the noisy estimate, safety filter on every pair (1000 sweeps, check every 8), fitted
+# PX4 response (exploratory); tag off. The scripts see exact positions (no observation noise), so the _z results are
+# optimistic. Results are "observed in the training simulator".
+
+[run]
+task = "L2.9"
+kind = "INFO"
+seed = 110000                      # T114's game seed (players seed + 101 / + 202): paired starts per size, T114's on CUDA
+games_per_cell = 1000              # VALIDATION_QC section 0 rule 2: at least 1,000 games per condition
+cells_per_batch = 72               # every size's cells in one batch (72 at 2-3 Strike drones, 54 at one); 72,000 games
+ticks_cap = 2400                   # = the game length (120 s of 0.05 s ticks): no game is cut short
+device = "cuda"                    # the RTX 5090 (owner, 2 Dec 2026: runs on the 5090, not the laptop the plan named)
+cap_check_every_ticks = 100        # the cap clock (it reads the pause logs) is read every this many ticks; the stop flag every tick
+require_projection = true          # QC I3: refuse (exit 2) until the pilot fills [projection.seconds_per_batch_tick]
+position_noise = "on"              # R70 point 1 (FIXED): every gated run plays tier 1's position noise
+noiseless_game_files = ["ratio", "zone_2p4_tag_off"]   # K1 (T114's noiseless game) and reach fires (T44's zone 2.4 m file): controls only
+
+[players]
+# T114's six Guard scripts, then the three height-matching ones (R70 point 2, opponents/height_scripts.py); T114's six
+# Strike scripts, then the two late-switch ones. List order breaks ties (the parent before its _z script).
+guards = ["guard_parked_centre", "guard_parked_ring", "guard_mark_edge", "guard_mark_inside", "guard_mirror", "guard_field", "guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge", "strike_late_low", "strike_late_high"]
+one_strike_duplicates = ["strike_sacrifice", "strike_converge"]   # with one Strike drone they fly as strike_straight (L0.11 test)
+z_up_info = ["strike_high", "strike_low", "strike_late_low", "strike_late_high"]   # plan L2.8c item 3: + the two late scripts
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+multi_guard_labels = { guard_parked_centre = "parked (holds starts; = still at 2+ Guards)" }
+
+[games]
+# The game files and their sha256 (tests/test_ste_l29.py keeps these equal to the files). blocking = the main game
+# (ratio_1p15_tag_off.toml + [estimate_error], commander reads the estimate); blocking_true and blocking_3sigma = the
+# INFO arms (commander reads the true state; both sigmas x 3); ratio = T114's noiseless game (K1 only);
+# zone_2p4_tag_off = T44's control file (reach fires only).
+blocking = { file = "configs/ste_l2/blocking_1p15_noise.toml", sha256 = "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf" }
+blocking_true = { file = "configs/ste_l2/blocking_1p15_noise_true.toml", sha256 = "f499e7a729e0b45fc1b21a74abd6333d16779888771c9ace792aaabe804085e2" }
+blocking_3sigma = { file = "configs/ste_l2/blocking_1p15_noise_3sigma.toml", sha256 = "c6ac7624dbae380375007341eaefd72ab32b227945fc72e9bae6e91e2be299c3" }
+ratio = { file = "configs/ste_l2/ratio_1p15_tag_off.toml", sha256 = "13519bc746484b022bb4641975b7cae42b8567228de61e874278440f743ba181" }
+zone_2p4_tag_off = { file = "configs/ste_l011/zone_2p4_tag_off.toml", sha256 = "86613ffd577fa58f56d865d5527d145a181cfa55335a227d583f83933c60ccd7" }
+
+[confounds]
+# The format's required keys.
+ring_outside_zone_m = 0.3
+zone_2p4 = "not screened here; the zone 2.4 m game file is used only by the reach_fires controls (tag off, noiseless)"
+arena_7p5 = "not screened here (the 6.5 m lab arena only)"
+height_offset_cell = "not screened here (strike_start_dz_m is 0 in every INFO arm); the vertical Strike scripts are read with and without (z_up_info), the late ones also alone (late_info)"
+
+# ------------------------------------------------------------------------------------------------ groups, in run order
+# K1 first (a different game shows before any noisy batch), then T114's known-answer controls, then 5v3 and its
+# same-seed replay (a CUDA non-repeat of the noise stream shows after two batches, not after fifteen), then the other 14
+# sizes by Strike drones, then Guard drones, then the six INFO arms (not protected: cut first). Group names: r<n>v<x> =
+# n Guard drones v x Strike drones; i_<file>_<size> = an INFO arm.
+
+[[groups]]
+name = "ctl_k1_2v1"
+role = "control"
+control = "cell_count_band"
+game = "ratio"
+size = "2v1"
+guards = ["guard_mirror"]
+strikes = ["strike_high"]
+expect_min = 0                     # T114 0 of 1,000 (records/2026-12-01_ste_ratio_test_record.md); band 0-5 (plan L2.8c)
+expect_max = 5
+
+[[groups]]
+name = "ctl_k1_3v2"
+role = "control"
+control = "cell_count_band"
+game = "ratio"
+size = "3v2"
+guards = ["guard_field"]
+strikes = ["strike_straight"]
+expect_min = 766                   # T114 818 of 1,000 +- 52 = 3 SD of the difference of two 1,000-game draws (sqrt(2) x 12.2 = 17.2; plan L2.8c)
+expect_max = 870
+
+[[groups]]
+name = "ctl_reach_fires_1v1"
+role = "control"
+control = "reach_fires"
+game = "zone_2p4_tag_off"
+size = "1v1"
+guards = ["zero"]
+strikes = ["strike_straight"]
+ticks = 200
+
+[[groups]]
+name = "ctl_reach_fires_5v3"
+role = "control"
+control = "reach_fires"
+game = "zone_2p4_tag_off"
+size = "5v3"
+guards = ["zero"]
+strikes = ["strike_straight"]
+ticks = 200
+
+[[groups]]
+name = "ctl_stand_still_1v1"
+role = "control"
+control = "stand_still_never_reaches"
+game = "blocking"
+size = "1v1"
+guards = "all"
+strikes = ["zero"]
+ticks = 600
+
+[[groups]]
+name = "ctl_stand_still_5v3"
+role = "control"
+control = "stand_still_never_reaches"
+game = "blocking"
+size = "5v3"
+guards = "all"
+strikes = ["zero"]
+ticks = 600
+
+[[groups]]
+name = "r5v3"
+role = "sweep"
+factor = "team size"
+level = "5 Guard v 3 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "5v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "ctl_same_seed"
+role = "control"
+control = "same_seed_twice"
+of_group = "r5v3"
+of_batch = 0
+
+[[groups]]
+name = "r1v1"
+role = "sweep"
+factor = "team size"
+level = "1 Guard v 1 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "1v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r2v1"
+role = "sweep"
+factor = "team size"
+level = "2 Guard v 1 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "2v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r3v1"
+role = "sweep"
+factor = "team size"
+level = "3 Guard v 1 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "3v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r4v1"
+role = "sweep"
+factor = "team size"
+level = "4 Guard v 1 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "4v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r5v1"
+role = "sweep"
+factor = "team size"
+level = "5 Guard v 1 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "5v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r1v2"
+role = "sweep"
+factor = "team size"
+level = "1 Guard v 2 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "1v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r2v2"
+role = "sweep"
+factor = "team size"
+level = "2 Guard v 2 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "2v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r3v2"
+role = "sweep"
+factor = "team size"
+level = "3 Guard v 2 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "3v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r4v2"
+role = "sweep"
+factor = "team size"
+level = "4 Guard v 2 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "4v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r5v2"
+role = "sweep"
+factor = "team size"
+level = "5 Guard v 2 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "5v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r1v3"
+role = "sweep"
+factor = "team size"
+level = "1 Guard v 3 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "1v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r2v3"
+role = "sweep"
+factor = "team size"
+level = "2 Guard v 3 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "2v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r3v3"
+role = "sweep"
+factor = "team size"
+level = "3 Guard v 3 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "3v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r4v3"
+role = "sweep"
+factor = "team size"
+level = "4 Guard v 3 Strike, blocking game with position noise (tag off)"
+game = "blocking"
+size = "4v3"
+guards = "all"
+strikes = "all"
+
+# The INFO arms (plan "L2.9": the best _z script's cells at 2v1, 3v2, 4v3 on the true-state and the 3-sigma files). The
+# best _z script is not known before the run, so all three _z scripts are played against every Strike script and the
+# reading picks the best by the spec's rule. Same seed and size as the main groups: the same starts (paired_starts
+# checks it), so a cell differs from its main cell only in the noise file.
+[[groups]]
+name = "i_true_2v1"
+role = "sensitivity"
+factor = "INFO arm: commander reads the true state"
+level = "2 Guard v 1 Strike, blocking_1p15_noise_true.toml (INFO, EXPLORATORY)"
+game = "blocking_true"
+size = "2v1"
+guards = ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = "all"
+strike_start_dz_m = 0.0            # no start offset: the start draw is untouched (ste/sweep.py SweepGame._draw_starts)
+
+[[groups]]
+name = "i_true_3v2"
+role = "sensitivity"
+factor = "INFO arm: commander reads the true state"
+level = "3 Guard v 2 Strike, blocking_1p15_noise_true.toml (INFO, EXPLORATORY)"
+game = "blocking_true"
+size = "3v2"
+guards = ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = "all"
+strike_start_dz_m = 0.0
+
+[[groups]]
+name = "i_true_4v3"
+role = "sensitivity"
+factor = "INFO arm: commander reads the true state"
+level = "4 Guard v 3 Strike, blocking_1p15_noise_true.toml (INFO, EXPLORATORY)"
+game = "blocking_true"
+size = "4v3"
+guards = ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = "all"
+strike_start_dz_m = 0.0
+
+[[groups]]
+name = "i_3sigma_2v1"
+role = "sensitivity"
+factor = "INFO arm: both noise sigmas x 3"
+level = "2 Guard v 1 Strike, blocking_1p15_noise_3sigma.toml (INFO bracket, EXPLORATORY)"
+game = "blocking_3sigma"
+size = "2v1"
+guards = ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = "all"
+strike_start_dz_m = 0.0
+
+[[groups]]
+name = "i_3sigma_3v2"
+role = "sensitivity"
+factor = "INFO arm: both noise sigmas x 3"
+level = "3 Guard v 2 Strike, blocking_1p15_noise_3sigma.toml (INFO bracket, EXPLORATORY)"
+game = "blocking_3sigma"
+size = "3v2"
+guards = ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = "all"
+strike_start_dz_m = 0.0
+
+[[groups]]
+name = "i_3sigma_4v3"
+role = "sensitivity"
+factor = "INFO arm: both noise sigmas x 3"
+level = "4 Guard v 3 Strike, blocking_1p15_noise_3sigma.toml (INFO bracket, EXPLORATORY)"
+game = "blocking_3sigma"
+size = "4v3"
+guards = ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = "all"
+strike_start_dz_m = 0.0
+
+# ------------------------------------------------------------------------------------------------ the cut
+[cut]
+# Every control and every size is protected; the six INFO arms are not (cut from the end if the projection does not fit
+# the cap left: scripts/ste_sweep_l011.py project_cuts).
+protected = ["ctl_k1_2v1", "ctl_k1_3v2", "ctl_reach_fires_1v1", "ctl_reach_fires_5v3", "ctl_stand_still_1v1", "ctl_stand_still_5v3", "r5v3", "ctl_same_seed", "r1v1", "r2v1", "r3v1", "r4v1", "r5v1", "r1v2", "r2v2", "r3v2", "r4v2", "r5v2", "r1v3", "r2v3", "r3v3", "r4v3"]
+safety_factor = 1.1
+
+[projection.seconds_per_batch_tick]
+# EMPTY until the pilot (header): one line per size, "<size>" = the pilot's seconds per tick at 72 cells x 1.5, rounded
+# up to three decimals, each with its measured value in a comment, as T114's table.
+
+# ------------------------------------------------------------------------------------------------ the controls
+[controls]
+# Known answers; a failure stops the run (exit 6 CONTROL_FAILED, terminal). no_tags: the tag never fires, in every game of
+# every group. On CUDA the same-seed control compares outcome, end step, tags, Strike drones left and starts exactly and
+# the closest approach within the tolerance below (L0.11's value): with the noise on it also checks that the estimate
+# error stream repeats from the seed. paired_starts: one start set per size over every game file played at that size
+# (K1's noiseless file, the noisy main file and the two INFO files draw the same starts; tests/test_ste_l29.py).
+stop_on_fail = true
+same_seed_closest_tol_m = 1e-6
+global_checks = ["tags_one_for_one", "paired_starts", "no_nonfinite_actions", "no_tags"]
+
+# ------------------------------------------------------------------------------------------------ H, R, g* and s* per size
+[shortlist]
+# Nothing is chosen here: the driver's rule computes, for each size as a "variant", H (the best Guard script's worst
+# hold), R, g* and s*, with and without the z_up_info columns. The ratio reading is the reader's ([read], spec).
+always = []
+info_reference = {}
+candidates = ["r1v1", "r2v1", "r3v1", "r4v1", "r5v1", "r1v2", "r2v2", "r3v2", "r4v2", "r5v2", "r1v3", "r2v3", "r3v3", "r4v3", "r5v3"]
+report_only = []
+max_variants = 15
+trivial_at = 0.8
+tie_window_games = 50
+tie_breaks = ["lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order"]
+
+# ------------------------------------------------------------------------------------------------ videos (STANDARDS section 8)
+[clips]
+# The driver's own clips, chosen before the run (CPU replays inside the job, the noisy main game, the clip seed's own
+# starts): at 3v2 the field-facing height Guard against the Strike script that climbs first and against the one that
+# drops late, and its parent against the climber (the over pass the _z scripts are meant to stop). The reader's clips
+# (per size, the best Guard script against its hardest Strike script) and the spec's extra 2-D and 3-D picks follow.
+cells = [["guard_field_z", "strike_high"], ["guard_field_z", "strike_late_low"], ["guard_field", "strike_high"]]
+group = "r3v2"
+games = 2
+seed = 680000
+max_ticks = 2400
+speed = 8                          # game steps per drawn frame: at 10 frames/s, 4 x real time
+fps = 10
+dpi = 50
+reserve_s = 600
+
+# ------------------------------------------------------------------------------------------------ the pilot
+[pilot]
+# Run with configs/ste_l2/ratio_noise_pilot_gates.toml (the pilot mode needs a group named "base"; this file has none),
+# whose [pilot] equals this one (tests/test_ste_l29.py), so scripts/ste_sweep_l011.py project_grid(this file, the pilot's
+# points) projects THIS plan. Every size at 72 cells (54-cell batches at one Strike drone are charged at the 72-cell rate).
+sizes = ["1v1", "2v1", "3v1", "4v1", "5v1", "1v2", "2v2", "3v2", "4v2", "5v2", "1v3", "2v3", "3v3", "4v3", "5v3"]
+cells_per_batch = [72]
+ticks = 120
+warmup_ticks = 20
+guard_order = ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z", "guard_mark_edge", "guard_mirror", "guard_field", "guard_mark_inside", "guard_parked_ring", "guard_parked_centre"]
+
+# ------------------------------------------------------------------------------------------------ the reading (pre-registered)
+[read]
+# Read by scripts/ste_ratio_read.py only (ste/ratio.py load_read; the driver ignores it). Spec ste_learning/drafts/
+# L2_9_SPEC.md, "Reading". Three readings: every Strike script; without late_info; without z_up_info (the four vertical
+# scripts). No t70_* keys: the noisy game is not T70's (optional as a whole since L2.8c).
+defended_line = 0.5                # R68: "defended" = the best Guard script holds at least 50 % (owner's "yeah")
+defended_on = "wilson_low"         # as T114: read on the Wilson 95 % lower bound (the point estimate is shown beside it)
+min_dz_m = 0.05                    # as T114 (PROPOSED): over / under needs the Strike drone at least 5 cm above / below
+clear_margin_m = 0.5               # as T114 (PROPOSED): "clear" = no Guard drone within 1.10 + 0.5 = 1.60 m in 3-D
+late_info = ["strike_late_low", "strike_late_high"]   # plan L2.8c item 2: the reading without the late scripts
+# The reader's clips (2-D with the height panel, CPU, the clip seed's own starts, never the scoring starts): per size the
+# best Guard script against its hardest Strike script, the first reach and the first hold among clip_games games.
+clip_seed = 680000
+clip_games = 4
+clip_max_ticks = 2400
+clip_speed = 8
+clip_fps = 10
+clip_dpi = 50

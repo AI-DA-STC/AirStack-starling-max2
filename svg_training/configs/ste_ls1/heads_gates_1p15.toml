@@ -1,0 +1,211 @@
+# STE route 3, stage LS1, job group LS1.4 at the 1.15 m tag: head training on the skill network (R40). The two heads
+# (team strategy, drone skill) of route 2's skills route are trained again, with each chosen skill flown by the
+# distilled skill network of its team in place of the script. Plan: ste_learning/drafts/LS14_1P15_PLAN.md sections
+# 1 to 3 and 6 (job 0a). TEMPLATE: it holds one FILL_ mark ([run0] skills_reach_min, the net ceiling, job 2) and
+# the driver refuses it, pilot included, while the mark is left (exit 2, exploit.unfilled).
+#
+# This file is configs/ste_ls1/skills_seed1_gates_1p15.toml (route 2 seed 1 at 1.15 m) with only the keys of
+# configs/ste_ls1/heads_gates.toml's own list changed, and so heads_gates.toml (1.6 m) moved to 1.15 m as
+# skills_gates_1p15.toml moved configs/ste_l3/skills_gates.toml (tests/test_ste_ls1_heads_1p15_files.py checks both):
+#   [learner] skill_source    "net" (route 3, R40);
+#   [learner.skill_net]       the networks of record (LS1.2 DISTILLED both teams T102, LS1.3 export PASS T104):
+#                             ste_provisional/skill_nets/2026-11-30_ls1_{guard,strike}/, sha256 as
+#                             ste_provisional/SHA256SUMS (MEASURED); fitted at tag_1p15 (game sha256 b2e09683...);
+#   [variants] base_s2        route 2's second training pair (skills_seed2_gates_1p15.toml's seeds, its own run 0
+#                             run0_seed, owner R46), scored on the tag_1p15 reference cells (reference_variant
+#                             "tag_1p15", not "base" as at 1.6 m: T50's reference has no variant base);
+#   [verdict] order           both variants;
+#   [run0] per_variant        true (owner R46, option B of OQ-1: a run 0 per training pair on both arms);
+#   [run0] skills_reach_min   FILL until the net ceiling (job 2: scripts/ste_l3_run0_ceiling.py and its oracle
+#                             check on this file, CPU); route 2's 0.916 is the scripts' mark and is not copied;
+#   [reading]                 the LS1.4 reading rule; margin_pooled 0.03 and margin_cell 0.02 (FIXED, owner R64,
+#                             1 Dec 2026, option B of the plan's section 6).
+# Carried from the seed-1 file (and so different from heads_gates.toml): [reference] T50's (1.15 m), [games]
+# tag_1p15 only, both variants on game tag_1p15 with g* guard_field, [run0] opponent "guard_parked_ring" (FIXED,
+# owner R58 (a)); [run] task "LS1.4" (cap 5.5 GPU-h, FIXED, owner R57).
+# Why new files: skills_gates_1p15.toml (sha256 9d5bcf92...) is pinned by distil_gates_1p15.toml (T98-T102),
+# calibration_1p15.toml (T95) and calibration_topup_1p15.toml (T96); R58's text names that file's [run0], carried
+# here instead (the plan's section 1). Labels: FIXED (an owner ruling), MEASURED (a run file), PROPOSED (the lead's).
+# FILL STEP still open (job 1, R2-P: route 2's pilot at 1.15 m, plan section 3): [trainer] side_overrides.strike
+# (the pre-registered rule over the probes against g* = guard_field; T41's recipe {} until then) and [trainer]
+# game_steps_per_run (550 M, route 2's 1.6 m budget, confirmed at the 1.15 m rate). They are not FILL_ marks: the
+# loader takes only a table of override keys and a number there, and route 2's pilot itself runs on the seed-1 file
+# (the read accepts a pilot run before the fill, ste_l6_read.FILL_FIELDS). Whatever the pilot picks goes into all
+# three LS1.4 files (skills_seed1_gates_1p15.toml, skills_seed2_gates_1p15.toml, heads_gates_1p15.toml) before any
+# hash or ceiling: the arms share recipe and budget (ste_ls1_read.pair_gates).
+# The route 3 pilot LS1.4-P is a check of that recipe and budget, not a fill (ste_exploit_l012.net_pilot_problem).
+# Order (plan section 5): job 1 (route 2's pilot) fills the recipe in all three files, job 2 sets the run 0 mark here,
+# then the three files are hashed together before LS1.4-P (job 3).
+#
+# Simulator: training simulator, tier 1 (fast engine), Starling layer on; study tag on; observed in the training
+# simulator. Not for flight.
+
+[run]
+task = "LS1.4"                    # FIXED (owner R57, 28 Nov 2026): the budget key ([budget_ls], configs/ste_learning.toml; cap 5.5 GPU-h)
+kind = "INFO"                      # a pipeline check (R23): the reads are INFO; the CONTROLS are gated (exit 6)
+device = "cuda"
+size = "3v3"                       # G0's main game
+eval_games = 1000                  # VALIDATION_QC section 0 rule 2; T44's 1,000 starts (the skills run 0 mark needs 1,000)
+ticks_cap = 2400                   # the game length (120 s): no evaluation game is cut short
+curve_seed = 140900                # learning-curve evaluations: their own starts (never the scoring starts)
+curve_games = 256
+clip_seed = 140950                 # videos: their own starts (CPU)
+cap_check_every_ticks = 100
+
+[reference]
+file = "configs/ste_l012b/screen_reference.npz"
+sha256 = "49014000d07e8b52ae579deb325dad53d98c5020f533026dfbff778f306b2296"
+start_sha256 = "5aeba7ab2b582f2973034c8203c17ed3e8239fef7029a1f991fe95b82369843c"
+t44_gates_sha256 = "881375f054a78ae33c7fd330e271a4e3b27a0a1cf3d58eca4b893cdca8ce2479"
+t44_record = "records/2026-11-21_ste_l012b_screen_record.md"
+t44_run = "2026-11-21_ste_l012b_screen"
+
+[games]
+tag_1p15 = { file = "configs/ste_l011/tag_1p15.toml", sha256 = "b2e09683f7088964a7d1ca15dfc9c98d1e04c15e96b14196d6971afb75f27580" }
+
+[players]
+guards = ["guard_parked_centre", "guard_parked_ring", "guard_mark_edge", "guard_mirror", "guard_field"]
+strikes = ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge"]
+z_up_info = ["strike_high", "strike_low"]
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+
+[variants]
+base = { game = "tag_1p15", reference_variant = "tag_1p15", g_star = "guard_field", s_star = "strike_straight", role = "route 3 at the 1.15 m tag (R51)", train_seed = { strike = 140201, guard = 140202 }, extra_eval_opponents = { strike = [], guard = [] } }
+base_s2 = { game = "tag_1p15", reference_variant = "tag_1p15", g_star = "guard_field", s_star = "strike_straight", role = "LS1.4 route 3 at the 1.15 m tag, the second training pair (route 2 seed 2)", train_seed = { strike = 140211, guard = 140212 }, extra_eval_opponents = { strike = [], guard = [] }, run0_seed = 140213 }
+
+[trainer]
+# T46's recipe (configs/ste_l1/l110_gates.toml, record T46): skrl IPPO, one network per drone slot.
+algorithm = "IPPO"
+decision_ticks = 12                # one learner decision per 0.6 s (finding L011-F1); the skills route holds its choice
+num_games = 16384                  # T46 and L1.10's size (fits the laptop's 12 GB and the RTX 5090)
+game_steps_per_run = 550_000_000  # FILL STEP (header; job 1): route 2's 1.6 m budget until route 2's 1.15 m pilot confirms it
+rollouts = 32
+learning_epochs = 5
+mini_batches = 4
+learning_rate = 3.0e-4
+hidden = [128, 128]
+init_log_std = -1.6
+frozen_log_std_axes = ["yaw"]
+zero_mean_init = true              # the skills route then sets p(free) = 0.5 (ste/two_level.free_start_bias)
+discount_factor = 0.99
+gae_lambda = 0.95
+entropy_loss_scale = 0.0           # the velocity route's (the T41 recipe); the skills route uses [learner.entropy_scale]
+value_loss_scale = 2.5
+ratio_clip = 0.2
+value_clip = 0.2
+grad_norm_clip = 0.5
+shaping_weight = 0.0
+strike_fallback = { shaping_weight = 1.0 }
+strike_fallback_label = "shaped Strike recipe"
+side_overrides = { strike = {}, guard = {} }   # FILL STEP (header; job 1): strike from route 2's 1.15 m pilot (T41's recipe until then)
+checkpoint_every_updates = 1
+curve_every_updates = 10
+final_reserve_s = 600
+final_reserve_factor = 2.0
+clip_reserve_s = 120
+
+[controls]
+stop_on_fail = true
+replay_count_tol_cuda_games = 10
+replay_differ_tol_cuda_games = 20
+
+[verdict]
+band = 0.2
+gain_rule = "intervals_disjoint"
+learned_rule = "trained_low_above_untrained_high"
+order = ["base", "base_s2"]
+strike_not_launched = "run 0 FAIL: the trainer did not learn the easy Strike task (against the parked Guard) at the run budget; no Strike run was launched"
+follow_up_seeds = []
+
+[videos]
+games = 4
+keep = 2
+max_ticks = 2400
+speed = 8
+fps = 10
+dpi = 50
+
+[pilot]
+variant = "base"
+num_games = [8192, 16384, 32768]
+updates = 1
+warmup_updates = 1
+probes = [{ side = "strike" }, { side = "strike", opponent = "guard_parked_centre" }, { side = "strike", shaping_weight = 1.0 },
+          { side = "strike", shaping_weight = 1.0, opponent = "guard_parked_centre" }]
+probe_num_games = 16384
+timing_batches = [{ variant = "base", side = "strike" }]
+probe_updates = 3
+
+[run0]
+per_variant = true                 # owner R46 (option B of OQ-1): a run 0 per variant, --run0 --variant <v>; each
+#   Strike run reads the run 0 of its own variant; base trains [run0] train_seed, base_s2 its run0_seed (the C8 pair)
+variant = "base"
+opponent = "guard_parked_ring"         # FIXED (owner R58 (a), 28 Nov 2026): a plumbing check at 1.15 m
+script = "strike_straight"
+margin = 0.05                      # the velocity route's criterion (L0.12's): scripted strike_straight's reach - 0.05
+train_seed = 140203                # route 2 seed 1's run 0 trains the same (skills_seed1_gates_1p15.toml): the arms pair by seed
+skills_reach_min = "FILL_NET_CEILING_JOB2"
+#   FILL (plan section 2, job 2): the network's own run 0 mark, set by the net ceiling
+#   (scripts/ste_l3_run0_ceiling.py on this file against guard_parked_ring, then --oracle-check; CPU,
+#   0 GPU-h): the network's best constant choice's reaches less the margin x 1,000, above the untrained
+#   network team's Wilson upper bound. Not set: no route 3 run 0 or Strike run, the lead brings options
+#   to the owner. FAIL never overridden; route 3 Strike runs launch on PASS only
+
+[pool]
+# Both routes train against every script of the other team except random, one drawn per game (lead's answers 2-3 of
+# slice 3; ste/pool.OpponentPool), the same draw per (slot, game number) in every file. Run 0 keeps its parked Guard.
+enabled = true
+seed = 140001
+
+[learner]
+action = "skills"
+choice = "two_level"              # owner R30: a team strategy, with individual drone skills
+skill_source = "net"               # route 3 (R40): the skill network flies the chosen skill (LS1-M1-T4, plan C4)
+mask_absent = true                # the absent-drone mask on (both routes alike)
+
+[learner.team_strategies]
+strike = ["strike_sacrifice", "strike_converge"]
+guard = ["guard_parked_ring", "guard_field"]
+
+[learner.drone_skills]
+strike = ["strike_straight", "strike_flank", "strike_high", "strike_low"]   # strike_straight first: run 0's known answer
+guard = ["guard_parked_centre", "guard_mark_edge", "guard_mirror"]          # list A (lead, 24 Nov 2026)
+
+[learner.entropy_scale]
+# 0.01 per head (lead, 24 Nov 2026), fixed before the pilot. No kl_threshold is set (the recipe's 0, off); if one is
+# ever set for this route, it is set for the SUM of the two per-head KLs (each a mean over its masked-in samples), which
+# triggers earlier than the same number in stock skrl (ste/two_level.py; L3_SLICE3_DESIGN.md revision, QC S1).
+team = 0.01
+drone = 0.01
+
+[learner.skill_net]
+# The networks of record (LS1.2 DISTILLED both teams, T102; LS1.3 export PASS, T104), bundled in ste_provisional/ and
+# listed in ste_provisional/SHA256SUMS; both pin the game file tag_1p15.toml (b2e09683...), checked by the driver's
+# preflight (skill_net.net_problems).
+strike = { file = "ste_provisional/skill_nets/2026-11-30_ls1_strike/skill_net_strike.pt", sha256 = "959fb42ff0f077e163a456a565f7fa4e0e06c3160afd34abc2d6a12723882b14" }
+guard = { file = "ste_provisional/skill_nets/2026-11-30_ls1_guard/skill_net_guard.pt", sha256 = "363088883b088fd1c40dadf893f9e160821b3e9548b5147c9f645ccf233b91a3" }
+
+[reading]
+# The LS1.4 reading rule (workflow section 6; plan LS1-M4-T1 and LS1-M4-T5; LS14_1P15_PLAN.md section 6), hashed
+# with this file before the pilot LS1.4-P. scripts/ste_ls1_read.py reads these keys (its 1.15 m file set, manifest
+# tag "1p15"); no margin is typed in code.
+#   Strike: the run 0 cell (reaches against guard_parked_ring at 1.15 m, R58). A pair's score is the mean of its run
+#     0's last last_reads reads, the gap against the same pair's route 2 run 0 judged with margin_cell (OP-34).
+#     Under option B (owner R46) each of the two training pairs has its own run 0 on both arms, so the Strike read
+#     is two against two and the two-pair rule applies as written.
+#   Guard: the pooled row of the final INFO batch, paired start by start (OP-30 (a)), judged with margin_pooled; the
+#     per-cell gaps against margin_cell are INFO, never gated (two pairs carry no per-cell verdict).
+#   Departure from workflow section 6 (W3): a run of record saves only curve.json reads (256 games on the curve starts
+#     against one opponent) and one final batch, so its last three reads are not paired start by start. The Guard
+#     score is therefore the final batch's pooled row (OP-30 (a)); the lowest of the last last_reads curve.json reads
+#     (min_last_reads) is written beside each score as INFO.
+#   Rule: "no drop beyond the margin" when the mean of route 3's pairs is at least route 2's mean less the margin and
+#     each route 3 pair is at least route 2's lower pair less the margin; "below" when route 3's mean is under route
+#     2's by more than twice the margin; otherwise INCONCLUSIVE, and a third pair per arm is announced.
+# margin_pooled and margin_cell: FIXED (owner R64, 1 Dec 2026: "Middle", option B of LS14_1P15_PLAN.md section 6).
+# last_reads PROPOSED (workflow section 6: the mean of the last three reads); strike_read "run0" (workflow section 6,
+# OP-34).
+margin_pooled = 0.03              # FIXED (owner R64): the Guard read (pooled row)
+margin_cell = 0.02                # FIXED (owner R64): the Strike read (run 0 cell); the Guard per-cell flags (INFO)
+last_reads = 3
+strike_read = "run0"

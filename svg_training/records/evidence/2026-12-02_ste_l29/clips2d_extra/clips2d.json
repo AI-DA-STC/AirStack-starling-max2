@@ -1,0 +1,438 @@
+{
+ "what": "STE L2.9 extra 2-D clips (spec Videos, 2-D item 3)",
+ "spec": "ste_learning/drafts/L2_9_SPEC.md",
+ "run": "2026-12-02_ste_l29_main",
+ "clip_seed": 680000,
+ "clip_games": 4,
+ "max_ticks": 2400,
+ "device": "cpu",
+ "commit": "3d156d824973",
+ "rule": "the first reach and the first hold among the clip games, each if one exists",
+ "cells": [
+  {
+   "size": "2v1",
+   "cell": [
+    "guard_field_z",
+    "strike_high"
+   ],
+   "outcomes": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "gifs": [
+    {
+     "kind": "hold",
+     "clip_game": 0,
+     "end_s": 120.0,
+     "file": "videos2d/l29_2v1_guard_field_z_v_strike_high_hold.gif",
+     "bytes": 1023720
+    }
+   ],
+   "missing": [
+    "reach"
+   ]
+  },
+  {
+   "size": "2v1",
+   "cell": [
+    "guard_field_z",
+    "strike_low"
+   ],
+   "outcomes": [
+    2,
+    2,
+    1,
+    2
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 2,
+     "end_s": 4.15,
+     "file": "videos2d/l29_2v1_guard_field_z_v_strike_low_reach.gif",
+     "bytes": 70012
+    },
+    {
+     "kind": "hold",
+     "clip_game": 0,
+     "end_s": 120.0,
+     "file": "videos2d/l29_2v1_guard_field_z_v_strike_low_hold.gif",
+     "bytes": 1084328
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "2v1",
+   "cell": [
+    "guard_field_z",
+    "strike_late_low"
+   ],
+   "outcomes": [
+    1,
+    1,
+    1,
+    2
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 0,
+     "end_s": 4.3,
+     "file": "videos2d/l29_2v1_guard_field_z_v_strike_late_low_reach.gif",
+     "bytes": 73777
+    },
+    {
+     "kind": "hold",
+     "clip_game": 3,
+     "end_s": 120.0,
+     "file": "videos2d/l29_2v1_guard_field_z_v_strike_late_low_hold.gif",
+     "bytes": 1023588
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "2v1",
+   "cell": [
+    "guard_field_z",
+    "strike_late_high"
+   ],
+   "outcomes": [
+    2,
+    2,
+    1,
+    2
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 2,
+     "end_s": 4.05,
+     "file": "videos2d/l29_2v1_guard_field_z_v_strike_late_high_reach.gif",
+     "bytes": 70603
+    },
+    {
+     "kind": "hold",
+     "clip_game": 0,
+     "end_s": 120.0,
+     "file": "videos2d/l29_2v1_guard_field_z_v_strike_late_high_hold.gif",
+     "bytes": 1066452
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "2v1",
+   "cell": [
+    "guard_field",
+    "strike_high"
+   ],
+   "outcomes": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 0,
+     "end_s": 4.4,
+     "file": "videos2d/l29_2v1_guard_field_v_strike_high_reach.gif",
+     "bytes": 74206
+    }
+   ],
+   "missing": [
+    "hold"
+   ]
+  },
+  {
+   "size": "3v2",
+   "cell": [
+    "guard_field_z",
+    "strike_high"
+   ],
+   "outcomes": [
+    2,
+    2,
+    1,
+    2
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 2,
+     "end_s": 81.45,
+     "file": "videos2d/l29_3v2_guard_field_z_v_strike_high_reach.gif",
+     "bytes": 883498
+    },
+    {
+     "kind": "hold",
+     "clip_game": 0,
+     "end_s": 120.0,
+     "file": "videos2d/l29_3v2_guard_field_z_v_strike_high_hold.gif",
+     "bytes": 1125957
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "3v2",
+   "cell": [
+    "guard_field_z",
+    "strike_low"
+   ],
+   "outcomes": [
+    2,
+    2,
+    1,
+    2
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 2,
+     "end_s": 81.55000000000001,
+     "file": "videos2d/l29_3v2_guard_field_z_v_strike_low_reach.gif",
+     "bytes": 885214
+    },
+    {
+     "kind": "hold",
+     "clip_game": 0,
+     "end_s": 120.0,
+     "file": "videos2d/l29_3v2_guard_field_z_v_strike_low_hold.gif",
+     "bytes": 1119809
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "3v2",
+   "cell": [
+    "guard_field_z",
+    "strike_late_low"
+   ],
+   "outcomes": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "gifs": [
+    {
+     "kind": "hold",
+     "clip_game": 0,
+     "end_s": 120.0,
+     "file": "videos2d/l29_3v2_guard_field_z_v_strike_late_low_hold.gif",
+     "bytes": 1490869
+    }
+   ],
+   "missing": [
+    "reach"
+   ]
+  },
+  {
+   "size": "3v2",
+   "cell": [
+    "guard_field_z",
+    "strike_late_high"
+   ],
+   "outcomes": [
+    2,
+    2,
+    1,
+    2
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 2,
+     "end_s": 81.45,
+     "file": "videos2d/l29_3v2_guard_field_z_v_strike_late_high_reach.gif",
+     "bytes": 918284
+    },
+    {
+     "kind": "hold",
+     "clip_game": 0,
+     "end_s": 120.0,
+     "file": "videos2d/l29_3v2_guard_field_z_v_strike_late_high_hold.gif",
+     "bytes": 1126301
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "3v2",
+   "cell": [
+    "guard_field",
+    "strike_high"
+   ],
+   "outcomes": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 0,
+     "end_s": 6.1000000000000005,
+     "file": "videos2d/l29_3v2_guard_field_v_strike_high_reach.gif",
+     "bytes": 107132
+    }
+   ],
+   "missing": [
+    "hold"
+   ]
+  },
+  {
+   "size": "4v3",
+   "cell": [
+    "guard_mark_edge_z",
+    "strike_high"
+   ],
+   "outcomes": [
+    1,
+    2,
+    2,
+    1
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 0,
+     "end_s": 3.5,
+     "file": "videos2d/l29_4v3_guard_mark_edge_z_v_strike_high_reach.gif",
+     "bytes": 65195
+    },
+    {
+     "kind": "hold",
+     "clip_game": 1,
+     "end_s": 120.0,
+     "file": "videos2d/l29_4v3_guard_mark_edge_z_v_strike_high_hold.gif",
+     "bytes": 1198945
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "4v3",
+   "cell": [
+    "guard_mark_edge_z",
+    "strike_low"
+   ],
+   "outcomes": [
+    1,
+    2,
+    2,
+    1
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 0,
+     "end_s": 3.75,
+     "file": "videos2d/l29_4v3_guard_mark_edge_z_v_strike_low_reach.gif",
+     "bytes": 72532
+    },
+    {
+     "kind": "hold",
+     "clip_game": 1,
+     "end_s": 120.0,
+     "file": "videos2d/l29_4v3_guard_mark_edge_z_v_strike_low_hold.gif",
+     "bytes": 1224883
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "4v3",
+   "cell": [
+    "guard_mark_edge_z",
+    "strike_late_low"
+   ],
+   "outcomes": [
+    1,
+    2,
+    2,
+    1
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 0,
+     "end_s": 3.6500000000000004,
+     "file": "videos2d/l29_4v3_guard_mark_edge_z_v_strike_late_low_reach.gif",
+     "bytes": 82701
+    },
+    {
+     "kind": "hold",
+     "clip_game": 1,
+     "end_s": 120.0,
+     "file": "videos2d/l29_4v3_guard_mark_edge_z_v_strike_late_low_hold.gif",
+     "bytes": 2172487
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "4v3",
+   "cell": [
+    "guard_mark_edge_z",
+    "strike_late_high"
+   ],
+   "outcomes": [
+    1,
+    2,
+    2,
+    1
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 0,
+     "end_s": 3.5,
+     "file": "videos2d/l29_4v3_guard_mark_edge_z_v_strike_late_high_reach.gif",
+     "bytes": 68531
+    },
+    {
+     "kind": "hold",
+     "clip_game": 1,
+     "end_s": 120.0,
+     "file": "videos2d/l29_4v3_guard_mark_edge_z_v_strike_late_high_hold.gif",
+     "bytes": 1179030
+    }
+   ],
+   "missing": []
+  },
+  {
+   "size": "4v3",
+   "cell": [
+    "guard_mark_edge",
+    "strike_high"
+   ],
+   "outcomes": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "gifs": [
+    {
+     "kind": "reach",
+     "clip_game": 0,
+     "end_s": 3.4000000000000004,
+     "file": "videos2d/l29_4v3_guard_mark_edge_v_strike_high_reach.gif",
+     "bytes": 69328
+    }
+   ],
+   "missing": [
+    "hold"
+   ]
+  }
+ ]
+}

@@ -122,7 +122,7 @@ script holds against every Strike script".
 
 - **defended**: the best Guard script's worst hold has its Wilson 95 % lower bound ≥ 50 %;
 - **not defended**: its upper bound < 50 %;
-- **cannot tell**: the interval holds 50 % (at 1,000 games: point estimates from 46.9 % to 53.0 %; 531 holds is the first "defended", 468 the first "not defended").
+- **cannot tell**: the interval holds 50 % (at 1,000 games: 470 to 530 holds, 47.0 % to 53.0 %; 531 holds is the first "defended", 469 the highest "not defended"; corrected before the run after QC).
 
 Why the lower bound and not the point estimate: the best Guard script is the highest of six worst cases on one seed and
 one start set, which pushes its point estimate up; calling a size defended only when the data exclude a hold below 50 %

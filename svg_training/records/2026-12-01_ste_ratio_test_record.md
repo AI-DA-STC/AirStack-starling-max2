@@ -116,6 +116,18 @@ Attackers flying high or low beat every Guard script at every size: with every S
 
 **Caveat**: tier 1's vertical response is not fitted (`z_up_info`), so strike_high and strike_low are exploratory and the height result cannot be trusted as a measure of real vertical flight; on the physics drone a 1 mm offset flipped over/under outcomes (T13, spec). The ratio without them is the less exposed number, and the heat map shows both readings.
 
+## Later finding: position noise (1 Dec 2026, scratch probes, not of record)
+
+The game file played here has no `[estimate_error]` block, so every drone's height is exact and every Guard and Strike
+drone flies at the same 1.20 m. An advisor's CPU probes after this record (200 games a cell, seed 110000, tier 1's
+nominal estimate error σ 0.0099 m added; scratch, not of record, `ste_learning/drafts/HEIGHT_GUARD_DESIGN.md` review)
+found that with about 1 cm of noise the Guard scripts lose almost every game **even against level attackers** (2v1
+guard_mirror v strike_straight 200 → 4 of 200; 3v2 guard_field v strike_straight 170 → 0 of 200): the block in this
+record works because the drones sit at exactly equal heights (as `docs/notes/2026-11-17_s2b_vertical_pass_note.md`
+found for S2b). **Read the "n = x + 1 against level attackers" result as a noiseless result only.** A height-matching
+Guard rule held about 75–90 % at 2v1 and 3v2 with the noise, about 34–38 % at 4v3 (same probes). A ratio test of
+record with the noise on and the height-matching scripts is proposed (lead, 1 Dec 2026; owner's go pending).
+
 ## Deviations
 
 - The spec's "cannot tell" range was corrected before the run after QC (commit `b43b20ec`): 470 to 530 holds.

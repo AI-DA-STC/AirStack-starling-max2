@@ -4,13 +4,37 @@ INTERNAL · the lab's AI-assistant hand-over notes: where the work stands, what 
 
 > **How to use this file.** Read it at the start of a session, after [../../CLAUDE.md](../../CLAUDE.md).
 > §4 is the current state, §5 is what is waiting on people. Update both before you stop.
-> Last updated: 1 December 2026 (later), on the home RTX 5090 (LS1.4 at 1.15 m: NO DROP on both teams, T109–T112, 3.10 of 6.5 GPU-h; before: 1 December 2026 LS1.4 prep T105–T108)
+> Last updated: 1 December 2026 (evening), on the home RTX 5090, before the owner moves to the laptop (blocking game main; ratio test T113–T114; revised height-guard plan pending the owner's go; before: LS1.4 NO DROP T109–T112)
 
 ## 0. Resume here (for a new session or another Claude account)
 
 Everything needed is in this folder; nothing depends on the previous chat. Claude's user memory (`~/.claude/…`) and
 the private NUS workspace (`~/ma_skills-self-play/`, 5090 only) do **not** travel with git: if this file and a memory
 note disagree, this file wins.
+
+### 1 December 2026 (evening) — RTX 5090 → LAPTOP: BLOCKING GAME IS THE MAIN GAME; HEIGHT GUARDS NEXT; NOISE CHANGES THE PICTURE (read this first)
+
+- **Rulings today (late):** R67 LS2 next (then paused by R68), R68 the blocking game (no tag) ratio test, R69 the
+  blocking game is the main game, Guards that cover height next (2v1, 3v2, 4v3), real vertical flight logs wanted.
+- **Ratio test of record (T113–T114, `records/2026-12-01_ste_ratio_test_record.md`, two reviewers):** scripted, noise
+  off: level attackers defended at n = x + 1; high/low attackers beat every Guard script except some 4v1/5v1 cells
+  (5v1 v high 96 %); Guard scripts command no vertical speed (`opponents/scripted.py:32-35`). 0.61 GPU-h (L2.7).
+- **Then (advisor, scratch, not of record):** with tier 1's nominal 1 cm estimate noise, the level result collapses
+  (2v1 200 → 4 of 200); a height-matching Guard rule holds ~75–90 % at 2v1 and 3v2 but ~34–38 % at 4v3; the vertical lag
+  model barely matters, noise does. Drafts: `ste_learning/drafts/HEIGHT_GUARD_DESIGN.md`, `VERTICAL_LOGS_REQUEST.md`,
+  probes in `ste_learning/drafts/hg_probes/`.
+- **Lead's revised plan, put to the owner (go pending):** (1) noise on by default in every test and training run,
+  noiseless as INFO; (2) build the height-matching Guard scripts (`_z`) and two late-switch Strike scripts as real
+  scripts with tests; (3) re-run the ratio test of record with noise on and the new scripts (~0.6 GPU-h); (4) a tier 2
+  (Isaac Lab) check early (~0.2 GPU-h); (5) train (route 1, velocity) only where scripts fail, likely 4v3 + a 2v1
+  control; (6) fix the flight-log request (1.0 s full-stick steps up from ~0.8 m and down from ~1.5 m to stay off the
+  fence; 30 s hovers per drone for height noise; the 20 Hz bag fallback; PREFLIGHT's silent pad line).
+- **For the laptop (12 GB):** everything needed is in git; the ratio test peaked at 1.0 GiB with
+  `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (set it); route 1 Guard training at 16,384 games peaked ~8.5 GB on
+  the 5090 (fits; check with the pilot). The 5090-only run folders (`runs/2026-12-01_*`, LS1.4 exports) are not needed
+  for this plan. Run `bash scripts/nus_install_provisional.sh` and `mkdir -p runs` on a fresh pull.
+- **Side items:** 10 older records (15–23 Nov) contain the user name (likely machine names): a clean-up pass to propose;
+  flaky tests under CPU overload.
 
 ### 1 December 2026 (later) — RTX 5090: LS1.4 HEAD TRAINING AT 1.15 m: NO DROP BEYOND THE MARGIN ON BOTH TEAMS (read this first)
 

@@ -59,7 +59,7 @@ guard_survives_tag_prob = 0.0
 # Tier 1 with the filter on (PLAN.md section 4 L0.11): the commander copy, the safety filter on every pair (filter.pairs
 # "every_pair", FIXED; equal share), then the fitted PX4 response (exploratory). 1000 sweeps, check every 8 (T8 PASS).
 enabled = true
-params = "/tmp/claude-1000/-home-jeremychia/dfc5dd00-c323-4297-8d10-bb564eb4f576/scratchpad/hg/zslow_params.toml"
+params = "ste_learning/drafts/hg_probes/zslow_params.toml"
 filter_iterations = 1000
 filter_check_every = 8
 filter_cuda_graph = false

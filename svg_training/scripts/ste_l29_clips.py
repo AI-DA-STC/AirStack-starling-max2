@@ -36,14 +36,17 @@ picked game is compared on its own. Anything not equal: exit 1, ``replay3d.json`
 file are written. Needs every control PASS (``ctl_same_seed`` among them: the noise stream repeats from the seed).
 
 **Writes** (only inside ``--out``): ``trajectories/<size>_<outcome>_<guard>_v_<strike>_g<game>.npz`` + ``.json``
-(``viz/replay3d`` format; meta ``size``, ``guard``, ``strike``, ``game`` = the game index in its cell, ``tier`` 1),
+(``viz/replay3d`` format; meta ``size``, ``guard``, ``strike``, ``game`` = the game index in its cell, ``tier`` 1,
+``tags`` = the record's tags for the 3-D tool's hold banner),
 ``pick3d.json`` (``what``, ``tick_stride`` 4, ``trajectories`` [{size, outcome, guard, strike, game, npz}]: the format
 ``scripts/ste_clips3d_picks.py`` reads; npz paths relative to the working folder, run from ``svg_training/``) and
 ``replay3d.json`` (the checks); ``videos2d/*.gif`` and ``clips2d.json``. A finished part (its pick file or its 2-D
-manifest present) is refused: new clips need a new folder.
+manifest present) is refused: new clips need a new folder. An ``--out`` that is the run folder, lies inside it or
+holds it is refused: the run is read only.
 
 Exit codes: 0 done; 1 the replay differs from the record (nothing drawn); 2 refused (a missing or changed file, a
-control not PASS, another device, a finished --out). Observed in the training simulator; not a flight."""
+control not PASS, another device, a finished --out, an --out at the run folder). Observed in the training simulator;
+not a flight."""
 from __future__ import annotations
 
 import sys
@@ -307,7 +310,7 @@ def replay(p: dict, device: str, out: Path) -> int:
     report = {"what": "STE L2.9 3-D picks replayed on tier 1 and checked against the run's record", "spec": SPEC,
               "run": p["run"], "gates_sha256": p["gates_sha256"], "device": device, "tolerance_m": tol,
               "commit": commit, "batches": [], "all_equal": False, "complete": False}
-    keep = []
+    keep, record_tags = [], {}
     for b in p["batches"]:
         spec = gates.group(b["group"])
         game_name, size = sweep.group_game(gates, spec)
@@ -321,6 +324,7 @@ def replay(p: dict, device: str, out: Path) -> int:
         cap = r3.capture_batch(cfg, size, b["cells"], run, globals_, strike_start_dz_m=spec.strike_start_dz_m or 0)
         seconds = time.time() - t0
         bc = r3.check_against_record(cap.per_game, record, tol_m=tol)
+        record_tags[b["batch"]] = record["tags"]
         row = {"batch": b["batch"], "group": b["group"], "size": size, "game_file": game_name,
                "games_compared": int(len(b["cells"]) * n), "seconds": round(seconds, 1),
                "batch_check": {"equal": bc["equal"], "mismatches": {k: v for k, v in bc["mismatches"].items() if v}},
@@ -357,6 +361,7 @@ def replay(p: dict, device: str, out: Path) -> int:
         stem = f"{q['size']}_{q['outcome']}_{q['guard']}_v_{q['strike']}_g{q['game']}"
         t.meta.update({"kind": "l29_pick", "size": q["size"], "guard": q["guard"], "strike": q["strike"],
                        "game": q["game"], "outcome_name": q["outcome"], "tier": TIER, "rule": q["rule"],
+                       "tags": int(record_tags[b["batch"]][q["global_index"]]),        # the 3-D tool's hold banner
                        "batch": b["batch"], "group": b["group"], "cell_index": q["cell_index"],
                        "games_per_cell": n, "run": p["run"], "gates_sha256": p["gates_sha256"],
                        "seed": int(gates.run["seed"]), "device": device, "commit": commit, "spec": SPEC})
@@ -440,7 +445,10 @@ def main(argv=None) -> int:
     try:
         if out == cwd or out in cwd.parents:
             raise Refused(f"--out {out} is the working folder or holds it: give a folder of its own")
-        p = make_plan(cwd / a.run_dir)
+        run_dir = (cwd / a.run_dir).resolve()
+        if out == run_dir or run_dir in out.parents or out in run_dir.parents:
+            raise Refused(f"--out {out} is the run folder, inside it or holds it: the run is read only")
+        p = make_plan(run_dir)
         device = a.device or p["device"]
         if device != p["device"]:
             raise Refused(f"the run played on {p['device']}; a replay on {device} does not reproduce its noise "

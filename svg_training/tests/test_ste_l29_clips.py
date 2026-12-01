@@ -8,7 +8,9 @@ lowest-index reach; a cell with no hold gives one game; the extra 2-D cells); an
 writes nothing; the replay plays each picked size's whole recorded batch again and every picked game equals the record
 (outcome, end tick); a record changed in one picked game is refused (exit 1, no trajectory, no pick file); a replay on
 another device than the run's is refused (exit 2); the pick file is accepted by ``scripts/ste_clips3d_picks.py
---plan-only``; the 2-D clips are written; nothing is written outside --out. Observed in the training simulator."""
+--plan-only`` and each trajectory's meta carries the record's tags; the 2-D clips are written; nothing is written
+outside --out; an --out that is the run folder, inside it or holding it is refused. Observed in the training
+simulator."""
 from __future__ import annotations
 
 import hashlib
@@ -216,6 +218,8 @@ def test_the_replay_matches_the_record_and_the_pick_file_is_accepted(tiny_run, t
         assert t.outcome == {"hold": GUARD_WIN, "reach": STRIKE_WIN}[row["outcome"]] == p["outcome_code"]
         assert t.end_step == p["end_step"]                               # the run's own end tick
         assert t.meta["game"] == row["game"] and t.meta["tier"] == 1
+        with np.load(tiny_run / "cells" / (p["batch"].replace("/", "__") + ".npz")) as d:
+            assert t.meta["tags"] == int(d["tags"][p["global_index"]])     # the 3-D banner reads meta["tags"]
         assert Path(row["npz"]).resolve().is_relative_to(out.resolve())
     for b in rep["batches"]:
         assert b["batch_check"]["equal"] and all(g["equal"] for g in b["games"])
@@ -263,3 +267,12 @@ def test_a_finished_out_is_refused(tiny_run, tmp_path):
     out.mkdir()
     (out / tool.PICK_FILE).write_text("{}")
     assert tool.main(["--run-dir", str(tiny_run), "--out", str(out), "--only", "replay"]) == tool.EXIT_REFUSED
+
+
+@pytest.mark.parametrize("where", ["the run", "inside the run", "holding the run"])
+def test_an_out_that_is_the_run_folder_or_inside_it_or_holds_it_is_refused(tiny_run, where):
+    out = {"the run": tiny_run, "inside the run": tiny_run / "clips", "holding the run": tiny_run.parent}[where]
+    before = _tree(tiny_run)
+    assert tool.main(["--run-dir", str(tiny_run), "--out", str(out), "--device", "cpu", "--only", "replay"]) \
+        == tool.EXIT_REFUSED
+    assert _tree(tiny_run) == before and not (tiny_run / "clips").exists()

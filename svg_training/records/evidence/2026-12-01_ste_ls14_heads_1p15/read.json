@@ -1,0 +1,1066 @@
+{
+ "what": "STE LS1.4 read: route 3 against route 2, training pair by training pair (scripts/ste_ls1_read.py); observed in the training simulator",
+ "status": "observed in the training simulator; not for flight",
+ "review": "Draft until two independent reviewers have checked it (R22).",
+ "manifest": "runs/2026-12-01_ste_ls14_read_1p15_inputs/read.toml",
+ "manifest_sha256": "fc14486020ca28c3a4b5fed7204350c7d952d2d71200efd0a5209da3fd174358",
+ "tag": "1p15",
+ "tag_name": "the 1.15 m tag",
+ "gates": {
+  "route2 s1": {
+   "file": "configs/ste_ls1/skills_seed1_gates_1p15.toml",
+   "sha256": "2a59bb759d9074148f2ea924a373114ea6e9c3efbdbf4d66650006c448884d32",
+   "variant": "base"
+  },
+  "route2 s2": {
+   "file": "configs/ste_ls1/skills_seed2_gates_1p15.toml",
+   "sha256": "3a9d4b8a0101721ca08a1e01f109b33887b4ac5e75008f952f3654900dfa90aa",
+   "variant": "base"
+  },
+  "route3 s1": {
+   "file": "configs/ste_ls1/heads_gates_1p15.toml",
+   "sha256": "84756670b83999ead23508a577e6fde7dc9f528fc3a3225db37eebe3670c2759",
+   "variant": "base"
+  },
+  "route3 s2": {
+   "file": "configs/ste_ls1/heads_gates_1p15.toml",
+   "sha256": "84756670b83999ead23508a577e6fde7dc9f528fc3a3225db37eebe3670c2759",
+   "variant": "base_s2"
+  }
+ },
+ "label": "INFO",
+ "reading": {
+  "margin_pooled": 0.03,
+  "margin_cell": 0.02,
+  "last_reads": 3,
+  "strike_read": "run0"
+ },
+ "reading_from": "configs/ste_ls1/heads_gates_1p15.toml",
+ "pilots": {
+  "route2 s1": {
+   "folder": "runs/2026-12-01_ste_ls14_pilot_r2_1p15",
+   "ran_under": "configs/ste_ls1/skills_seed1_gates_1p15.toml",
+   "learner": "scripts, as the gate file"
+  },
+  "route2 s2": {
+   "folder": "runs/2026-12-01_ste_ls14_pilot_r2_1p15",
+   "ran_under": "configs/ste_ls1/skills_seed1_gates_1p15.toml",
+   "learner": "scripts, as the gate file"
+  },
+  "route3 s1": {
+   "folder": "runs/2026-12-01_ste_ls14_pilot_r3_1p15",
+   "ran_under": "configs/ste_ls1/heads_gates_1p15.toml",
+   "learner": "net, sha256 as the gate file"
+  },
+  "route3 s2": {
+   "folder": "runs/2026-12-01_ste_ls14_pilot_r3_1p15",
+   "ran_under": "configs/ste_ls1/heads_gates_1p15.toml",
+   "learner": "net, sha256 as the gate file"
+  }
+ },
+ "strike": {
+  "what": "Strike team: the run 0 cell (reaches against the parked Guard, the reference's first starts), each pair's score the mean of its run 0's last 3 reads",
+  "word": "NO DROP BEYOND THE MARGIN",
+  "margin_key": "margin_cell",
+  "margin": 0.02,
+  "mean": {
+   "route2": 0.9928333333333333,
+   "route3": 0.9936666666666667
+  },
+  "route2_lowest": 0.9923333333333333,
+  "route3_lowest": 0.9936666666666667,
+  "no_drop_needs": {
+   "mean_at_least": 0.9728333333333333,
+   "each_pair_at_least": 0.9723333333333334
+  },
+  "below_when_mean_under": 0.9528333333333333,
+  "pairs": {
+   "s1": {
+    "route2": {
+     "folder": "runs/2026-12-01_ste_ls14_run0_r2_s1",
+     "status": "PASS",
+     "variant": "base",
+     "train_seed": 140203,
+     "recipe": "T41 recipe",
+     "opponent": "guard_parked_ring",
+     "checkpoints": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      88
+     ],
+     "learner": "scripts, as the gate file",
+     "reads_used": [
+      {
+       "update": 70,
+       "game_steps": 440401920,
+       "k": 991,
+       "n": 1000
+      },
+      {
+       "update": 80,
+       "game_steps": 503316480,
+       "k": 993,
+       "n": 1000
+      },
+      {
+       "update": 88,
+       "game_steps": 553648128,
+       "k": 993,
+       "n": 1000
+      }
+     ],
+     "score": 0.9923333333333333,
+     "score_exact": "2977/3000",
+     "min_last_reads": 0.991
+    },
+    "route3": {
+     "folder": "runs/2026-12-01_ste_ls14_run0_r3_s1",
+     "status": "PASS",
+     "variant": "base",
+     "train_seed": 140203,
+     "recipe": "T41 recipe",
+     "opponent": "guard_parked_ring",
+     "checkpoints": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      88
+     ],
+     "learner": "net, sha256 as the gate file",
+     "reads_used": [
+      {
+       "update": 70,
+       "game_steps": 440401920,
+       "k": 994,
+       "n": 1000
+      },
+      {
+       "update": 80,
+       "game_steps": 503316480,
+       "k": 994,
+       "n": 1000
+      },
+      {
+       "update": 88,
+       "game_steps": 553648128,
+       "k": 993,
+       "n": 1000
+      }
+     ],
+     "score": 0.9936666666666667,
+     "score_exact": "2981/3000",
+     "min_last_reads": 0.993
+    }
+   },
+   "s2": {
+    "route2": {
+     "folder": "runs/2026-12-01_ste_ls14_run0_r2_s2",
+     "status": "PASS",
+     "variant": "base",
+     "train_seed": 140213,
+     "recipe": "T41 recipe",
+     "opponent": "guard_parked_ring",
+     "checkpoints": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      88
+     ],
+     "learner": "scripts, as the gate file",
+     "reads_used": [
+      {
+       "update": 70,
+       "game_steps": 440401920,
+       "k": 993,
+       "n": 1000
+      },
+      {
+       "update": 80,
+       "game_steps": 503316480,
+       "k": 994,
+       "n": 1000
+      },
+      {
+       "update": 88,
+       "game_steps": 553648128,
+       "k": 993,
+       "n": 1000
+      }
+     ],
+     "score": 0.9933333333333333,
+     "score_exact": "149/150",
+     "min_last_reads": 0.993
+    },
+    "route3": {
+     "folder": "runs/2026-12-01_ste_ls14_run0_r3_s2",
+     "status": "PASS",
+     "variant": "base_s2",
+     "train_seed": 140213,
+     "recipe": "T41 recipe",
+     "opponent": "guard_parked_ring",
+     "checkpoints": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      88
+     ],
+     "learner": "net, sha256 as the gate file",
+     "reads_used": [
+      {
+       "update": 70,
+       "game_steps": 440401920,
+       "k": 994,
+       "n": 1000
+      },
+      {
+       "update": 80,
+       "game_steps": 503316480,
+       "k": 994,
+       "n": 1000
+      },
+      {
+       "update": 88,
+       "game_steps": 553648128,
+       "k": 993,
+       "n": 1000
+      }
+     ],
+     "score": 0.9936666666666667,
+     "score_exact": "2981/3000",
+     "min_last_reads": 0.993
+    }
+   }
+  }
+ },
+ "guard": {
+  "what": "Guard team: the pooled row of the final INFO batch (every script of the pool, the reference starts), paired start by start",
+  "word": "NO DROP BEYOND THE MARGIN",
+  "margin_key": "margin_pooled",
+  "margin": 0.03,
+  "mean": {
+   "route2": 0.7395,
+   "route3": 0.73675
+  },
+  "route2_lowest": 0.734,
+  "route3_lowest": 0.7356666666666667,
+  "no_drop_needs": {
+   "mean_at_least": 0.7095,
+   "each_pair_at_least": 0.704
+  },
+  "below_when_mean_under": 0.6795,
+  "pairs": {
+   "s1": {
+    "route2": {
+     "folder": "runs/2026-12-01_ste_ls14_r2_s1_guard",
+     "variant": "base",
+     "train_seed": 140202,
+     "recipe": "T41 recipe",
+     "learner": "scripts, as the gate file",
+     "curve_updates": [
+      70,
+      80,
+      88
+     ],
+     "score": 0.734,
+     "score_exact": "367/500",
+     "min_last_reads": 0.62890625,
+     "curve_mean_last_reads": 0.6510416666666666,
+     "min_last_reads_note": "the lowest of the last curve.json reads (256 games, curve starts): INFO"
+    },
+    "route3": {
+     "folder": "runs/2026-12-01_ste_ls14_r3_s1_guard",
+     "variant": "base",
+     "train_seed": 140202,
+     "recipe": "T41 recipe",
+     "learner": "net, sha256 as the gate file",
+     "curve_updates": [
+      70,
+      80,
+      88
+     ],
+     "score": 0.7356666666666667,
+     "score_exact": "2207/3000",
+     "min_last_reads": 0.62890625,
+     "curve_mean_last_reads": 0.6484375,
+     "min_last_reads_note": "the lowest of the last curve.json reads (256 games, curve starts): INFO"
+    },
+    "paired_difference": {
+     "diff": 0.0016666666666666666,
+     "se": 0.002799713190579539,
+     "ci": [
+      -0.0038207711868692294,
+      0.007154104520202563
+     ],
+     "n": 1000,
+     "word": "not distinguishable",
+     "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+     "what": "route 3 minus route 2, the per-start mean over the pool's cells, start by start",
+     "label": "INFO"
+    },
+    "cells": [
+     {
+      "opponent": "strike_straight",
+      "diff": 0.003,
+      "se": 0.0036061064881675368,
+      "ci": [
+       -0.004067968716808372,
+       0.010067968716808373
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_flank",
+      "diff": 0.002,
+      "se": 0.003465257278761276,
+      "ci": [
+       -0.004791904266372101,
+       0.008791904266372101
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_high",
+      "diff": 0.003,
+      "se": 0.0038737586406494147,
+      "ci": [
+       -0.004592566935672853,
+       0.010592566935672853
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_low",
+      "diff": 0.007,
+      "se": 0.004355452900671751,
+      "ci": [
+       -0.0015366876853166308,
+       0.01553668768531663
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_sacrifice",
+      "diff": -0.004,
+      "se": 0.004899796731294882,
+      "ci": [
+       -0.013603601593337969,
+       0.005603601593337969
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_converge",
+      "diff": -0.001,
+      "se": 0.0047981269285026235,
+      "ci": [
+       -0.010404328779865142,
+       0.00840432877986514
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     }
+    ]
+   },
+   "s2": {
+    "route2": {
+     "folder": "runs/2026-12-01_ste_ls14_r2_s2_guard",
+     "variant": "base",
+     "train_seed": 140212,
+     "recipe": "T41 recipe",
+     "learner": "scripts, as the gate file",
+     "curve_updates": [
+      70,
+      80,
+      88
+     ],
+     "score": 0.745,
+     "score_exact": "149/200",
+     "min_last_reads": 0.62890625,
+     "curve_mean_last_reads": 0.6354166666666666,
+     "min_last_reads_note": "the lowest of the last curve.json reads (256 games, curve starts): INFO"
+    },
+    "route3": {
+     "folder": "runs/2026-12-01_ste_ls14_r3_s2_guard",
+     "variant": "base_s2",
+     "train_seed": 140212,
+     "recipe": "T41 recipe",
+     "learner": "net, sha256 as the gate file",
+     "curve_updates": [
+      70,
+      80,
+      88
+     ],
+     "score": 0.7378333333333333,
+     "score_exact": "4427/6000",
+     "min_last_reads": 0.62890625,
+     "curve_mean_last_reads": 0.6302083333333334,
+     "min_last_reads_note": "the lowest of the last curve.json reads (256 games, curve starts): INFO"
+    },
+    "paired_difference": {
+     "diff": -0.0071666666666666675,
+     "se": 0.0062728860263119,
+     "ci": [
+      -0.01946152327823799,
+      0.005128189944904655
+     ],
+     "n": 1000,
+     "word": "not distinguishable",
+     "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+     "what": "route 3 minus route 2, the per-start mean over the pool's cells, start by start",
+     "label": "INFO"
+    },
+    "cells": [
+     {
+      "opponent": "strike_straight",
+      "diff": -0.008,
+      "se": 0.0077457082307556616,
+      "ci": [
+       -0.0231815881322811,
+       0.007181588132281097
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_flank",
+      "diff": -0.002,
+      "se": 0.007486791839770359,
+      "ci": [
+       -0.016674112005949905,
+       0.012674112005949903
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_high",
+      "diff": -0.011,
+      "se": 0.008303490106452103,
+      "ci": [
+       -0.02727484060864612,
+       0.0052748406086461225
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_low",
+      "diff": -0.011,
+      "se": 0.007806403777664845,
+      "ci": [
+       -0.026300551404223094,
+       0.004300551404223096
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_sacrifice",
+      "diff": -0.01,
+      "se": 0.007871592085592467,
+      "ci": [
+       -0.02542832048776124,
+       0.005428320487761236
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     },
+     {
+      "opponent": "strike_converge",
+      "diff": -0.001,
+      "se": 0.006248042736572632,
+      "ci": [
+       -0.013246163763682359,
+       0.01124616376368236
+      ],
+      "n": 1000,
+      "word": "not distinguishable",
+      "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+      "beyond_margin_cell": false,
+      "label": "INFO, never gated (two pairs carry no per-cell verdict; OP-30)"
+     }
+    ]
+   }
+  }
+ },
+ "info": {
+  "choice_shares": {
+   "strike": {
+    "s1": {
+     "route2": {
+      "guard_parked_centre": {
+       "strike_straight": 0.2263415720329548,
+       "strike_flank": 0.0,
+       "strike_high": 0.061511912714317524,
+       "strike_low": 0.7073591627699845,
+       "strike_sacrifice": 0.0033400133600534404,
+       "strike_converge": 0.0014473391226898242
+      },
+      "guard_parked_ring": {
+       "strike_straight": 0.22533475264720712,
+       "strike_flank": 0.0,
+       "strike_high": 0.05641772648327637,
+       "strike_low": 0.7116925317944983,
+       "strike_sacrifice": 0.004482043811978262,
+       "strike_converge": 0.0020729452630399462
+      },
+      "guard_mark_edge": {
+       "strike_straight": 0.27620114513318395,
+       "strike_flank": 0.0,
+       "strike_high": 0.020413243714214588,
+       "strike_low": 0.6779935275080906,
+       "strike_sacrifice": 0.007406024396315659,
+       "strike_converge": 0.01798605924819517
+      },
+      "guard_mirror": {
+       "strike_straight": 0.2781518892630004,
+       "strike_flank": 0.0,
+       "strike_high": 0.01957850105998254,
+       "strike_low": 0.675645342312009,
+       "strike_sacrifice": 0.007981045018082056,
+       "strike_converge": 0.01864322234692605
+      },
+      "guard_field": {
+       "strike_straight": 0.27817050756397566,
+       "strike_flank": 0.0,
+       "strike_high": 0.019086667609218153,
+       "strike_low": 0.6553796126113389,
+       "strike_sacrifice": 0.011098543757952778,
+       "strike_converge": 0.03626466845751449
+      }
+     },
+     "route3": {
+      "guard_parked_centre": {
+       "strike_straight": 0.28071634508760257,
+       "strike_flank": 0.0,
+       "strike_high": 0.06880683078287869,
+       "strike_low": 0.6486471501441561,
+       "strike_sacrifice": 0.0014415613218008428,
+       "strike_converge": 0.00038811266356176535
+      },
+      "guard_parked_ring": {
+       "strike_straight": 0.27954710245970216,
+       "strike_flank": 0.0,
+       "strike_high": 0.06442077081822746,
+       "strike_low": 0.6531317976462714,
+       "strike_sacrifice": 0.0022867979251491996,
+       "strike_converge": 0.0006135311506497852
+      },
+      "guard_mark_edge": {
+       "strike_straight": 0.317888198757764,
+       "strike_flank": 0.0,
+       "strike_high": 0.025590062111801242,
+       "strike_low": 0.6460869565217391,
+       "strike_sacrifice": 0.008198757763975155,
+       "strike_converge": 0.0022360248447204968
+      },
+      "guard_mirror": {
+       "strike_straight": 0.32060213983578006,
+       "strike_flank": 0.0,
+       "strike_high": 0.024508584224931573,
+       "strike_low": 0.6436302562826574,
+       "strike_sacrifice": 0.00939288380194078,
+       "strike_converge": 0.0018661358546902215
+      },
+      "guard_field": {
+       "strike_straight": 0.3359054226249469,
+       "strike_flank": 0.0,
+       "strike_high": 0.024635424040775875,
+       "strike_low": 0.6064703383831234,
+       "strike_sacrifice": 0.024847798385954977,
+       "strike_converge": 0.008141016565198923
+      }
+     }
+    },
+    "s2": {
+     "route2": {
+      "guard_parked_centre": {
+       "strike_straight": 0.20970283656010805,
+       "strike_flank": 0.0,
+       "strike_high": 0.06168392615938766,
+       "strike_low": 0.7109410175596578,
+       "strike_sacrifice": 0.013394867176947321,
+       "strike_converge": 0.004277352543899144
+      },
+      "guard_parked_ring": {
+       "strike_straight": 0.2123035015038874,
+       "strike_flank": 0.0,
+       "strike_high": 0.05760172521423302,
+       "strike_low": 0.7078485897508654,
+       "strike_sacrifice": 0.016117132966346974,
+       "strike_converge": 0.006129050564667158
+      },
+      "guard_mark_edge": {
+       "strike_straight": 0.2744066629093869,
+       "strike_flank": 0.0,
+       "strike_high": 0.024422318241593088,
+       "strike_low": 0.6454380361951281,
+       "strike_sacrifice": 0.024672803556891477,
+       "strike_converge": 0.03106017909700044
+      },
+      "guard_mirror": {
+       "strike_straight": 0.2767011602383192,
+       "strike_flank": 0.0,
+       "strike_high": 0.02370649106302916,
+       "strike_low": 0.6428347444339918,
+       "strike_sacrifice": 0.025211665098777047,
+       "strike_converge": 0.03154593916588272
+      },
+      "guard_field": {
+       "strike_straight": 0.28077601410934744,
+       "strike_flank": 0.0,
+       "strike_high": 0.032380952380952385,
+       "strike_low": 0.6292063492063492,
+       "strike_sacrifice": 0.02419753086419753,
+       "strike_converge": 0.03343915343915344
+      }
+     },
+     "route3": {
+      "guard_parked_centre": {
+       "strike_straight": 0.2308773113021975,
+       "strike_flank": 0.0,
+       "strike_high": 0.06019221041982802,
+       "strike_low": 0.7029730793008486,
+       "strike_sacrifice": 0.005844995222840443,
+       "strike_converge": 0.00011240375428539314
+      },
+      "guard_parked_ring": {
+       "strike_straight": 0.23176330556027885,
+       "strike_flank": 0.0,
+       "strike_high": 0.0549793119084056,
+       "strike_low": 0.7041886300515785,
+       "strike_sacrifice": 0.008161877231763306,
+       "strike_converge": 0.0009068752479737006
+      },
+      "guard_mark_edge": {
+       "strike_straight": 0.3110083718605523,
+       "strike_flank": 0.0,
+       "strike_high": 0.02417843308759215,
+       "strike_low": 0.6493814819442709,
+       "strike_sacrifice": 0.011933025115581657,
+       "strike_converge": 0.0034986879920029987
+      },
+      "guard_mirror": {
+       "strike_straight": 0.3131180373012893,
+       "strike_flank": 0.0,
+       "strike_high": 0.02340718487920891,
+       "strike_low": 0.6473275754161972,
+       "strike_sacrifice": 0.012392039053698836,
+       "strike_converge": 0.003755163349605708
+      },
+      "guard_field": {
+       "strike_straight": 0.3356682940635392,
+       "strike_flank": 0.0,
+       "strike_high": 0.019174980541993916,
+       "strike_low": 0.6265477959385835,
+       "strike_sacrifice": 0.015920186796858415,
+       "strike_converge": 0.002688742659024977
+      }
+     }
+    }
+   },
+   "guard": {
+    "s1": {
+     "route2": {
+      "strike_straight": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.15000393298198694,
+       "guard_mirror": 0.0007865963973885,
+       "guard_field": 0.8492094706206246
+      },
+      "strike_flank": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.1744286330314791,
+       "guard_mirror": 0.0013655311197355183,
+       "guard_field": 0.8242058358487854
+      },
+      "strike_high": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.14209463358338142,
+       "guard_mirror": 0.0014425851125216388,
+       "guard_field": 0.8564627813040969
+      },
+      "strike_low": {
+       "guard_parked_centre": 0.0031664757798288757,
+       "guard_parked_ring": 0.00013474365020548407,
+       "guard_mark_edge": 0.14094185811493634,
+       "guard_mirror": 0.00963417098969211,
+       "guard_field": 0.8461227514653372
+      },
+      "strike_sacrifice": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.18564621798689696,
+       "guard_mirror": 0.0013698630136986301,
+       "guard_field": 0.8129839189994044
+      },
+      "strike_converge": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.23403219919704774,
+       "guard_mirror": 0.0064885031834218745,
+       "guard_field": 0.7594792976195304
+      }
+     },
+     "route3": {
+      "strike_straight": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.17849834723752558,
+       "guard_mirror": 0.0,
+       "guard_field": 0.8215016527624744
+      },
+      "strike_flank": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.22317380352644836,
+       "guard_mirror": 0.0,
+       "guard_field": 0.7768261964735517
+      },
+      "strike_high": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.1763178769741112,
+       "guard_mirror": 7.211365111415591e-05,
+       "guard_field": 0.8236100093747747
+      },
+      "strike_low": {
+       "guard_parked_centre": 0.0018179369781847563,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.17734985187180177,
+       "guard_mirror": 0.0038378669539455967,
+       "guard_field": 0.8169943441960679
+      },
+      "strike_sacrifice": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.23333333333333334,
+       "guard_mirror": 0.0,
+       "guard_field": 0.7666666666666667
+      },
+      "strike_converge": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.26383117412205653,
+       "guard_mirror": 0.000692577201988104,
+       "guard_field": 0.7354762486759554
+      }
+     }
+    },
+    "s2": {
+     "route2": {
+      "strike_straight": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.17101015668057634,
+       "guard_mirror": 0.0,
+       "guard_field": 0.8289898433194237
+      },
+      "strike_flank": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.21813460289980524,
+       "guard_mirror": 0.0,
+       "guard_field": 0.7818653971001948
+      },
+      "strike_high": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.18988163972286373,
+       "guard_mirror": 0.0012990762124711315,
+       "guard_field": 0.8088192840646651
+      },
+      "strike_low": {
+       "guard_parked_centre": 0.0006745817593092283,
+       "guard_parked_ring": 0.0002698327037236913,
+       "guard_mark_edge": 0.1664193200215866,
+       "guard_mirror": 0.002698327037236913,
+       "guard_field": 0.8299379384781436
+      },
+      "strike_sacrifice": {
+       "guard_parked_centre": 5.967655308229397e-05,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.23852718266992898,
+       "guard_mirror": 0.0,
+       "guard_field": 0.7614131407769887
+      },
+      "strike_converge": {
+       "guard_parked_centre": 0.00016492805013812724,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.2706469302766668,
+       "guard_mirror": 0.00012369603760359544,
+       "guard_field": 0.7290644456355915
+      }
+     },
+     "route3": {
+      "strike_straight": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.15716535433070866,
+       "guard_mirror": 0.0,
+       "guard_field": 0.8428346456692913
+      },
+      "strike_flank": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.20741381797201788,
+       "guard_mirror": 0.0,
+       "guard_field": 0.7925861820279821
+      },
+      "strike_high": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.17249837674049492,
+       "guard_mirror": 0.0,
+       "guard_field": 0.827501623259505
+      },
+      "strike_low": {
+       "guard_parked_centre": 0.003506878877798759,
+       "guard_parked_ring": 0.0001348799568384138,
+       "guard_mark_edge": 0.1482330725654168,
+       "guard_mirror": 0.002158079309414621,
+       "guard_field": 0.8459670892905314
+      },
+      "strike_sacrifice": {
+       "guard_parked_centre": 0.0,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.23579122775694816,
+       "guard_mirror": 0.0,
+       "guard_field": 0.7642087722430518
+      },
+      "strike_converge": {
+       "guard_parked_centre": 0.000122528998529652,
+       "guard_parked_ring": 0.0,
+       "guard_mark_edge": 0.27160594674072863,
+       "guard_mirror": 0.0006534879921581441,
+       "guard_field": 0.7276180362685836
+      }
+     }
+    }
+   }
+  },
+  "best_single_choice": {
+   "strike": {
+    "s1": {
+     "route2": {
+      "best": "strike_low",
+      "label": "the scripts' best single fixed choice on the reference cells (a route 3 run's results.json computes it from the scripts' reference cells, not from the network): INFO"
+     },
+     "route3": {
+      "best": "strike_low",
+      "label": "the scripts' best single fixed choice on the reference cells (a route 3 run's results.json computes it from the scripts' reference cells, not from the network): INFO"
+     }
+    },
+    "s2": {
+     "route2": {
+      "best": "strike_low",
+      "label": "the scripts' best single fixed choice on the reference cells (a route 3 run's results.json computes it from the scripts' reference cells, not from the network): INFO"
+     },
+     "route3": {
+      "best": "strike_low",
+      "label": "the scripts' best single fixed choice on the reference cells (a route 3 run's results.json computes it from the scripts' reference cells, not from the network): INFO"
+     }
+    }
+   },
+   "guard": {
+    "s1": {
+     "route2": {
+      "best": "guard_field",
+      "label": "the scripts' best single fixed choice on the reference cells (a route 3 run's results.json computes it from the scripts' reference cells, not from the network): INFO"
+     },
+     "route3": {
+      "best": "guard_field",
+      "label": "the scripts' best single fixed choice on the reference cells (a route 3 run's results.json computes it from the scripts' reference cells, not from the network): INFO"
+     }
+    },
+    "s2": {
+     "route2": {
+      "best": "guard_field",
+      "label": "the scripts' best single fixed choice on the reference cells (a route 3 run's results.json computes it from the scripts' reference cells, not from the network): INFO"
+     },
+     "route3": {
+      "best": "guard_field",
+      "label": "the scripts' best single fixed choice on the reference cells (a route 3 run's results.json computes it from the scripts' reference cells, not from the network): INFO"
+     }
+    }
+   }
+  },
+  "strike_runs_of_record": {
+   "s1": {
+    "arms": {
+     "route2": {
+      "folder": "runs/2026-12-01_ste_ls14_r2_s1_strike",
+      "variant": "base",
+      "train_seed": 140201,
+      "recipe": "T41 recipe",
+      "learner": "scripts, as the gate file",
+      "curve_updates": [
+       70,
+       80,
+       88
+      ],
+      "score": 0.7202,
+      "score_exact": "3601/5000",
+      "min_last_reads": 0.36328125,
+      "curve_mean_last_reads": 0.36328125,
+      "min_last_reads_note": "the lowest of the last curve.json reads (256 games, curve starts): INFO"
+     },
+     "route3": {
+      "folder": "runs/2026-12-01_ste_ls14_r3_s1_strike",
+      "variant": "base",
+      "train_seed": 140201,
+      "recipe": "T41 recipe",
+      "learner": "net, sha256 as the gate file",
+      "curve_updates": [
+       70,
+       80,
+       88
+      ],
+      "score": 0.7204,
+      "score_exact": "1801/2500",
+      "min_last_reads": 0.36328125,
+      "curve_mean_last_reads": 0.36328125,
+      "min_last_reads_note": "the lowest of the last curve.json reads (256 games, curve starts): INFO"
+     }
+    },
+    "label": "INFO",
+    "paired_difference": {
+     "diff": 0.00020000000000000006,
+     "se": 0.0016132459708806228,
+     "ci": [
+      -0.0029619621029260204,
+      0.0033619621029260206
+     ],
+     "n": 1000,
+     "word": "not distinguishable",
+     "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+     "what": "route 3 minus route 2, the per-start mean over the pool's cells, start by start",
+     "label": "INFO"
+    }
+   },
+   "s2": {
+    "arms": {
+     "route2": {
+      "folder": "runs/2026-12-01_ste_ls14_r2_s2_strike",
+      "variant": "base",
+      "train_seed": 140211,
+      "recipe": "T41 recipe",
+      "learner": "scripts, as the gate file",
+      "curve_updates": [
+       70,
+       80,
+       88
+      ],
+      "score": 0.721,
+      "score_exact": "721/1000",
+      "min_last_reads": 0.36328125,
+      "curve_mean_last_reads": 0.36328125,
+      "min_last_reads_note": "the lowest of the last curve.json reads (256 games, curve starts): INFO"
+     },
+     "route3": {
+      "folder": "runs/2026-12-01_ste_ls14_r3_s2_strike",
+      "variant": "base_s2",
+      "train_seed": 140211,
+      "recipe": "T41 recipe",
+      "learner": "net, sha256 as the gate file",
+      "curve_updates": [
+       70,
+       80,
+       88
+      ],
+      "score": 0.721,
+      "score_exact": "721/1000",
+      "min_last_reads": 0.36328125,
+      "curve_mean_last_reads": 0.36328125,
+      "min_last_reads_note": "the lowest of the last curve.json reads (256 games, curve starts): INFO"
+     }
+    },
+    "label": "INFO",
+    "paired_difference": {
+     "diff": 0.0,
+     "se": 0.0008948747402853658,
+     "ci": [
+      -0.0017539544909593169,
+      0.0017539544909593169
+     ],
+     "n": 1000,
+     "word": "not distinguishable",
+     "interval": "normal, the per-start standard error of the paired difference (sample sd / sqrt(n))",
+     "what": "route 3 minus route 2, the per-start mean over the pool's cells, start by start",
+     "label": "INFO"
+    }
+   }
+  },
+  "choice_share_note": "described, not worded; the late decision bins are survivor-biased"
+ },
+ "departure": "Departure from workflow section 6 (W3): a run of record saves only curve.json reads (256 games on the curve starts against one opponent) and one final batch, so its last reads are not paired start by start. The Guard score is the final batch's pooled row, paired start by start (OP-30 (a)); the lowest and the mean of the last curve.json reads are written beside it as INFO. The Strike score is the run 0 cell (its reads are on the reference starts).",
+ "cannot_show": [
+  "two training pairs per arm: a spread over two seeds, not a population",
+  "the run 0 cell is one opponent (the parked Guard); the Strike runs of record are INFO",
+  "tier 1 training only; no flight",
+  "the network's own errors beyond what LS1.2's equivalence read bounds",
+  "the scripted opponents of the pool only (no unseen opponent in this read)"
+ ]
+}

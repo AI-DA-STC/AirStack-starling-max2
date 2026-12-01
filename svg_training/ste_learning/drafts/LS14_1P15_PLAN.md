@@ -2,7 +2,7 @@ INTERNAL · plan for LS1.4 head training at the 1.15 m tag (route 3 against rout
 
 # LS1.4 head training at the 1.15 m tag: plan
 
-**Status: DRAFT, lead's, 1 Dec 2026; owner rulings R64 (margins: option B, 0.03 / 0.02) and R65 (option B screen now, CPU) on 1 Dec; prep started.** Written by the architect (Opus 5.5, read-only role) for the lead; advisor read
+**Status: DRAFT, lead's, 1 Dec 2026; owner rulings R64 (margins: option B, 0.03 / 0.02) and R65 (option B screen now, CPU) on 1 Dec; R66 (1 Dec): LS1.4 cap 6.5 GPU-h after the pilots projected about 5.6 (the 5.5 below is the cap when this plan was written); LS1.4 run 1 Dec, 3.10 GPU-h used: `records/2026-12-01_ste_ls14_heads_1p15_record.md`.** Written by the architect (Opus 5.5, read-only role) for the lead; advisor read
 before writing and before hand-back; not yet reviewed. Training simulator, tier 1. Nothing here is flown. Labels: FIXED (a
 ruling), MEASURED (a record or a run file), PROPOSED (the lead's, with a reason), OPEN (the owner's), UNVERIFIED.
 Run folders (`runs/…`) are not in git; values cited from them are read from the files named.

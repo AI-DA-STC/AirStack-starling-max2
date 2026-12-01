@@ -1,0 +1,25 @@
+tag = "1p15"
+
+[route2.s1]
+pilot = "runs/2026-12-01_ste_ls14_pilot_r2_1p15"
+run0 = "runs/2026-12-01_ste_ls14_run0_r2_s1"
+guard = "runs/2026-12-01_ste_ls14_r2_s1_guard"
+strike = "runs/2026-12-01_ste_ls14_r2_s1_strike"
+
+[route2.s2]
+pilot = "runs/2026-12-01_ste_ls14_pilot_r2_1p15"
+run0 = "runs/2026-12-01_ste_ls14_run0_r2_s2"
+guard = "runs/2026-12-01_ste_ls14_r2_s2_guard"
+strike = "runs/2026-12-01_ste_ls14_r2_s2_strike"
+
+[route3.s1]
+pilot = "runs/2026-12-01_ste_ls14_pilot_r3_1p15"
+run0 = "runs/2026-12-01_ste_ls14_run0_r3_s1"
+guard = "runs/2026-12-01_ste_ls14_r3_s1_guard"
+strike = "runs/2026-12-01_ste_ls14_r3_s1_strike"
+
+[route3.s2]
+pilot = "runs/2026-12-01_ste_ls14_pilot_r3_1p15"
+run0 = "runs/2026-12-01_ste_ls14_run0_r3_s2"
+guard = "runs/2026-12-01_ste_ls14_r3_s2_guard"
+strike = "runs/2026-12-01_ste_ls14_r3_s2_strike"

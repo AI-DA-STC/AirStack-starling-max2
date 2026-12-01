@@ -1,10 +1,10 @@
 INTERNAL · the latest status of STE's own learning track and the NUS port, overwritten at every update by the `train-status` skill · [../README.md](../README.md); the history: [LOG.md](LOG.md)
 
-**Status, 2026-12-01 (+08:00) (event: LS1.4 prep done; filter option B screen INFO; owner asked about the LS1.4 cap)** · RTX 5090 · GPU idle · 0 training processes
+**Status, 2026-12-01 (+08:00) (event: LS1.4 read NO DROP on both teams; two reviewers)** · RTX 5090 · GPU idle · 0 training processes
 
-**Main track:** route 3 at the 1.15 m tag: LS1 done (DISTILLED T102, export T104); **LS1.4 head training prepared** (gate files filled and hashed, both pilots and both run 0 marks done); waiting on the owner's answer on the LS1.4 cap before any training run · **Side track:** filter option B screen at 1.15 m done (R65, T108, INFO)
+**Main track:** route 3 at the 1.15 m tag: **LS1 complete** (DISTILLED T102, export T104, head training T109–T112 NO DROP BEYOND THE MARGIN on both teams); next LS2 or self-play, each with its design note · **Side track:** none
 
-**Plain summary.** Everything for head training is ready and locked: the settings files, the run 0 pass mark (0.916 for both routes, re-measured and checked), and the two short pilots on the GPU. The pilots show the network skills train about as fast as the scripts, but route 3's Strike jobs use too much GPU memory to share the card, so the whole of LS1.4 is projected at about 5.6 GPU-h against its 5.5 cap: the owner has been asked. The filter test: option B makes the Guards slightly weaker and the filter sometimes fails to settle (0.5 % of games); head training keeps the current even split. Observed in the training simulator.
+**Plain summary.** Teams whose heads choose between the network copies scored as well as teams choosing between the scripts, within the owner's margins, on both teams and two seeds each: the copy carries training. It is still script-level play: the Guard teams changed little during training on either side, and the Strike runs of record did not learn against the Guard field script on either side (as at 1.6 m); run 0 learned on all four. Observed in the training simulator; nothing flown.
 
 ## Phases
 
@@ -12,34 +12,34 @@ INTERNAL · the latest status of STE's own learning track and the NUS port, over
 |---|---|---|---|---|
 | NUS port Phases 1–6 | DONE / PAUSED (5.1 FAIL T43) | JAX (NUS), PyTorch | NUS 2-D game (JAX); tier 1; tier 2 Isaac Lab | unchanged |
 | L0–L3, L4–L6 pipeline check | DONE | PyTorch | tier 1; tier 2 Isaac Lab | unchanged |
-| Route 3, LS1 Distil + export | DONE (T102 DISTILLED, T104 export PASS) | PyTorch | tier 1 (GPU) | |
-| ▶ Route 3, LS1.4 Head training | **PREPARED**; WAITING on the owner's cap answer | PyTorch | tier 1 fast engine (GPU) | route 2 against route 3, two seeds each, at 1.15 m |
-| Route 3, LS2, self-play, LS3 | NOT STARTED | PyTorch | tier 1 | |
+| Route 3, LS1 Distil + export | DONE (T102, T104) | PyTorch | tier 1 (GPU) | |
+| Route 3, LS1.4 Head training | **DONE: NO DROP BEYOND THE MARGIN both teams (T112, INFO)** | PyTorch | tier 1 fast engine (GPU) | 3.10 of 6.5 GPU-h (R66) |
+| ▶ Route 3, LS2 / self-play / LS3 | NOT STARTED (each needs its design note; order R41) | PyTorch | tier 1 | |
 | L7–L9 | NOT STARTED | — | AirStack simulator; real flight | owner's gate |
 
 ## LS1.4 at 1.15 m, task by task
 
-| ID | Plain name | Status | Simulator | Result / ETA |
+| ID | Plain name | Status | Simulator | Result |
 |---|---|---|---|---|
-| 0a | Three 1.15 m gate files and the reader | DONE (QC sound; merged) | none | — |
-| 0b, 2 | Run 0 ceilings, scripts and network | DONE (T105, INFO): 966 / 873, mark 0.916, oracle PASS both | tier 1 (CPU) | 0 GPU-h |
-| 1 | Route 2 pilot at 1.15 m | DONE (T106, INFO): T41 recipe, 550 M confirmed | tier 1 (GPU) | 0.12 GPU-h |
-| 3 | Files filled and hashed | DONE (`0ec1282c`) | none | — |
-| LS1.4-P | Route 3 pilot (timing check) | DONE (T107, INFO): projection about 5.6 of 5.5 GPU-h | tier 1 (GPU) | 0.12 GPU-h |
-| 5–10 | Run 0s, Guard and Strike runs, both routes, two seeds | WAITING on the owner (cap) | tier 1 (GPU) | — |
-| 11, 13 | Export of route 3 teams; the read with two reviewers | NOT STARTED | CPU | — |
+| 0a–4 | Files, ceilings, pilots, hashes, option B screen | DONE (T105–T108) | tier 1 | marks 0.916; projection 5.6 → cap 6.5 (R66) |
+| 5–6 | Run 0s, both routes, two seeds | DONE (PASS ×4) | tier 1 (GPU) | 993 of 1,000 each |
+| 7–8 | Guard runs | DONE (T109, T110) | tier 1 (GPU) | route 2 662 / 679, route 3 665 / 671 (best script 645) |
+| 9–10 | Strike runs | DONE (driver: INCONCLUSIVE, did not learn) | tier 1 (GPU) | 365–366 v 355 both arms |
+| 11 | Export of route 3 teams | DONE (T111) | CPU | reload PASS ×4 |
+| 12 | Scores against outside teams (LS1.4-H) | DROPPED (no 1.15 m route 1 team) | — | — |
+| 13 | The read, two reviewers | DONE (T112): NO DROP both teams | CPU | Guard 0.7395 v 0.7368; Strike 0.9928 v 0.9937 |
 
-GPU-h: LS1.4 0.25 of 5.5; route 3 about 2.25 of 200.
+GPU-h: LS1.4 3.10 of 6.5; route 3 about 5.1 of 200.
 
 ## Other workstreams
 
 | ID | Plain name | Status |
 |---|---|---|
-| R65 | Filter option B screen at 1.15 m | DONE (T108, INFO): one cell lower under option B; 149 of 30,000 games unconverged |
-| — | `test_record_steps` and two other tests flaky under CPU overload | NOT STARTED: side task |
+| R65 | Filter option B screen at 1.15 m | DONE (T108, INFO) |
+| — | Flaky tests under CPU overload (`test_record_steps` and two others) | NOT STARTED: side task |
 
-**Next.** On the owner's answer: route 3's run 0s (alone), route 2's run 0 + Guard pairs, then the Guard and Strike runs; the projection re-checked after the first route 3 job.
+**Next.** The owner picks what follows LS1 (R41 order): LS2 skill fine-tuning or self-play; the lead then writes its design note.
 
-**Waiting on you.** 1. The LS1.4 cap (R57 re-ask): raise to 6.5 (recommended), keep 5.5 without the post-run 3-D clips, or pack the GPU tighter. Blocks every LS1.4 training run.
+**Waiting on you.** 1. What next after LS1: LS2 or self-play (R41).
 
-**Ready to push.** 47 commits on `development` (this one included); mirror updated; push from GitHub Desktop.
+**Ready to push.** 46 commits on `development` (this one included); mirror updated; push from GitHub Desktop.

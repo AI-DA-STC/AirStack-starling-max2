@@ -4,13 +4,29 @@ INTERNAL · the lab's AI-assistant hand-over notes: where the work stands, what 
 
 > **How to use this file.** Read it at the start of a session, after [../../CLAUDE.md](../../CLAUDE.md).
 > §4 is the current state, §5 is what is waiting on people. Update both before you stop.
-> Last updated: 1 December 2026, on the home RTX 5090 (LS1.4 prep at 1.15 m done, T105–T108; waiting on the owner's LS1.4 cap answer; before: 30 November 2026 ~21:15 LS1.3 T103 FAIL, T104 PASS)
+> Last updated: 1 December 2026 (later), on the home RTX 5090 (LS1.4 at 1.15 m: NO DROP on both teams, T109–T112, 3.10 of 6.5 GPU-h; before: 1 December 2026 LS1.4 prep T105–T108)
 
 ## 0. Resume here (for a new session or another Claude account)
 
 Everything needed is in this folder; nothing depends on the previous chat. Claude's user memory (`~/.claude/…`) and
 the private NUS workspace (`~/ma_skills-self-play/`, 5090 only) do **not** travel with git: if this file and a memory
 note disagree, this file wins.
+
+### 1 December 2026 (later) — RTX 5090: LS1.4 HEAD TRAINING AT 1.15 m: NO DROP BEYOND THE MARGIN ON BOTH TEAMS (read this first)
+
+- **Owner R66:** LS1.4 cap 6.5 GPU-h. Used 3.10 (the side-by-side slowdown was smaller than the plan's 0.64).
+- **Runs (T109 route 2, T110 route 3, T111 exports, T112 the read; record
+  `records/2026-12-01_ste_ls14_heads_1p15_record.md`, two reviewers):** four run 0s PASS (966 → 993 of 1,000, mark
+  0.916); Guard teams route 2 662 / 679, route 3 665 / 671 against the best script's 645; Strike runs of record 365–366
+  against 355 on both arms (did not learn, as at 1.6 m). Read: Strike route 2 0.9928 v route 3 0.9937 (Δ 0.02), Guard
+  0.7395 v 0.7368 (Δ 0.03): NO DROP on both teams; no third pair. Exports of the four route 3 teams reload in a fresh
+  process.
+- **Read with care:** the Guard teams held one behaviour for 70 of 88 updates on both arms (curve 161 of 256), so the
+  Guard "no drop" compares two nearly fixed teams; the copy gives the same team, weak evidence of Guard learning.
+- **Where things are (5090 only):** run folders `runs/2026-12-01_ste_ls14_*`, exports
+  `runs/2026-12-01_ste_ls14x_export_r3_s*`; 2-D and 3-D clips in each run folder.
+- **Next (owner's call on the order, R41):** LS2 (skill-level fine-tuning) or self-play, each with its own design note;
+  the route's LS1 stage is complete.
 
 ### 1 December 2026 — RTX 5090: LS1.4 PREP AT 1.15 m DONE; WAITING ON THE OWNER'S CAP ANSWER (read this first)
 

@@ -1,0 +1,4 @@
+['s1', 'guard'] {'ok': True, 'route': 'skills', 'skill_source': 'net', 'choices_equal': True, 'skill_net_max_abs_diff': 1.2516975402832031e-06, 'commands_max_abs_diff': 4.76837158203125e-07, 'max_abs_diff': 1.9073486328125e-06}
+['s2', 'guard'] {'ok': True, 'route': 'skills', 'skill_source': 'net', 'choices_equal': True, 'skill_net_max_abs_diff': 1.2516975402832031e-06, 'commands_max_abs_diff': 5.662441253662109e-07, 'max_abs_diff': 2.86102294921875e-06}
+['s1', 'strike'] {'ok': True, 'route': 'skills', 'skill_source': 'net', 'choices_equal': True, 'skill_net_max_abs_diff': 6.556510925292969e-06, 'commands_max_abs_diff': 2.980232238769531e-07, 'max_abs_diff': 1.430511474609375e-06}
+['s2', 'strike'] {'ok': True, 'route': 'skills', 'skill_source': 'net', 'choices_equal': True, 'skill_net_max_abs_diff': 6.556510925292969e-06, 'commands_max_abs_diff': 2.980232238769531e-07, 'max_abs_diff': 9.5367431640625e-07}

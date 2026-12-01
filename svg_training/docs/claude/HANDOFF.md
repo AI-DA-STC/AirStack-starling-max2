@@ -4,13 +4,33 @@ INTERNAL · the lab's AI-assistant hand-over notes: where the work stands, what 
 
 > **How to use this file.** Read it at the start of a session, after [../../CLAUDE.md](../../CLAUDE.md).
 > §4 is the current state, §5 is what is waiting on people. Update both before you stop.
-> Last updated: 30 November 2026 ~21:15, on the home RTX 5090 (LS1.3: T103 FAIL, tolerance set from it (owner option 1), T104 PASS; networks bundled in `ste_provisional/skill_nets/`; before: 30 November 2026 ~18:50, on the home RTX 5090 LS1-R DISTILLED, T98 to T102)
+> Last updated: 1 December 2026, on the home RTX 5090 (LS1.4 prep at 1.15 m done, T105–T108; waiting on the owner's LS1.4 cap answer; before: 30 November 2026 ~21:15 LS1.3 T103 FAIL, T104 PASS)
 
 ## 0. Resume here (for a new session or another Claude account)
 
 Everything needed is in this folder; nothing depends on the previous chat. Claude's user memory (`~/.claude/…`) and
 the private NUS workspace (`~/ma_skills-self-play/`, 5090 only) do **not** travel with git: if this file and a memory
 note disagree, this file wins.
+
+### 1 December 2026 — RTX 5090: LS1.4 PREP AT 1.15 m DONE; WAITING ON THE OWNER'S CAP ANSWER (read this first)
+
+- **Plan:** `ste_learning/drafts/LS14_1P15_PLAN.md` (draft, owner rulings R64 margins 0.03 / 0.02 and R65 option B
+  screen now). Three new 1.15 m gate files beside the pinned ones (`skills_seed{1,2}_gates_1p15.toml`,
+  `heads_gates_1p15.toml`), filled and hashed (sha256 table in the plan; every LS1.4 launch passes
+  `--expect-gates-sha256`); reader `ste_ls1_read.py` reads them with manifest `tag = "1p15"`.
+- **Runs (records `2026-12-01_ste_ls14_prep_1p15_record.md`, T105–T107):** both run 0 ceilings (scripts and network)
+  966 / 873, mark 0.916, oracle PASS; route 2's pilot at 1.15 m: T41 recipe, 550 M confirmed; route 3's pilot (the
+  timing check): same recipe, rates near route 2's, but route 3's Strike jobs peak at 21.62 GiB, so they run alone.
+  LS1.4 used 0.25 of 5.5 GPU-h.
+- **Waiting on the owner (R57 re-ask):** the lead projects LS1.4 at about 5.6 GPU-h; options put to the owner: raise the
+  cap to 6.5 (recommended), keep 5.5 and skip the post-run 3-D clips, or pack the GPU tighter. No LS1.4 run 0 or
+  training run has launched. Route 2 asks 0.9 GPU-h a job (announced).
+- **Filter option B screen at 1.15 m (R65, T108, `2026-12-01_ste_optb_screen_1p15_record.md`, INFO):** every control
+  PASS; option B lowers Guard holds slightly (675 hold→reach v 161), one cell beyond noise (`guard_mark_edge` v
+  `strike_flank` 607 → 500); the filter fails to converge in 149 of 30,000 games under option B (0 under the even
+  split); LS1.4 keeps the even split as pre-registered; evidence for LS2.
+- **Code merged today:** the 1.15 m gate files and reader (QC one reviewer, sound), the sweep driver's filter
+  convergence counts and the screen (QC one reviewer, sound); full suite 3,589 passed, 57 skipped, 0 failed.
 
 ### 30 November 2026 ~21:15 — RTX 5090: LS1.3 EXPORT PASS AFTER A FIRST FAIL; NETWORKS IN THE BUNDLE (read this first)
 

@@ -1,0 +1,6 @@
+2v1 guard_mirror_layers v strike_straight: held 0/200
+2v1 guard_mirror_layers v strike_high: held 56/200
+2v1 guard_mirror_layers v strike_low: held 51/200
+3v2 guard_field_layers v strike_high: held 0/200
+3v2 guard_field_layers v strike_low: held 1/200
+3v2 guard_field_layers v strike_straight: held 0/200

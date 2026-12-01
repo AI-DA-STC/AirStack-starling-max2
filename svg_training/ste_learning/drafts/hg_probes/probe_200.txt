@@ -1,0 +1,23 @@
+2v1 guard_mirror_z v strike_straight: held 200/200 games (200 slots), closest3d min 1.046 m, breach 200, nonfinite 0, 14 s
+2v1 guard_mirror_z v strike_flank: held 200/200 games (200 slots), closest3d min 1.031 m, breach 200, nonfinite 0, 18 s
+2v1 guard_mirror_z v strike_high: held 193/200 games (200 slots), closest3d min 1.064 m, breach 200, nonfinite 0, 14 s
+2v1 guard_mirror_z v strike_low: held 139/200 games (200 slots), closest3d min 1.068 m, breach 195, nonfinite 0, 15 s
+3v2 guard_field_z v strike_straight: held 170/200 games (200 slots), closest3d min 1.047 m, breach 200, nonfinite 0, 31 s
+3v2 guard_field_z v strike_flank: held 200/200 games (200 slots), closest3d min 1.029 m, breach 200, nonfinite 0, 54 s
+3v2 guard_field_z v strike_high: held 160/200 games (200 slots), closest3d min 1.064 m, breach 200, nonfinite 0, 41 s
+3v2 guard_field_z v strike_low: held 156/200 games (200 slots), closest3d min 1.064 m, breach 200, nonfinite 0, 37 s
+3v2 guard_field_z v strike_sacrifice: held 193/200 games (200 slots), closest3d min 1.021 m, breach 200, nonfinite 0, 26 s
+3v2 guard_field_z v strike_converge: held 200/200 games (200 slots), closest3d min 1.020 m, breach 200, nonfinite 0, 26 s
+4v3 guard_field_z v strike_straight: held 125/200 games (200 slots), closest3d min 1.045 m, breach 200, nonfinite 0, 61 s
+4v3 guard_field_z v strike_flank: held 200/200 games (200 slots), closest3d min 1.030 m, breach 200, nonfinite 0, 77 s
+4v3 guard_field_z v strike_high: held 125/200 games (200 slots), closest3d min 1.065 m, breach 200, nonfinite 0, 57 s
+4v3 guard_field_z v strike_low: held 127/200 games (200 slots), closest3d min 1.065 m, breach 200, nonfinite 0, 56 s
+4v3 guard_field_z v strike_sacrifice: held 182/200 games (200 slots), closest3d min 0.968 m, breach 200, nonfinite 0, 53 s
+4v3 guard_field_z v strike_converge: held 189/200 games (200 slots), closest3d min 1.008 m, breach 200, nonfinite 0, 31 s
+3v2 guard_field v strike_high: held 0/200 games (200 slots), closest3d min 1.039 m, breach 200, nonfinite 0, 2 s
+3v2 guard_field v strike_straight: held 170/200 games (200 slots), closest3d min 1.047 m, breach 200, nonfinite 0, 30 s
+4v3 guard_field v strike_low: held 0/200 games (200 slots), closest3d min 1.033 m, breach 197, nonfinite 0, 3 s
+4v3 guard_field v strike_straight: held 125/200 games (200 slots), closest3d min 1.045 m, breach 200, nonfinite 0, 55 s
+3v2 guard_mirror_z v strike_high: held 62/200 games (200 slots), closest3d min 1.050 m, breach 182, nonfinite 0, 32 s
+3v2 guard_mirror_z v strike_low: held 58/200 games (200 slots), closest3d min 1.053 m, breach 179, nonfinite 0, 31 s
+exit 0

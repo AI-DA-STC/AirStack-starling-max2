@@ -1,0 +1,7 @@
+[ratio_zslow.toml] 2v1 guard_mirror v strike_high: held 0/200, closest3d min 1.030 m, nonfinite 0, 2 s
+[ratio_zslow.toml] 2v1 guard_mirror_z v strike_straight: held 200/200, closest3d min 1.046 m, nonfinite 0, 21 s
+[ratio_zslow.toml] 2v1 guard_mirror_z v strike_high: held 200/200, closest3d min 1.067 m, nonfinite 0, 20 s
+[ratio_zslow.toml] 2v1 guard_mirror_z v strike_low: held 200/200, closest3d min 1.071 m, nonfinite 0, 19 s
+[ratio_zslow.toml] 3v2 guard_field_z v strike_high: held 157/200, closest3d min 1.066 m, nonfinite 0, 44 s
+[ratio_zslow.toml] 3v2 guard_field_z v strike_low: held 175/200, closest3d min 1.070 m, nonfinite 0, 38 s
+[ratio_zslow.toml] 3v2 guard_field_z v strike_straight: held 170/200, closest3d min 1.047 m, nonfinite 0, 36 s

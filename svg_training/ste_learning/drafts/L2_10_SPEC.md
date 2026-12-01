@@ -1,4 +1,4 @@
-INTERNAL · spec of task L2.10 (height scripts on tier 1 and tier 2, R70 point 4), written before any of its runs; DRAFT until the lead's review freezes it · links: [HG_TASK_PLAN.md](HG_TASK_PLAN.md) "L2.10", [L2_6_SPEC.md](L2_6_SPEC.md), [RATIO_TEST_SPEC.md](RATIO_TEST_SPEC.md), [DISCUSSION](../DISCUSSION_2026-11-19_20.md) R70
+INTERNAL · spec of task L2.10 (height scripts on tier 1 and tier 2, R70 point 4), written before any of its runs; built 2 Dec 2026 (commit a9968260, branch l210-build; gate values as below, unchanged); frozen only by the lead's review · links: [HG_TASK_PLAN.md](HG_TASK_PLAN.md) "L2.10", [L2_6_SPEC.md](L2_6_SPEC.md), [RATIO_TEST_SPEC.md](RATIO_TEST_SPEC.md), [DISCUSSION](../DISCUSSION_2026-11-19_20.md) R70
 
 Written 2 Dec 2026 by the STE architect (Opus agent), laptop session, before any build or run. Read-only CPU checks
 only; no GPU, no Isaac. Paths from `svg_training/`. Labels: FIXED (a ruling), MEASURED (a record or file),

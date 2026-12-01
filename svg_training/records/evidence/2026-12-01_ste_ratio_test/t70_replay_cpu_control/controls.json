@@ -1,0 +1,27 @@
+{
+ "ctl_t70_replay": {
+  "status": "PASS",
+  "control": "reference_replay",
+  "detail": "12 cells replay the reference's cells on its starts"
+ },
+ "tags_one_for_one": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "every played game one for one"
+ },
+ "paired_starts": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "1 start setting(s), one set of starts each"
+ },
+ "no_tags": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "0 tags in 12000 games"
+ },
+ "no_nonfinite_actions": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "0 non-finite actions"
+ }
+}

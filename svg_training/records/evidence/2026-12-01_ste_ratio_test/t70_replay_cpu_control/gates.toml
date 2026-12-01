@@ -1,0 +1,107 @@
+# STE task L2.7 Blocking game team-size ratio test: the CPU CONTROL JOB (INFO; owner ruling R68, 1 Dec 2026). A known
+# answer for the blocking game, played before the GPU test (configs/ste_l2/ratio_test_gates.toml): T70's tag-off cells
+# replayed game for game. Written before any run (STANDARDS section 7), in the sweep driver's format (scripts/
+# ste_sweep_l011.py). Spec: ste_learning/drafts/RATIO_TEST_SPEC.md, "Controls". Edit it only BEFORE its first launch.
+#
+# Why a job of its own: the driver's [reference] plays EVERY group of a gate file from the reference's starts (3v3), so
+# the 15-size GPU test cannot hold it; and a CPU replay is exact (game for game), where CUDA would need tolerances.
+# The known answer: T70 (records/2026-11-24_ste_l25_screen_record.md) played the tag-off game (configs/ste_l2/
+# l25_landing_tag_off.toml: the 1.6 m base game, tag off, landing on and inert with no tag) with guard_parked_centre and
+# guard_parked_ring against the six Strike scripts, 3v3, on T44's 1,000 starts, on the CPU (group ctl_tag_off_landing,
+# one batch of 12 cells). The blocking game file differs from it only in the unread tag radius (1.15 v 1.6 m) and the
+# inert landing, so its 12 cells must equal T70's in every game (outcome, end step, tags, Strike drones left). The
+# reference file (configs/ste_l2/t70_tag_off_reference.npz) is T70's ctl_tag_off_landing cells and T44's starts, made by
+# scripts/ste_l012_reference.py --variants ctl_tag_off_landing --as-variant ratio from T70's run folder (read only).
+# Builder's probe, 1 Dec 2026 (not of record): the 12 cells to 300 ticks equal T70's in every game (12,000 games).
+#
+# Device and time: device "cpu", a CPU job (scripts/ste_job.py launch --task L2.7 --gpu-h 0); --cap-h 0.5 (effective
+# hours). Projection rate MEASURED on the RTX 5090 workstation's CPU (8 threads, nice 19, 1 Dec 2026, builder's probe):
+# 12 cells x 1,000 games, 32.2 s for 300 ticks = 0.107 s per batch tick; 0.2 below. WORST CASE: 2,400 ticks x 0.2 x 1.1
+# + the 300 s clip reserve = 828 s = 0.23 h <= 0.5 h. EXPECTED: about 4-5 min (T70's ring v flank games run to the clock).
+# Launch with OMP_NUM_THREADS=8 MKL_NUM_THREADS=8, not beside another long CPU job.
+
+[run]
+task = "L2.7"
+kind = "INFO"
+seed = 110000                      # T44's and T70's game seed (players seed + 101 / + 202); the starts are T44's, loaded
+games_per_cell = 1000
+cells_per_batch = 12               # T70's batch: the 12 cells in one batch, in T70's order
+ticks_cap = 2400
+device = "cpu"                     # exact replay (CODING_PRACTICES section 5)
+cap_check_every_ticks = 100
+require_projection = true
+
+[reference]
+file = "configs/ste_l2/t70_tag_off_reference.npz"
+sha256 = "7c3abcfb929387b145d46b3daf3ec0d4a15e9535c365579df56a16b011b28aaa"
+start_sha256 = "5aeba7ab2b582f2973034c8203c17ed3e8239fef7029a1f991fe95b82369843c"   # T44's 3v3 start set
+variant = "ratio"
+count_tol_cuda_games = 10          # not read on the CPU (the replay is exact there)
+differ_tol_cuda_games = 20
+
+[players]
+guards = ["guard_parked_centre", "guard_parked_ring"]
+strikes = ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge"]
+one_strike_duplicates = ["strike_sacrifice", "strike_converge"]   # not used: 3 Strike drones
+z_up_info = ["strike_high", "strike_low"]
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+multi_guard_labels = { guard_parked_centre = "parked (holds starts; = still at 2+ Guards)" }
+
+[games]
+ratio = { file = "configs/ste_l2/ratio_1p15_tag_off.toml", sha256 = "13519bc746484b022bb4641975b7cae42b8567228de61e874278440f743ba181" }
+
+[confounds]
+ring_outside_zone_m = 0.3
+zone_2p4 = "not screened here"
+arena_7p5 = "not screened here"
+height_offset_cell = "not screened here (the loaded starts are T44's as they were)"
+
+[[groups]]
+name = "ctl_t70_replay"
+role = "control"
+control = "reference_replay"
+game = "ratio"
+size = "3v3"
+guards = "all"
+strikes = "all"
+
+[cut]
+protected = ["ctl_t70_replay"]
+safety_factor = 1.1
+
+[projection.seconds_per_batch_tick]
+"3v3" = 0.2                        # CPU, 8 threads: measured 0.107 (header) with margin for machine load
+
+[controls]
+stop_on_fail = true
+same_seed_closest_tol_m = 1e-6     # not read (no same-seed group)
+global_checks = ["tags_one_for_one", "paired_starts", "no_nonfinite_actions", "no_tags"]
+
+[shortlist]
+always = []
+info_reference = {}
+candidates = []
+report_only = []
+max_variants = 1
+trivial_at = 0.8
+tie_window_games = 50
+tie_breaks = ["lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order"]
+
+[clips]
+# One clip (STANDARDS section 8): the ring of parked Guards against flank, T70's wall-like cell.
+cells = [["guard_parked_ring", "strike_flank"]]
+group = "ctl_t70_replay"
+games = 1
+seed = 680000
+max_ticks = 2400
+speed = 8
+fps = 10
+dpi = 50
+reserve_s = 300
+
+[pilot]
+sizes = ["3v3"]
+cells_per_batch = [12]
+ticks = 200
+warmup_ticks = 20
+guard_order = ["guard_parked_ring", "guard_parked_centre"]

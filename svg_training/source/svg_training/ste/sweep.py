@@ -63,7 +63,7 @@ REACH_FIRES = "reach_fires"       # QC C1, known non-zero answer: tag off, still
 CONTROL_KINDS = (SAME_SEED, STAND_STILL, ZERO_TAGS, STILL_ZERO_TAGS, TAG_FIRES, REACH_FIRES)   # L0.11's
 REFERENCE_REPLAY = "reference_replay"   # L0.12b: the group's cells replay the reference file's cells (T44) game for game
 ALL_CONTROL_KINDS = CONTROL_KINDS + (REFERENCE_REPLAY,)
-GLOBAL_CHECKS = ("tags_one_for_one", "paired_starts", "no_nonfinite_actions")
+GLOBAL_CHECKS = ("tags_one_for_one", "paired_starts", "no_nonfinite_actions", "no_tags")   # no_tags: STE L2.7
 TIE_BREAKS = ("lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order")
 ALL = "all"
 MEDIAN_Q = 0.5                      # game-length quantiles of the hold composition (QC check 2 after T44)
@@ -75,6 +75,11 @@ PER_GAME_EXACT = ("outcome", "end_step", "tags", "strikes_left", "start_pos_m") 
 TAG_PAIR_KEYS = ("tag_pair_m", "tag_filtered", "tag_pushed")   # per game and Strike slot [N, S]: L0.12b's tag measurement
 # per game [N] long, the first game's filter ticks (R65's option B screen, "with the convergence count"; SweepGame)
 FILTER_COUNT_KEYS = ("filter_unconverged_ticks", "filter_emergency_ticks", "filter_fallback_ticks")
+# per game and Strike slot [N, S], the first game (STE L2.7, R68 ratio test, recording only): the closest 3-D approach to
+# a live Guard drone, the horizontal distance and height difference (Strike - Guard) to that Guard drone at that tick, and
+# whether the Strike drone was inside the zone on the step its first game ended (``pass_update``; ste/ratio.py names them)
+PASS_KEYS = ("pass_d3_m", "pass_dh_m", "pass_dz_m", "reached")
+FILTER_ACTIVE_KEY = "filter_active_ticks"     # per game [N] long: first-game ticks the filter corrected any drone (busy)
 PUSH_FLOOR_MPS = 1e-3      # the filter's own correction floor (core/safety_filter.py "corrected": |safe - nominal| > 1e-3)
 
 _SECTIONS = {
@@ -100,6 +105,9 @@ _GROUP_OPTIONAL = {"ticks"}         # any group may cap its own ticks (the stand
 # [reference]: the reference file (T44's starts and per-game results, configs/ste_l012/t44_reference.npz); when present
 # every group plays from its starts (loaded, never re-drawn) and the reference_replay control compares with its cells.
 _SECTION_OPTIONAL = {"run": frozenset({"tag_edge_margin_m"})}
+# [read] (STE L2.7, R68 ratio test): the reader's pre-registered reading (the "defended" line, the pass classifier's
+# thresholds, the clips); optional, a table, never read by the driver; its keys are checked by ste/ratio.py load_read.
+READ_SECTION = "read"
 REFERENCE_KEYS = {"file", "sha256", "start_sha256", "variant", "count_tol_cuda_games", "differ_tol_cuda_games"}
 
 
@@ -152,6 +160,7 @@ class Gates:
     clips: dict
     pilot: dict
     reference: dict | None = None           # the optional [reference] section (L0.12b), else None
+    read: dict | None = None                # the optional [read] section (STE L2.7), else None
 
     def group(self, name: str) -> GroupSpec:
         for spec in self.groups:
@@ -227,7 +236,7 @@ def load_gates(path: str | Path = GATES_FILE) -> Gates:
     path = Path(path)
     raw = path.read_bytes()
     data = tomllib.loads(raw.decode())
-    top = set(_SECTIONS) | {"games", "groups", "projection", "reference"}
+    top = set(_SECTIONS) | {"games", "groups", "projection", "reference", READ_SECTION}
     unknown = sorted(set(data) - top)
     if unknown:
         raise ValueError(f"unknown section(s) in {path.name}: {unknown}")
@@ -250,6 +259,9 @@ def load_gates(path: str | Path = GATES_FILE) -> Gates:
     reference = data.get("reference")
     if reference is not None:
         _exact_keys(reference, REFERENCE_KEYS, "reference")
+    read = data.get(READ_SECTION)
+    if read is not None and not isinstance(read, dict):
+        raise ValueError(f"[{READ_SECTION}] must be a table")
     for g in groups:
         if g.control == REFERENCE_REPLAY and (reference is None or g.game != reference["variant"]):
             raise ValueError(f"group {g.name}: a reference_replay group needs [reference] and must play its variant")
@@ -271,7 +283,7 @@ def load_gates(path: str | Path = GATES_FILE) -> Gates:
     if bad:
         raise ValueError(f"unknown global check(s) {bad} (known: {GLOBAL_CHECKS})")
     return Gates(path=str(path), sha256=hashlib.sha256(raw).hexdigest(), games=games, groups=groups,
-                 projection=projection, reference=reference, **parts)
+                 projection=projection, reference=reference, read=read, **parts)
 
 
 def sha256_file(path: str | Path) -> str:
@@ -340,6 +352,40 @@ def group_game(gates: Gates, spec: GroupSpec) -> tuple[str, str]:
     return spec.game, spec.size
 
 
+# ================================================================================================ the pass record (L2.7)
+def pass_state(games: int, strikes: int, device, dtype=torch.float32) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+    """The empty pass record of ``games`` games: (closest 3-D approach inf, horizontal distance 0, height difference 0)
+    [N, S] in ``dtype``, reached False [N, S] (``PASS_KEYS`` order)."""
+    shape = (games, strikes)
+    return (torch.full(shape, math.inf, dtype=dtype, device=device), torch.zeros(shape, dtype=dtype, device=device),
+            torch.zeros(shape, dtype=dtype, device=device), torch.zeros(shape, dtype=torch.bool, device=device))
+
+
+def pass_update(state: tuple, pos_m: Tensor, alive: Tensor, guards: int, first: Tensor, done: Tensor,
+                zone_centre_m: Tensor, zone_radius_m: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+    """One step of the pass record (STE L2.7, recording only). ``pos_m`` [N, M, 3] and ``alive`` [N, M] at the end of the
+    step (before the auto-reset), Guard drones first; ``first`` [N] the games still in their slot's first game; ``done``
+    [N] the games that ended on this step. Per live Strike drone of a first game: the 3-D distance to the nearest live
+    Guard drone; where it is below the record so far (strictly: the earliest tick of the minimum is kept), the record
+    takes it, with the horizontal distance and the height difference (Strike minus Guard, m) to that Guard drone.
+    ``reached`` turns True for a live Strike drone inside the zone circle (horizontal distance to the zone centre <= the
+    zone radius, the game's own zone test) on the step its first game ended: the drone that reached."""
+    best_d3, best_dh, best_dz, reached = state
+    rel = pos_m[:, guards:, None, :] - pos_m[:, None, :guards, :]                    # [N, S, G, 3] Strike - Guard
+    live = alive[:, guards:, None] & alive[:, None, :guards]
+    d3 = torch.where(live, rel.norm(dim=-1), torch.full_like(rel[..., 0], math.inf))
+    near_d3, near = d3.min(dim=-1)                                                   # [N, S]
+    pick = torch.gather(rel, 2, near[..., None, None].expand(-1, -1, 1, rel.shape[-1]))[:, :, 0]
+    closer = first[:, None] & (near_d3 < best_d3)
+    best_d3 = torch.where(closer, near_d3, best_d3)
+    best_dh = torch.where(closer, pick[..., :2].norm(dim=-1), best_dh)
+    best_dz = torch.where(closer, pick[..., 2], best_dz)
+    to_zone = (pos_m[:, guards:, :2] - zone_centre_m[:, None, :]).norm(dim=-1)
+    inside = alive[:, guards:] & (to_zone <= zone_radius_m[:, None])
+    reached = reached | ((first & done)[:, None] & inside)
+    return best_d3, best_dh, best_dz, reached
+
+
 # ================================================================================================ the sweep's game
 class SweepGame(SvgGame):
     """``SvgGame`` of ``cells x games_per_cell`` games whose starts are one draw of ``games_per_cell`` games tiled over the
@@ -355,6 +401,10 @@ class SweepGame(SvgGame):
     safety filter did not converge within its sweeps (``filter_unconverged_ticks``), used its push-apart emergency action
     (``filter_emergency_ticks``) or took option B's even-split fallback (``filter_fallback_ticks``, STE L2.1): the command
     chain's own flags of each tick (``CommandChain.converged``, ``emergency``, ``fallback``); zero without a filter.
+    STE L2.7 (R68 ratio test, recording only): ``filter_active_ticks`` [N] long, first-game ticks on which the filter
+    corrected any drone (``info["filter_corrected"]``: "busy"), and the pass record ``pass_d3_m``, ``pass_dh_m``,
+    ``pass_dz_m`` [N, S] float and ``reached`` [N, S] bool (:func:`pass_update`, from the end-of-step positions before the
+    auto-reset; ``PASS_KEYS``).
     ``fixed_starts`` (starts [n, M, 3], miss [n]): play from these starts (a reference's) instead of drawing them."""
 
     def __init__(self, cfg: GameCfg, cells: int, games_per_cell: int, guards: int, strikes: int, device: str,
@@ -404,7 +454,20 @@ class SweepGame(SvgGame):
         self.tag_pushed = torch.zeros(n, self.strikes, dtype=torch.bool, device=dev)
         for name in FILTER_COUNT_KEYS:
             setattr(self, name, torch.zeros(n, dtype=torch.long, device=dev))
+        setattr(self, FILTER_ACTIVE_KEY, torch.zeros(n, dtype=torch.long, device=dev))
+        for name, value in zip(PASS_KEYS, pass_state(n, self.strikes, dev, self.pos_m.dtype)):
+            setattr(self, name, value)
         return obs
+
+    def _new_games(self, mask: Tensor) -> None:
+        """STE L2.7 (recording only): during a step, before the auto-reset overwrites the finished games, the end-of-step
+        positions and alive flags update the first game's pass record (``pass_update``); then ``SvgGame._new_games``."""
+        if getattr(self, "_recording_passes", False):
+            state = pass_update(tuple(getattr(self, k) for k in PASS_KEYS), self.pos_m, self.alive, self.guards,
+                                ~self.first_done, mask, self.arenas.zone_centre_m, self.arenas.zone_radius_m)
+            for name, value in zip(PASS_KEYS, state):
+                setattr(self, name, value)
+        super()._new_games(mask)
 
     def _filter_chain(self):
         """The Starling layer's command chain (fitted: ``model.chain``; physics: ``chain``), or None on the pure path."""
@@ -451,9 +514,15 @@ class SweepGame(SvgGame):
         if self.should_stop is not None and self.should_stop():
             raise SweepStopped("stop requested before a tick")
         self._tick_tag = None
-        out = super().step(actions)
+        self._recording_passes = True
+        try:
+            out = super().step(actions)
+        finally:
+            self._recording_passes = False
         g = self.guards
         first = ~self.first_done
+        busy = first & out.info["filter_corrected"].any(dim=1)
+        setattr(self, FILTER_ACTIVE_KEY, getattr(self, FILTER_ACTIVE_KEY) + busy)
         tagged = out.info["tagged"]
         self.tags = self.tags + first * tagged[:, g:].sum(dim=1)
         self.guards_tagged = self.guards_tagged + first * tagged[:, :g].sum(dim=1)
@@ -578,7 +647,22 @@ def cell_row(per_game: dict, summary: list, cell: tuple, games_per_cell: int, ed
     row["start_team_close_pairs"] = int(close.sum())
     row.update(tag_shares(per_game, edge_m))
     row.update(filter_counts(per_game))
+    row.update(pass_and_busy(per_game))
     return row
+
+
+def pass_and_busy(per_game: dict) -> dict:
+    """STE L2.7, over the cell's FINISHED first games: ``reaching_drones`` (Strike drones that reached, ``reached``),
+    ``filter_active_ticks`` (ticks the filter corrected any drone, summed) and ``filter_active_games`` (games with at
+    least one). Only the keys whose arrays are present (an empty dict for older per-game arrays)."""
+    finished = np.asarray(per_game["outcome"]) != RUNNING
+    out = {}
+    if "reached" in per_game:
+        out["reaching_drones"] = int(np.asarray(per_game["reached"])[finished].sum())
+    if FILTER_ACTIVE_KEY in per_game:
+        busy = np.asarray(per_game[FILTER_ACTIVE_KEY])[finished]
+        out["filter_active_ticks"], out["filter_active_games"] = int(busy.sum()), int((busy > 0).sum())
+    return out
 
 
 def filter_counts(per_game: dict) -> dict:
@@ -634,7 +718,8 @@ def play_batch(cfg: GameCfg, size: str, cells: tuple, run: dict,
         "closest_3d_m": res.closest_cross_3d_m, "closest_m": res.closest_cross_m, "start_miss": res.start_miss,
         "start_team_close": game.team_close_first, "nonfinite_actions": res.nonfinite_actions,
         "start_pos_m": res.start_pos_m, "tag_pair_m": game.tag_pair_m, "tag_filtered": game.tag_filtered,
-        "tag_pushed": game.tag_pushed, **{k: getattr(game, k) for k in FILTER_COUNT_KEYS}}
+        "tag_pushed": game.tag_pushed, **{k: getattr(game, k) for k in FILTER_COUNT_KEYS},
+        **{k: getattr(game, k) for k in (*PASS_KEYS, FILTER_ACTIVE_KEY)}}
     per_game = {k: v.detach().cpu().numpy() for k, v in host.items()}
     rows, shas = [], []
     for i, cell in enumerate(cells):

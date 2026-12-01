@@ -112,3 +112,26 @@ def test_g_star_and_s_star_by_code_equal_the_gate_file_and_t44(committed):
     assert (g.variants["base"]["g_star"], g.variants["base"]["s_star"]) == ("guard_mark_edge", "strike_straight")
     assert (g.variants["tag_1p2"]["g_star"], g.variants["tag_1p2"]["s_star"]) == ("guard_field", "strike_straight")
     assert (g.variants["tag_1p4"]["g_star"], g.variants["tag_1p4"]["s_star"]) == ("guard_mirror", "strike_low")
+
+
+def test_as_variant_stores_one_groups_cells_under_a_game_name_and_says_where_they_came_from(tmp_path):
+    """STE L2.7 (R68 ratio test): a reference made from one control GROUP of another run (T70's ctl_tag_off_landing) is
+    stored under the GAME name the replaying gate file uses (``--as-variant``), with the source named (``--source``);
+    without the two options the file is as before (the T44 wording, the group names as variants)."""
+    run, starts, sha = fake_t44(tmp_path)
+    out = tmp_path / "t70.npz"
+    assert ref_script.main(["--t44", str(run), "--out", str(out), "--variants", "tag_1p2", "--as-variant", "ratio",
+                            "--source", "T70 (L2.5 screen) run folder, group tag_1p2"]) == 0
+    ref = exploit.load_reference(out)
+    assert set(ref.cells) == {("ratio", g, s) for g in G for s in S}
+    assert ref.meta["source"] == "T70 (L2.5 screen) run folder, group tag_1p2"
+    assert ref.meta["variants"] == ["ratio"] and ref.meta["groups"] == ["tag_1p2"] and ref.start_sha256 == sha
+    z = np.load(run / "cells" / "tag_1p2__b00.npz")
+    assert np.array_equal(ref.cell("ratio", G[0], S[0])["outcome"], z["outcome"][:5])
+    plain = tmp_path / "plain.npz"
+    assert ref_script.main(["--t44", str(run), "--out", str(plain), "--variants", "tag_1p2"]) == 0
+    meta = exploit.load_reference(plain).meta
+    assert meta["source"] == "T44 (L0.11 Screening sweep) run folder" and meta["variants"] == ["tag_1p2"]
+    assert "groups" not in meta                                                   # the old file layout, unchanged
+    assert ref_script.main(["--t44", str(run), "--out", str(tmp_path / "x.npz"), "--variants", "base,tag_1p2",
+                            "--as-variant", "ratio"]) == 2                        # one group only can be renamed

@@ -1,0 +1,372 @@
+# STE task L2.7 Blocking game team-size ratio test: the SCRIPTED RATIO TEST (INFO; owner ruling R68, 1 Dec 2026). The
+# gate file, written before any run (STANDARDS section 7; ste_learning/VALIDATION_QC.md section 0), in the sweep driver's
+# format (scripts/ste_sweep_l011.py, logic ste/sweep.py). Spec, written before any run, with the reading: ste_learning/
+# drafts/RATIO_TEST_SPEC.md. Reader scripts/ste_ratio_read.py (its pre-registered reading is [read] below). Edit it only
+# BEFORE the test's first launch; never after a result.
+#
+# Why (R68): "find the optimal ratio where n amount of guard drones can successfully defend against x amt of strike
+# drones"; "we cant ignore that the attacker drones might go underneth or above"; "go with the ratio test and record the
+# best policy". The blocking game (no tag: area denial, the filter's 1.10 m bubble makes a Guard drone a wall), full 3-D
+# (only the lab's height band 0.5-1.8 m), every team size up to 5 Guard v 3 Strike, every Guard script against every
+# Strike script; "defended" = the best Guard script holds at least 50 % (R68, lead's proposal, owner's "yeah"), read on
+# the Wilson 95 % lower bound ([read] defended_on, the spec says why).
+#
+# What it measures: 15 team sizes nGvxS, n = 1..5 Guard drones, x = 1..3 Strike drones; at each size every Guard script
+# (the study's five and guard_mark_inside, the sixth Guard script of opponents/scripted.py) against every Strike script
+# (six; at one Strike drone sacrifice and converge fly as straight and are not played: 4), 1,000 games per cell: 5 x 24
+# + 10 x 36 = 480 cells, 480,000 games. One game file (configs/ste_l2/ratio_1p15_tag_off.toml: tag_1p15.toml with
+# [tag] mode "off", nothing else changed). Starts: drawn per size by the sweep's own paired-starts draw (ste/sweep.py
+# SweepGame: one draw of 1,000 starts from the game seed 110000 on the run's device, tiled over the cells), so every
+# cell of a size meets the same 1,000 starts; on CUDA the 3v3 draw is T44's own start set (sha256 5aeba7ab...,
+# checked 1 Dec 2026 in the builder's probe). The driver records, per game: the pass record (how each Strike drone got
+# through: ste/sweep.pass_update) and the filter counts (busy ticks, unconverged, emergency; ste/sweep.SweepGame).
+#
+# Device and time: device "cuda" (RTX 5090), a GPU job (scripts/ste_job.py launch --task L2.7 --gpu-h 1.2); launch with
+# PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (without it PyTorch's cache reserved up to 29.7 GiB of the 32 GiB in
+# the probe at 3v2-5v3 while it allocated under 0.4 GiB; with it the peak reserved was 1.0 GiB at 5v3, 36 cells).
+# --cap-h is the effective-hour cap of the job (1.2). Projection rates MEASURED on the RTX 5090, 1 Dec 2026 (builder's
+# probe in its worktree runs/, not of record; remote-desktop service the only other GPU process; 36 cells x 1,000
+# games, 24 at one Strike drone): seconds per batch tick over ticks 20-120, x 1.5 (a later window, ticks 300-900, ran
+# x 1.47 slower at 5v3, x 1.41 at 5v1, x 1.0-1.07 at 1v1, 1v3, 3v1, 3v3), rounded up. WORST CASE (every batch to its
+# 2,400-tick cap): 15 sweep batches 2,357 s + the same-seed replay of 5v3 (2,400 x 0.133 = 319 s) + the four controls
+# (124 s) = 2,800 s, x 1.1 + the 600 s clip reserve = 3,680 s = 1.02 h <= 1.2 h. EXPECTED: about 0.5-0.75 h (the probe's
+# early rates give 1,559 s for the 15 sweep batches if every batch plays its full 120 s clock, as any cell with a
+# time-out makes it; later ticks up to x 1.47 slower at five Guard drones).
+#
+# Run notes (LEAD CALL 21 Nov 2026, carried from L0.11): never suspend the machine during a GPU job. The T70 replay (a
+# known answer for this game) cannot run here: the driver's [reference] plays every group from the reference's 3v3
+# starts. It is its own CPU job, configs/ste_l2/ratio_t70_replay_gates.toml, launched first (spec, "Controls").
+# Simulator: training simulator, tier 1 (fast engine), Starling layer on: commander copy, safety filter on every pair
+# (1000 sweeps, check every 8), fitted PX4 response (exploratory); tag off. Results are "observed in the training
+# simulator".
+
+[run]
+task = "L2.7"
+kind = "INFO"
+seed = 110000                      # T44's game seed (players seed + 101 / + 202); on CUDA its 3v3 draw is T44's starts
+games_per_cell = 1000              # VALIDATION_QC section 0 rule 2: at least 1,000 games per condition
+cells_per_batch = 36               # every size's cells in one batch (36 at 2-3 Strike drones, 24 at one); 36,000 games
+ticks_cap = 2400                   # = the game length (120 s of 0.05 s ticks): no game is cut short
+device = "cuda"                    # the GPU (RTX 5090): about 1 h worst case against about 3-4 h on 8 CPU threads (spec)
+cap_check_every_ticks = 100        # the cap clock (it reads the pause logs) is read every this many ticks; the stop flag every tick
+require_projection = true          # QC I3: refuse (exit 2) unless [projection.seconds_per_batch_tick] holds every planned size
+
+[players]
+# Every Guard script and every Strike script of source/svg_training/opponents/scripted.py that plays a strategy (not
+# "zero", the still control, = guard_parked_centre at 2+ Guards; not "random"). guard_mark_inside is the sixth Guard
+# script (not in the study's eleven; R68: "every Guard script").
+guards = ["guard_parked_centre", "guard_parked_ring", "guard_mark_edge", "guard_mark_inside", "guard_mirror", "guard_field"]
+strikes = ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge"]
+one_strike_duplicates = ["strike_sacrifice", "strike_converge"]   # with one Strike drone they fly as strike_straight (L0.11 test)
+z_up_info = ["strike_high", "strike_low"]
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+multi_guard_labels = { guard_parked_centre = "parked (holds starts; = still at 2+ Guards)" }
+
+[games]
+# The game files and their sha256 (tests/test_ste_ratio_test.py keeps these equal to the files). ratio is tag_1p15.toml
+# value for value but for [tag] mode "off"; zone_2p4_tag_off is T44's control file (tag off, zone 2.4 m).
+ratio = { file = "configs/ste_l2/ratio_1p15_tag_off.toml", sha256 = "13519bc746484b022bb4641975b7cae42b8567228de61e874278440f743ba181" }
+zone_2p4_tag_off = { file = "configs/ste_l011/zone_2p4_tag_off.toml", sha256 = "86613ffd577fa58f56d865d5527d145a181cfa55335a227d583f83933c60ccd7" }
+
+[confounds]
+# The format's required keys.
+ring_outside_zone_m = 0.3
+zone_2p4 = "not screened here; the zone 2.4 m game file is used only by the reach_fires controls (tag off)"
+arena_7p5 = "not screened here (the 6.5 m lab arena only)"
+height_offset_cell = "not screened here (no strike_start_dz_m group); the vertical Strike scripts are read with and without (z_up_info)"
+
+# ------------------------------------------------------------------------------------------------ groups, in run order
+# The known-answer controls first (cheap), then 5v3 and its same-seed replay (a CUDA non-repeat shows after two batches,
+# not after fifteen), then the other 14 sizes by Strike drones, then Guard drones. Every group is protected: none is cut.
+# Group names: r<n>v<x> = n Guard drones v x Strike drones.
+
+[[groups]]
+name = "ctl_reach_fires_1v1"
+role = "control"
+control = "reach_fires"
+game = "zone_2p4_tag_off"
+size = "1v1"
+guards = ["zero"]
+strikes = ["strike_straight"]
+ticks = 200
+
+[[groups]]
+name = "ctl_reach_fires_5v3"
+role = "control"
+control = "reach_fires"
+game = "zone_2p4_tag_off"
+size = "5v3"
+guards = ["zero"]
+strikes = ["strike_straight"]
+ticks = 200
+
+[[groups]]
+name = "ctl_stand_still_1v1"
+role = "control"
+control = "stand_still_never_reaches"
+game = "ratio"
+size = "1v1"
+guards = "all"
+strikes = ["zero"]
+ticks = 600
+
+[[groups]]
+name = "ctl_stand_still_5v3"
+role = "control"
+control = "stand_still_never_reaches"
+game = "ratio"
+size = "5v3"
+guards = "all"
+strikes = ["zero"]
+ticks = 600
+
+[[groups]]
+name = "r5v3"
+role = "sweep"
+factor = "team size"
+level = "5 Guard v 3 Strike, blocking game (tag off)"
+game = "ratio"
+size = "5v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "ctl_same_seed"
+role = "control"
+control = "same_seed_twice"
+of_group = "r5v3"
+of_batch = 0
+
+[[groups]]
+name = "r1v1"
+role = "sweep"
+factor = "team size"
+level = "1 Guard v 1 Strike, blocking game (tag off)"
+game = "ratio"
+size = "1v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r2v1"
+role = "sweep"
+factor = "team size"
+level = "2 Guard v 1 Strike, blocking game (tag off)"
+game = "ratio"
+size = "2v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r3v1"
+role = "sweep"
+factor = "team size"
+level = "3 Guard v 1 Strike, blocking game (tag off)"
+game = "ratio"
+size = "3v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r4v1"
+role = "sweep"
+factor = "team size"
+level = "4 Guard v 1 Strike, blocking game (tag off)"
+game = "ratio"
+size = "4v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r5v1"
+role = "sweep"
+factor = "team size"
+level = "5 Guard v 1 Strike, blocking game (tag off)"
+game = "ratio"
+size = "5v1"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r1v2"
+role = "sweep"
+factor = "team size"
+level = "1 Guard v 2 Strike, blocking game (tag off)"
+game = "ratio"
+size = "1v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r2v2"
+role = "sweep"
+factor = "team size"
+level = "2 Guard v 2 Strike, blocking game (tag off)"
+game = "ratio"
+size = "2v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r3v2"
+role = "sweep"
+factor = "team size"
+level = "3 Guard v 2 Strike, blocking game (tag off)"
+game = "ratio"
+size = "3v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r4v2"
+role = "sweep"
+factor = "team size"
+level = "4 Guard v 2 Strike, blocking game (tag off)"
+game = "ratio"
+size = "4v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r5v2"
+role = "sweep"
+factor = "team size"
+level = "5 Guard v 2 Strike, blocking game (tag off)"
+game = "ratio"
+size = "5v2"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r1v3"
+role = "sweep"
+factor = "team size"
+level = "1 Guard v 3 Strike, blocking game (tag off)"
+game = "ratio"
+size = "1v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r2v3"
+role = "sweep"
+factor = "team size"
+level = "2 Guard v 3 Strike, blocking game (tag off)"
+game = "ratio"
+size = "2v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r3v3"
+role = "sweep"
+factor = "team size"
+level = "3 Guard v 3 Strike, blocking game (tag off)"
+game = "ratio"
+size = "3v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "r4v3"
+role = "sweep"
+factor = "team size"
+level = "4 Guard v 3 Strike, blocking game (tag off)"
+game = "ratio"
+size = "4v3"
+guards = "all"
+strikes = "all"
+
+# ------------------------------------------------------------------------------------------------ the cut
+[cut]
+protected = ["ctl_reach_fires_1v1", "ctl_reach_fires_5v3", "ctl_stand_still_1v1", "ctl_stand_still_5v3", "r5v3", "ctl_same_seed", "r1v1", "r2v1", "r3v1", "r4v1", "r5v1", "r1v2", "r2v2", "r3v2", "r4v2", "r5v2", "r1v3", "r2v3", "r3v3", "r4v3"]
+safety_factor = 1.1
+
+[projection.seconds_per_batch_tick]
+# RTX 5090, 1 Dec 2026, 36 cells (24 at one Strike drone) x 1,000 games, PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# for the memory (the rates did not change with it); header for the margin. The driver re-times each size from its batch.
+"1v1" = 0.022                       # measured 14.3 ms per tick (ticks 20-120) x 1.5, rounded up
+"2v1" = 0.029                       # measured 19.1 ms per tick (ticks 20-120) x 1.5, rounded up
+"3v1" = 0.04                        # measured 26.1 ms per tick (ticks 20-120) x 1.5, rounded up
+"4v1" = 0.047                       # measured 31.2 ms per tick (ticks 20-120) x 1.5, rounded up
+"5v1" = 0.06                        # measured 39.5 ms per tick (ticks 20-120) x 1.5, rounded up
+"1v2" = 0.041                       # measured 26.8 ms per tick (ticks 20-120) x 1.5, rounded up
+"2v2" = 0.052                       # measured 34.5 ms per tick (ticks 20-120) x 1.5, rounded up
+"3v2" = 0.063                       # measured 41.6 ms per tick (ticks 20-120) x 1.5, rounded up
+"4v2" = 0.078                       # measured 51.6 ms per tick (ticks 20-120) x 1.5, rounded up
+"5v2" = 0.122                       # measured 81.0 ms per tick (ticks 20-120) x 1.5, rounded up
+"1v3" = 0.049                       # measured 32.4 ms per tick (ticks 20-120) x 1.5, rounded up
+"2v3" = 0.061                       # measured 40.3 ms per tick (ticks 20-120) x 1.5, rounded up
+"3v3" = 0.073                       # measured 48.3 ms per tick (ticks 20-120) x 1.5, rounded up
+"4v3" = 0.112                       # measured 74.7 ms per tick (ticks 20-120) x 1.5, rounded up
+"5v3" = 0.133                       # measured 88.4 ms per tick (ticks 20-120) x 1.5, rounded up
+
+# ------------------------------------------------------------------------------------------------ the controls
+[controls]
+# Known answers; a failure stops the run (exit 6 CONTROL_FAILED, terminal). no_tags: the tag never fires, in every game of
+# every group (ste/sweep.py GLOBAL_CHECKS, STE L2.7). On CUDA the same-seed control compares outcome, end step, tags,
+# Strike drones left and starts exactly and the closest approach within the tolerance below (L0.11's value).
+stop_on_fail = true
+same_seed_closest_tol_m = 1e-6
+global_checks = ["tags_one_for_one", "paired_starts", "no_nonfinite_actions", "no_tags"]
+
+# ------------------------------------------------------------------------------------------------ H, R, g* and s* per size
+[shortlist]
+# Nothing is chosen here: the driver's rule computes, for each size as a "variant", H (the best Guard script's worst
+# hold), R, g* and s*, with and without the z_up_info columns. The ratio reading is the reader's ([read], spec).
+always = []
+info_reference = {}
+candidates = ["r1v1", "r2v1", "r3v1", "r4v1", "r5v1", "r1v2", "r2v2", "r3v2", "r4v2", "r5v2", "r1v3", "r2v3", "r3v3", "r4v3", "r5v3"]
+report_only = []
+max_variants = 15
+trivial_at = 0.8
+tie_window_games = 50
+tie_breaks = ["lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order"]
+
+# ------------------------------------------------------------------------------------------------ videos (STANDARDS section 8)
+[clips]
+# The driver's own clips, chosen before the run (CPU replays inside the job): 3v3, the Guard script on the zone edge against
+# the Strike script that climbs (does a Strike drone pass over a wall?), and the mirror Guard against flank. The clips of
+# each size's best Guard script against its hardest Strike script are the reader's ([read] clip_*), after the run.
+cells = [["guard_mark_edge", "strike_high"], ["guard_mirror", "strike_flank"]]
+group = "r3v3"
+games = 2
+seed = 680000
+max_ticks = 2400
+speed = 8                          # game steps per drawn frame: at 10 frames/s, 4 x real time
+fps = 10
+dpi = 50
+reserve_s = 600
+
+# ------------------------------------------------------------------------------------------------ the pilot (not run)
+[pilot]
+# Required by the format; no pilot (the probe's rates above are used; --pilot needs a group named "base").
+sizes = ["3v3"]
+cells_per_batch = [36]
+ticks = 200
+warmup_ticks = 20
+guard_order = ["guard_mark_edge", "guard_mirror", "guard_field", "guard_mark_inside", "guard_parked_ring", "guard_parked_centre"]
+
+# ------------------------------------------------------------------------------------------------ the reading (pre-registered)
+[read]
+# Read by scripts/ste_ratio_read.py only (ste/ratio.py load_read; the driver ignores it). Spec, "Reading".
+defended_line = 0.5                # R68: "defended" = the best Guard script holds at least 50 % (owner's "yeah")
+defended_on = "wilson_low"         # PROPOSED: read on the Wilson 95 % lower bound (the point estimate is shown beside it)
+min_dz_m = 0.05                    # PROPOSED: over / under needs the Strike drone at least 5 cm above / below the Guard drone
+clear_margin_m = 0.5               # PROPOSED: "clear" = no Guard drone within 1.10 + 0.5 = 1.60 m in 3-D (unopposed)
+# INFO comparison (not a control): the 3v3 cells guard_parked_centre and guard_parked_ring against T70's tag-off cells
+# (T44's starts, CPU), within CUDA tolerances (T50's L0.12b values). The CPU control job replays them exactly.
+t70_reference = "configs/ste_l2/t70_tag_off_reference.npz"
+t70_reference_sha256 = "7c3abcfb929387b145d46b3daf3ec0d4a15e9535c365579df56a16b011b28aaa"
+t70_variant = "ratio"
+t70_group = "r3v3"
+t70_count_tol_cuda_games = 10
+t70_differ_tol_cuda_games = 20
+# The reader's clips (2-D with the height panel, CPU, the clip seed's own starts, never the scoring starts): per size the
+# best Guard script against its hardest Strike script, the first reach and the first hold among clip_games games.
+clip_seed = 680000
+clip_games = 4
+clip_max_ticks = 2400
+clip_speed = 8
+clip_fps = 10
+clip_dpi = 50

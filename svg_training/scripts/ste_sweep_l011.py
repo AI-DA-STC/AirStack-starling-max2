@@ -298,6 +298,7 @@ def evaluate_controls(gates: sweep.Gates, plan: list, run_dir: Path, done: set[s
     out: dict[str, dict] = {}
     shas: dict[str, set] = {}
     bound_bad, nonfinite = [], 0
+    tags_all, games_all = 0, 0                         # STE L2.7 no_tags: every played game of every group
     by_name = {p.spec.name: p for p in plan}
     for p in plan:
         game, size = sweep.group_game(gates, p.spec)
@@ -311,6 +312,8 @@ def evaluate_controls(gates: sweep.Gates, plan: list, run_dir: Path, done: set[s
                 rows += data["rows"]
                 nonfinite += data["nonfinite_actions"]
                 shas.setdefault(setting_of(cfg, size, p.spec.strike_start_dz_m or 0), set()).update(data["start_sha256"])
+        tags_all += sum(r["tags_total_all"] for r in rows)
+        games_all += sum(r["games"] + r["unfinished"] for r in rows)
         for r in rows:                                 # QC I1: the one-for-one invariant, every game of every cell
             if r["one_for_one_bad_games"] or r["removed_bad_games"]:
                 bound_bad.append(f"{p.spec.name} {r['guard']} v {r['strike']}: {r['one_for_one_bad_games']} games Guards "
@@ -352,6 +355,9 @@ def evaluate_controls(gates: sweep.Gates, plan: list, run_dir: Path, done: set[s
     if "paired_starts" in checks:
         ok, detail = sweep.check_paired_starts(shas)
         out["paired_starts"] = {"status": PASS if ok else FAIL, "control": "global", "detail": detail}
+    if "no_tags" in checks:                            # STE L2.7: a game without a tag (known answer zero)
+        out["no_tags"] = {"status": PASS if tags_all == 0 else FAIL, "control": "global",
+                          "detail": f"{tags_all} tags in {games_all} games"}
     if "no_nonfinite_actions" in checks:
         out["no_nonfinite_actions"] = {"status": PASS if nonfinite == 0 else FAIL, "control": "global",
                                        "detail": f"{nonfinite} non-finite actions"}

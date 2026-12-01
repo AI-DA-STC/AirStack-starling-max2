@@ -289,7 +289,7 @@ def test_the_shortlist_rule_and_controls_are_written_down():
     assert sl["max_variants"] == 3 and 0 < sl["trivial_at"] < 1 and sl["tie_window_games"] == 50
     assert set(sl["candidates"]) <= {g.name for g in GATES.groups if g.role == "sweep"}
     assert not set(sl["report_only"]) & set(sl["candidates"])
-    assert set(GATES.controls["global_checks"]) == set(sweep.GLOBAL_CHECKS)
+    assert set(GATES.controls["global_checks"]) == set(sweep.GLOBAL_CHECKS) - {"no_tags"}   # no_tags: L2.7's (tag off)
     assert {g.control for g in GATES.groups if g.role == "control"} <= set(sweep.CONTROL_KINDS)
 
 

@@ -10,7 +10,12 @@ into one compressed file, with T44's gate sha256 and seed. It refuses (exit 2, n
 or when any cell of the named variants started from other positions (they must share one start set: T44's
 ``paired_starts`` control). It also refuses (L0.12b, QC 1) a run folder whose job did not exit 0 (``exit_code``, written
 by scripts/ste_job.py) or whose ``controls.json`` holds a control that is not PASS: a reference comes from a finished,
-readable run only. The L0.12 gate file pins the file's sha256 and the start sha256."""
+readable run only. The L0.12 gate file pins the file's sha256 and the start sha256.
+
+STE L2.7 (R68 ratio test): ``--as-variant <game name>`` stores the cells of ONE group of another run (T70's
+``ctl_tag_off_landing``) under the game name that the replaying gate file's ``[reference] variant`` uses, and
+``--source <text>`` names the run it came from; the meta then also lists the source ``groups``. Without the two options
+the file is written exactly as before."""
 from __future__ import annotations
 
 import argparse
@@ -27,6 +32,7 @@ import numpy as np  # noqa: E402
 from svg_training.ste import exploit  # noqa: E402
 
 DEFAULT_VARIANTS = "base,tag_1p2,tag_1p4"
+DEFAULT_SOURCE = "T44 (L0.11 Screening sweep) run folder"
 
 
 def unreadable(run: Path) -> str | None:
@@ -45,8 +51,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--t44", type=Path, required=True, help="T44's run folder (cells/*.json and *.npz; read only)")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--variants", default=DEFAULT_VARIANTS)
+    ap.add_argument("--as-variant", help="store the one group of --variants under this game name (STE L2.7)")
+    ap.add_argument("--source", default=DEFAULT_SOURCE, help="where the cells come from (the meta's source)")
     a = ap.parse_args(argv)
     variants = [v.strip() for v in a.variants.split(",") if v.strip()]
+    if a.as_variant is not None and len(variants) != 1:
+        print(f"refused: --as-variant renames one group, --variants names {len(variants)}", file=sys.stderr)
+        return 2
     problem = unreadable(a.t44)
     if problem:
         print(f"refused: {problem}", file=sys.stderr)
@@ -76,13 +87,16 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"refused: {path.name} cell {g} v {s} started from other positions ({here[:12]} v "
                           f"{sha[:12]}): the variants must share one start set", file=sys.stderr)
                     return 2
-                cells[(v, g, s)] = {f: z[f][sl] for f in exploit.PER_GAME}
+                cells[(a.as_variant or v, g, s)] = {f: z[f][sl] for f in exploit.PER_GAME}
     gates_sha = (a.t44 / "gates.sha256").read_text().strip() if (a.t44 / "gates.sha256").is_file() else "unknown"
     seed = None
     if (a.t44 / "gates.toml").is_file():
         seed = int(tomllib.loads((a.t44 / "gates.toml").read_text())["run"]["seed"])
-    meta = {"source": "T44 (L0.11 Screening sweep) run folder", "t44_run": a.t44.name, "t44_gates_sha256": gates_sha,
-            "seed": seed, "variants": variants, "games": int(starts.shape[0]), "start_sha256": sha}
+    meta = {"source": a.source, "t44_run": a.t44.name, "t44_gates_sha256": gates_sha,
+            "seed": seed, "variants": [a.as_variant] if a.as_variant else variants, "games": int(starts.shape[0]),
+            "start_sha256": sha}
+    if a.as_variant:
+        meta["groups"] = variants
     a.out.parent.mkdir(parents=True, exist_ok=True)
     exploit.write_reference(a.out, starts, miss, cells, meta)
     print(f"wrote {a.out}: {len(cells)} cells of {variants}, {starts.shape[0]} starts (sha256 {sha[:16]}), "

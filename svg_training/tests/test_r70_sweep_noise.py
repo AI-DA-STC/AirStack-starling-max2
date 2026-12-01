@@ -171,6 +171,8 @@ def test_the_driver_writes_the_setting_and_the_noiseless_controls_into_the_meta(
     assert meta["noiseless_control_groups"] == ["ctl"] and meta["noise_label"] is None
     md = (tmp_path / "run" / "results.md").read_text()
     assert noise_rule.NOISELESS_LABEL not in md and "Noiseless control groups (R70): ctl" in md
+    lines = md.splitlines()
+    assert lines[lines.index("## Controls (read these first)") - 2].startswith("Position noise (R70): on.")
 
 
 def test_a_noiseless_run_is_labelled_info_only(tmp_path):
@@ -181,15 +183,26 @@ def test_a_noiseless_run_is_labelled_info_only(tmp_path):
     assert result["meta"]["noise_label"] == noise_rule.NOISELESS_LABEL == "noiseless (R70): INFO only"
     assert result["noise_label"] == noise_rule.NOISELESS_LABEL
     title = (tmp_path / "run" / "results.md").read_text().splitlines()[0]
-    assert title.startswith("# ") and noise_rule.NOISELESS_LABEL in title
+    assert title == f"# L2.7 scripted screen (INFO): results [{noise_rule.NOISELESS_LABEL}]"   # older asserts still hold
 
 
-def test_a_pre_r70_style_file_writes_no_noise_setting(tmp_path):
+def test_a_new_gate_file_without_the_key_is_refused(tmp_path, capsys):
+    """Review item 1: the driver scans every gate file it is given; one without [run] position_noise is refused unless
+    it is a frozen pre-R70 file (path and sha256)."""
     groups = _group("ctl", "control", "quiet") + _group("base", "sweep", "quiet")
-    assert _run(tmp_path, _gates(tmp_path, groups, ["ctl", "base"], "", GAMES)) == EXIT_DONE
-    result = json.loads((tmp_path / "run" / "results.json").read_text())
-    assert result["meta"]["position_noise"] is None and result["meta"]["noise_label"] is None
-    assert result["meta"]["noiseless_control_groups"] == []
+    gates = _gates(tmp_path, groups, ["ctl", "base"], "", GAMES)
+    assert _run(tmp_path, gates) == EXIT_REFUSED and not (tmp_path / "run" / "cells").exists()
+    assert "no [run] position_noise" in capsys.readouterr().err
+
+
+def test_a_frozen_gate_file_still_passes_the_noise_check():
+    for rel in ("configs/ste_l2/ratio_test_gates.toml", "configs/ste_l2/ratio_t70_replay_gates.toml",
+                "configs/ste_l011/gates.toml"):
+        assert rel in noise_rule.FROZEN_GATE_FILES
+        assert driver.noise_refusal(ROOT / rel, sweep.load_gates(ROOT / rel)) is None
+    cpu = ROOT / "configs/ste_l2/ratio_t70_replay_gates.toml"                    # the whole pre-flight, on the CPU
+    args = driver.parse(["--gates", str(cpu), "--run-dir", "/nonexistent/run", "--cap-h", "1"])
+    assert driver.preflight(args, sweep.load_gates(cpu)) is None
 
 
 # ================================================================================================ control cell_count_band (L2.8c)
@@ -201,6 +214,7 @@ def _band(name: str = "k1", guards='["zero"]', strikes='["strike_straight"]', lo
 
 
 BAND_GAMES = GAMES + _game("reach", "configs/ste_l011/zone_2p4_tag_off.toml")
+BAND_ON = '\nposition_noise = "on"\nnoiseless_game_files = ["reach", "quiet"]'   # K1-like: a control on noiseless files
 
 
 def test_the_band_check_on_synthetic_outcomes():
@@ -235,11 +249,11 @@ def test_the_band_group_loads_with_its_own_keys_and_one_cell(tmp_path):
 
 def test_a_count_inside_the_band_passes_and_outside_stops_the_run(tmp_path):
     base = _group("base", "sweep", "noisy")
-    ok = _gates(tmp_path, _band(lo=0, hi=0) + base, ["k1", "base"], "", BAND_GAMES, "ok.toml")
+    ok = _gates(tmp_path, _band(lo=0, hi=0) + base, ["k1", "base"], BAND_ON, BAND_GAMES, "ok.toml")
     assert _run(tmp_path, ok, "ok") == EXIT_DONE                                 # still Guards: every game a reach
     controls = json.loads((tmp_path / "ok" / "controls.json").read_text())
     assert controls["k1"] == {"status": "PASS", "control": "cell_count_band", "detail": "0 holds in 3 games, band 0-0"}
-    bad = _gates(tmp_path, _band(lo=1, hi=3) + base, ["k1", "base"], "", BAND_GAMES, "bad.toml")
+    bad = _gates(tmp_path, _band(lo=1, hi=3) + base, ["k1", "base"], BAND_ON, BAND_GAMES, "bad.toml")
     assert _run(tmp_path, bad, "bad") == EXIT_CONTROL_FAILED                     # before the sweep group is played
     controls = json.loads((tmp_path / "bad" / "controls.json").read_text())
     assert controls["k1"]["status"] == "FAIL" and "outside the band 1-3" in controls["k1"]["detail"]

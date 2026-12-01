@@ -343,6 +343,7 @@ def _tiny_screen(tmp_path: Path) -> Path:
         text = text.replace(old, new)
     text = text.replace("\nticks = 200", "\nticks = 60", 1)                       # reach fires: enough to arrive
     text = text.replace("\nticks = 200", "\nticks = 3")                           # the two still controls
+    text = text.replace("[run]\n", '[run]\nposition_noise = "noiseless"\n', 1)   # R70: a unit test plays noiseless games
     out = tmp_path / "screen_gates.toml"
     out.write_text(text)
     return out

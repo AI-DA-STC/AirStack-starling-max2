@@ -175,6 +175,7 @@ def _tiny(tmp_path: Path) -> Path:
         text = text.replace(old, new)
     text = text.replace("\nticks = 200", "\nticks = 60", 1).replace("\nticks = 200", "\nticks = 3", 1)   # reach fires; still
     text = text.replace("\nticks = 600", "\nticks = 40")                         # stand still; tiny tag
+    text = text.replace("[run]\n", '[run]\nposition_noise = "noiseless"\n', 1)   # R70: a unit test plays noiseless games
     out = tmp_path / "l25_gates.toml"
     out.write_text(text)
     return out

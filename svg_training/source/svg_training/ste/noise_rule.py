@@ -7,8 +7,9 @@ gated run without noise says so in its gate file (``[run] position_noise = "nois
 
 - :func:`game_file_noise_on`: a game file has the position noise on. Tier 1 (backend "fitted"): ``[estimate_error]
   enabled = true`` and ``pos_sigma_m`` above 0. Tier 2 (backend "physics", Isaac Lab, which refuses ``[estimate_error]``,
-  ``core/game_config.py``): any ``state_error_*`` sigma above 0 in its physics parameter file
-  (``[starling_layer] physics_params``, resolved from ``svg_training/``) (lead's addition, L2.10 spec review).
+  ``core/game_config.py``): a position sigma (``state_error_pos*``, not a tau) above 0 in its physics parameter file
+  (``[starling_layer] physics_params``, the code default when absent, resolved from ``svg_training/``); a velocity or
+  attitude sigma alone is not position noise, as in tier 1 (lead's addition, L2.10 spec review, and review round 1).
 - :func:`is_game_file`: a TOML table is a game file (it has ``[game]`` and ``[arena]``).
 - :func:`scan_gate_files`: the scan of rule item 4 (``tests/test_r70_noise_default.py``): every ``*gates*.toml`` under
   ``configs/`` and every gate file they name. The pre-R70 files (:data:`FROZEN_GATE_FILES`) must be unchanged; every
@@ -16,8 +17,9 @@ gated run without noise says so in its gate file (``[run] position_noise = "nois
   ``svg_training/`` and the scan FAILS CLOSED on one that does not resolve or does not read; with "on" every game file
   it reaches must have the noise on, unless ``noiseless_game_files`` lists its ``[games]`` name or its path (a gate
   file format without ``[games]`` lists paths). A
-  named gate file is scanned as a gate file; any other named TOML (cells, parameters) is followed under the naming
-  gate file's rule. A sweep-format gate file (``[groups]`` and ``[shortlist]``) must also load (``ste/sweep.py``).
+  named gate file is scanned as a gate file; a FROZEN gate file named by another is also followed under the naming
+  file's rule (its own [games] names do not count; list its noiseless files by path); any other named TOML (cells,
+  parameters) is followed under the naming gate file's rule. A sweep-format gate file (``[groups]`` and ``[shortlist]``) must also load (``ste/sweep.py``).
 """
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ import hashlib
 import tomllib
 from pathlib import Path
 
+from ..core.game_config import StarlingLayerCfg
 from . import shared
 
 POSITION_NOISE_KEY = "position_noise"          # [run] position_noise, optional in a sweep gate file (ste/sweep.py)
@@ -37,7 +40,8 @@ TOML_SUFFIX = ".toml"
 GAMES_TABLE = "games"
 ROOT = shared.PACKAGE_DIR.parents[2]           # svg_training/: game and parameter paths resolve from here
 STARLING_TABLE, PHYSICS_BACKEND = "starling_layer", "physics"
-STATE_ERROR_PREFIX, TAU_MARK = "state_error_", "_tau_"   # tier 2's estimate error: sigmas (and their taus, not noise)
+STATE_ERROR_POS_PREFIX, TAU_MARK = "state_error_pos", "_tau_"   # tier 2's position error sigma (its tau is not noise)
+DEFAULT_PHYSICS_PARAMS = StarlingLayerCfg().physics_params      # an absent physics_params reads the code default
 GAMES_FILE_PATH_LEN = 3                        # games.<name>.file: the key path of a [games] entry's file
 NOISELESS_LABEL = "noiseless (R70): INFO only"
 
@@ -91,15 +95,16 @@ def is_game_file(table: dict) -> bool:
 
 def game_noise(table: dict, root: Path = ROOT) -> tuple[bool, str | None]:
     """(noise on, problem). Tier 1: ``[estimate_error]`` enabled with ``pos_sigma_m`` above 0. Tier 2 (``[starling_layer]
-    backend = "physics"``): any ``state_error_*`` sigma (not a ``_tau_`` key) above 0 anywhere in the physics parameter
-    file; a parameter file that does not resolve or read is a problem (the scan fails closed)."""
+    backend = "physics"``): a ``state_error_pos*`` sigma (not a ``_tau_`` key) above 0 anywhere in the physics parameter
+    file (``physics_params``, else the code default); a parameter file that does not resolve or read is a problem (the
+    scan fails closed)."""
     starling = table.get(STARLING_TABLE) if isinstance(table, dict) else None
     if isinstance(starling, dict) and starling.get("backend") == PHYSICS_BACKEND:
-        params = starling.get("physics_params")
+        params = starling.get("physics_params", DEFAULT_PHYSICS_PARAMS)
         data, _ = _read(Path(root) / params) if isinstance(params, str) else (None, None)
         if data is None:
             return False, f"its physics parameter file {params} does not resolve or read (R70 scan fails closed)"
-        return any(_number(v) and v > 0 for k, v in _items(data) if k.startswith(STATE_ERROR_PREFIX)
+        return any(_number(v) and v > 0 for k, v in _items(data) if k.startswith(STATE_ERROR_POS_PREFIX)
                    and TAU_MARK not in k), None
     err = table.get("estimate_error") if isinstance(table, dict) else None
     if not isinstance(err, dict) or err.get("enabled") is not True:
@@ -185,11 +190,11 @@ def _scan(todo: list[Path], root: Path, frozen: dict) -> list[str]:
             if sha != frozen[rel]:
                 problems.append(f"{rel}: a frozen pre-R70 gate file changed (sha256 {sha}, frozen {frozen[rel]})")
             continue
-        problems += _scan_gate(path, rel, root, todo)
+        problems += _scan_gate(path, rel, root, todo, frozen)
     return problems
 
 
-def _scan_gate(path: Path, rel: str, root: Path, todo: list[Path]) -> list[str]:
+def _scan_gate(path: Path, rel: str, root: Path, todo: list[Path], frozen: dict) -> list[str]:
     data, err = _read(path)
     if data is None:
         return [f"{rel}: cannot be read as TOML ({err})"]
@@ -224,9 +229,11 @@ def _scan_gate(path: Path, rel: str, root: Path, todo: list[Path]) -> list[str]:
                 problems.append(f"{rel}: game file {s} ({where}): {trouble}" if trouble else
                                 f"{rel}: game file {s} ({where}) has no position noise and its [games] name is not in "
                                 f"[run] {NOISELESS_FILES_KEY} (R70)")
-        elif fnmatch.fnmatch(target.name, GATE_GLOB):
+        elif fnmatch.fnmatch(target.name, GATE_GLOB) and _rel(target, root) not in frozen:
             todo.append(target)                      # scanned as a gate file in its own right
-        elif target.resolve() not in followed:       # cells, parameters: followed under this gate file's rule
+        elif target.resolve() not in followed:       # a frozen gate file, cells, parameters: under this file's rule
+            if fnmatch.fnmatch(target.name, GATE_GLOB):
+                todo.append(target)                  # a frozen gate file also gets its own sha256 check
             followed.add(target.resolve())
             stack += [(k, x, where) for k, x in toml_strings(table)]
     if "groups" in data and "shortlist" in data:     # the sweep format: its own checks too (ste/sweep.py load_gates)

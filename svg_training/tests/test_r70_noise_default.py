@@ -191,10 +191,12 @@ def _physics_game(params: str) -> str:
 
 def _physics_root(tmp_path: Path, gate: str) -> Path:
     root = _root(tmp_path, gate)
-    for name, sigma in (("on", 0.0099), ("off", 0.0)):
+    for name, pos, vel, att in (("on", 0.0099, 0.0, 0.0), ("off", 0.0, 0.0, 0.0), ("vel", 0.0, 0.022, 0.0),
+                                ("att", 0.0, 0.0, 0.0027)):
         (root / "params" / f"phys_{name}.toml").write_text(
-            f"[model]\nmass_kg = 0.5\nstate_error_pos_m = {sigma}\nstate_error_pos_tau_s = 1.2\n"
-            f"state_error_vel_mps = 0.0\nstate_error_vel_tau_s = 1.3\n")
+            f"[model]\nmass_kg = 0.5\nstate_error_pos_m = {pos}\nstate_error_pos_tau_s = 1.2\n"
+            f"state_error_vel_mps = {vel}\nstate_error_vel_tau_s = 1.3\nstate_error_att_rad = {att}\n"
+            f"state_error_att_tau_s = 2.0\n")
         (root / "configs" / f"phys_{name}.toml").write_text(_physics_game(f"params/phys_{name}.toml"))
     return root
 
@@ -204,6 +206,8 @@ def test_a_physics_backend_game_is_noisy_by_its_state_error(tmp_path):
     root = _physics_root(tmp_path, '[run]\nposition_noise = "on"\n')
     on, off = (_toml(root / "configs" / f"phys_{n}.toml") for n in ("on", "off"))
     assert noise_rule.game_file_noise_on(on, root) and not noise_rule.game_file_noise_on(off, root)
+    for only in ("vel", "att"):                      # review item 4: POSITION sigma only, as tier 1's pos_sigma_m
+        assert not noise_rule.game_file_noise_on(_toml(root / "configs" / f"phys_{only}.toml"), root), only
     assert not noise_rule.game_file_noise_on(_toml(PARENT), ROOT)                # fitted, no [estimate_error]
     nominal = _toml(PARENT)
     nominal["starling_layer"].update(backend="physics", physics_params="params/starling_physics_v1_nominal.toml")
@@ -236,3 +240,40 @@ def test_noiseless_game_files_may_name_paths(tmp_path):
     assert _scan(_root(tmp_path, by_path)) == []
     other = '[run]\nposition_noise = "on"\nnoiseless_game_files = ["configs/quiet.toml"]\nx = "configs/quiet.toml"\n'
     assert _scan(_root(tmp_path, other)) == []                                   # by path, wherever it is named
+
+
+def test_a_physics_game_without_physics_params_reads_the_code_default(tmp_path):
+    """Review item 3: an absent physics_params is StarlingLayerCfg's default (params/starling_physics_v0.toml)."""
+    from svg_training.core.game_config import StarlingLayerCfg
+    game = _toml(PARENT)
+    game["starling_layer"]["backend"] = "physics"
+    del game["starling_layer"]["physics_params"]
+    default = StarlingLayerCfg().physics_params
+    assert (ROOT / default).is_file()
+    assert noise_rule.game_noise(game, ROOT) == (False, None)                     # v0 has no state error: noiseless
+    root = tmp_path
+    (root / default).parent.mkdir(parents=True)
+    (root / default).write_text("[model]\nstate_error_pos_m = 0.01\n")
+    assert noise_rule.game_noise(game, root) == (True, None)
+
+
+def test_a_frozen_gate_file_named_by_a_new_one_is_checked_under_the_naming_rule():
+    """Review item 2: configs/ste_l3/skills_gates.toml (frozen, noiseless games) named by an "on" gate file: its games
+    are reported unless the naming file lists them by path."""
+    frozen = "configs/ste_l3/skills_gates.toml"
+    games = sorted({s for k, s in noise_rule.toml_strings(_toml(ROOT / frozen))
+                    if noise_rule.is_game_file(_toml(ROOT / s)) and not noise_rule.game_file_noise_on(_toml(ROOT / s))})
+    assert games                                                                  # it does play noiseless games
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=ROOT / "configs") as tmp:
+        gate = Path(tmp) / "probe_gates.toml"
+        gate.write_text(f'[run]\nposition_noise = "on"\n[source]\nskills_gates = "{frozen}"\n')
+        problems = noise_rule.scan_gate_file(gate, ROOT)
+        assert problems and all("source.skills_gates -> " in p for p in problems)
+        assert {p.split("game file ")[1].split(" (")[0] for p in problems} == set(games)
+        listed = ", ".join(f'"{g}"' for g in games)
+        gate.write_text(f'[run]\nposition_noise = "on"\nnoiseless_game_files = [{listed}]\n[source]\n'
+                        f'skills_gates = "{frozen}"\n')
+        assert noise_rule.scan_gate_file(gate, ROOT) == []
+        gate.write_text(f'[run]\nposition_noise = "noiseless"\n[source]\nskills_gates = "{frozen}"\n')
+        assert noise_rule.scan_gate_file(gate, ROOT) == []

@@ -27,7 +27,9 @@ def smoke_gates(path: Path, run: dict | None = None, games: dict | None = None, 
                 projection: dict | None = None) -> Path:
     g = sweep.load_gates()
     run = {**g.run, **dict(games_per_cell=4, cells_per_batch=1, ticks_cap=6, device="cpu", cap_check_every_ticks=2,
-                           require_projection=False), **(run or {})}
+                           require_projection=False,
+                           position_noise="noiseless"),   # R70: a unit test plays noiseless games (INFO only)
+           **(run or {})}
     pinned = {k: {"file": str(sweep.ROOT / v.file), "sha256": v.sha256} for k, v in g.games.items()}
     pinned.update(games or {})
     groups = [

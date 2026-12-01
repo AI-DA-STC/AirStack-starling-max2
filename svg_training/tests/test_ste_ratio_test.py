@@ -221,6 +221,7 @@ def _gate_text(groups: str, protected: list[str], extra_games: str = "") -> str:
     tail = "# ------------------------------------------------------------------------------------------------ the cut" \
         + rest.split("# ------------------------------------------------------------------------------------------------ the cut", 1)[1]
     head = head.replace("[confounds]", extra_games + "\n[confounds]")
+    head = head.replace("[run]\n", '[run]\nposition_noise = "noiseless"\n', 1)   # R70: a unit test plays noiseless games
     tail = re.sub(r"protected = \[[^\]]*\]", "protected = [" + ", ".join(f'"{p}"' for p in protected) + "]", tail)
     text = head + groups + "\n" + tail
     for old, new in {'device = "cuda"': 'device = "cpu"', "games_per_cell = 1000": "games_per_cell = 3",
@@ -264,6 +265,7 @@ def _tiny(tmp_path: Path) -> Path:
         assert old in text, old
         text = text.replace(old, new)
     text = text.replace("\nticks = 200", "\nticks = 60").replace("\nticks = 600", "\nticks = 40")
+    text = text.replace("[run]\n", '[run]\nposition_noise = "noiseless"\n', 1)   # R70: a unit test plays noiseless games
     out = tmp_path / "ratio_gates.toml"
     out.write_text(text)
     return out

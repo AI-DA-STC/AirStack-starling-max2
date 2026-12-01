@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from svg_training.core.metrics import wilson_interval
 from svg_training.core.rewards import GUARD_WIN, RUNNING, STRIKE_WIN
 from svg_training.ste import noise_rule, ratio, sweep
 
@@ -136,6 +137,32 @@ def test_a_late_info_list_adds_a_third_reading(tmp_path):
     assert "## Ratio table: without strike_flank (late scripts)" in md
     assert "without late scripts: best, hardest, hold, word" in md
     assert (run / "figures" / "ratio_heatmap.png").stat().st_size > 10_000
+    _check_third_reading_by_hand(run, out, drop=["strike_flank"])
+
+
+def _check_third_reading_by_hand(run: Path, out: dict, drop: list[str]) -> None:
+    """Review item 5: per size, the third reading's maximin over the Strike scripts less ``drop``, recomputed here from
+    the per-game arrays: every Guard script's worst hold, the best of them, its Wilson bounds and its word."""
+    gates = sweep.load_gates(run / "gates.toml")
+    for p in sweep.build_plan(gates):
+        if p.spec.role != sweep.ROLE_SWEEP:
+            continue
+        z = np.load(run / "cells" / f"{p.spec.name}__b00.npz")
+        cells = [tuple(c) for c in json.loads((run / "cells" / f"{p.spec.name}__b00.json").read_text())["cells"]]
+        holds = {c: int((z["outcome"][k * GAMES:(k + 1) * GAMES] == GUARD_WIN).sum()) for k, c in enumerate(cells)}
+        strikes = [s for s in dict.fromkeys(s for _, s in cells) if s not in drop]
+        worst = {g: min(holds[(g, s)] for s in strikes) for g in dict.fromkeys(g for g, _ in cells)}
+        mine = out["sizes"][p.spec.size]["without_late"]
+        k = max(worst.values())
+        assert mine["hold"]["k"] == k and mine["hold"]["n"] == GAMES, p.spec.size
+        assert worst[mine["best_guard"]] == k and holds[(mine["best_guard"], mine["hardest_strike"])] == k
+        assert mine["hardest_strike"] in strikes
+        low, high = wilson_interval(k, GAMES)
+        assert mine["hold"]["ci"] == pytest.approx([low, high], abs=1e-12)
+        line = float(gates.read["defended_line"])
+        want = ratio.DEFENDED if low >= line else ratio.NOT_DEFENDED if high < line else ratio.CANNOT_TELL
+        assert mine["word"] == want
+        assert {r["guard"]: r["k"] for r in mine["per_guard"]} == worst
 
 
 def test_the_late_list_must_name_strike_scripts_of_the_gate_file(tmp_path):
@@ -152,8 +179,12 @@ def test_the_late_list_must_name_strike_scripts_of_the_gate_file(tmp_path):
 def test_the_t70_comparison_is_optional_as_a_whole(tmp_path):
     run = _run_folder(tmp_path, _gate_text(drop_t70=True))
     out = reader.read_run(run)
-    assert out["t70"] == {"available": False, "detail": "no [read] t70_reference (not compared)"}
+    assert out["t70"] == {"available": False, "detail": "no [read] t70_reference"}
     assert "t70_reference" not in out["read"]
+    assert reader.main(["--run-dir", str(run), "--no-clips"]) == 0                # review item 6: the page too
+    md = (run / "ratio_readings.md").read_text()
+    assert "Not compared: no [read] t70_reference." in md and "(not compared)" not in md
+    assert "## Ratio table: every Strike script" in md
     good = sweep.load_gates(T114).read
     with pytest.raises(ValueError, match="t70"):
         ratio.load_read({k: v for k, v in good.items() if k != "t70_group"})   # all six or none

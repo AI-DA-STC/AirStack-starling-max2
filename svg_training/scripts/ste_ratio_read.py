@@ -175,7 +175,7 @@ def t70_comparison(gates: sweep.Gates, read: dict, groups: dict) -> dict:
     ``exploit.replay_ok`` with the run's device and [read]'s CUDA tolerances; only when that group played T44's starts
     (T70's): the CUDA draw at seed 110000 is T44's start set; a CPU draw is not."""
     if "t70_reference" not in read:                  # optional as a whole (STE L2.8c): a noisy game is not T70's
-        return {"available": False, "detail": "no [read] t70_reference (not compared)"}
+        return {"available": False, "detail": "no [read] t70_reference"}
     path = ROOT / read["t70_reference"]
     if not path.is_file() or exploit.sha256_file(path) != read["t70_reference_sha256"]:
         return {"available": False, "detail": f"{read['t70_reference']} missing or not the pinned file"}

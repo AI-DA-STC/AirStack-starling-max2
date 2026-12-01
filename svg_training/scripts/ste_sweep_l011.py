@@ -160,11 +160,9 @@ def preflight(args: argparse.Namespace, gates: sweep.Gates) -> str | None:
     problems = sweep.game_file_problems(gates)
     if problems:
         return "game file(s) differ from the gate file: " + "; ".join(problems)
-    problems = sweep.noise_problems(gates)              # R70 (STE L2.8a): with position_noise "on", no unlisted noiseless file
-    if sweep.position_noise(gates) is not None:         # and the scan of rule item 4 on this file (any .toml it names)
-        problems += noise_rule.scan_gate_file(args.gates, sweep.ROOT)
-    if problems:
-        return "position noise rule: " + "; ".join(problems)
+    reason = noise_refusal(args.gates, gates)
+    if reason:
+        return reason
     if args.expect_gates_sha256 and args.expect_gates_sha256 != gates.sha256:
         return f"the gate file has sha256 {gates.sha256}, expected {args.expect_gates_sha256}"
     pinned = args.run_dir / PINNED_SHA
@@ -195,6 +193,14 @@ def preflight(args: argparse.Namespace, gates: sweep.Gates) -> str | None:
     if str(device).startswith("cuda") and not torch.cuda.is_available():
         return "the gate file plays on cuda and PyTorch sees no GPU"
     return None
+
+
+def noise_refusal(path: Path, gates: sweep.Gates) -> str | None:
+    """R70 (STE L2.8a): the scan of ``ste/noise_rule.py`` on the gate file given (a file without [run] position_noise is
+    refused unless it is a frozen pre-R70 file, path and sha256; every .toml it names resolves; with "on" no noiseless
+    game unless listed) and, with "on", no unlisted noiseless [games] file. The reason to refuse, or None."""
+    problems = noise_rule.scan_gate_file(path, sweep.ROOT) + sweep.noise_problems(gates)
+    return ("position noise rule: " + "; ".join(dict.fromkeys(problems))) if problems else None
 
 
 def reference_problem(gates: sweep.Gates) -> str | None:
@@ -675,7 +681,7 @@ def render_md(result: dict, gates: sweep.Gates) -> str:
     z = set(gates.players["z_up_info"])
     title = "L0.11 Screening sweep" if meta["task"] == "L0.11" else f"{meta['task']} scripted screen"
     noise = meta.get("noise_label")
-    lines = [f"# {title} (INFO){' [' + noise + ']' if noise else ''}: results", "", f"Simulator: {meta['simulator']}. Observed in the training "
+    lines = [f"# {title} (INFO): results{' [' + noise + ']' if noise else ''}", "", f"Simulator: {meta['simulator']}. Observed in the training "
              f"simulator; nothing here is a flight result.", "",
              f"- Gate file `{meta['gates_file']}`, sha256 `{meta['gates_sha256']}`; commit `{meta['commit'][:12]}`"
              f"{' (working tree not clean)' if meta['dirty'] else ''}; device {meta['device']}"
@@ -689,7 +695,8 @@ def render_md(result: dict, gates: sweep.Gates) -> str:
              "## Controls (read these first)", "",
              "| Control | Kind | Status | Detail |", "|---|---|---|---|"]
     if meta.get("position_noise"):
-        lines[-4:-4] = [f"Position noise (R70): {meta['position_noise']}"
+        at = lines.index("## Controls (read these first)")
+        lines[at:at] = [f"Position noise (R70): {meta['position_noise']}"
                         + (f" ({noise})" if noise else "")
                         + (f". Noiseless control groups (R70): {', '.join(meta['noiseless_control_groups'])}"
                            if meta.get("noiseless_control_groups") else "") + ".", ""]

@@ -1,0 +1,55 @@
+{
+ "what": "L2.10 3-D clips: the picked tier-2 games (viz/replay3d trajectories), one held and one reached game per size",
+ "tick_stride": 4,
+ "trajectories": [
+  {
+   "size": "2v1",
+   "outcome": "hold",
+   "guard": "guard_mirror_z",
+   "strike": "strike_late_low",
+   "game": 0,
+   "npz": "runs/2026-12-02_ste_l210_t2_2v1/trajectories/c03_guard_mirror_z__strike_late_low/g0000.npz"
+  },
+  {
+   "size": "2v1",
+   "outcome": "reach",
+   "guard": "guard_mirror",
+   "strike": "strike_high",
+   "game": 0,
+   "npz": "runs/2026-12-02_ste_l210_t2_2v1/trajectories/c06_guard_mirror__strike_high/g0000.npz"
+  },
+  {
+   "size": "3v2",
+   "outcome": "hold",
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "game": 0,
+   "npz": "runs/2026-12-02_ste_l210_t2_3v2/trajectories/c00_guard_field_z__strike_straight/g0000.npz"
+  },
+  {
+   "size": "3v2",
+   "outcome": "reach",
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "game": 3,
+   "npz": "runs/2026-12-02_ste_l210_t2_3v2/trajectories/c00_guard_field_z__strike_straight/g0003.npz"
+  },
+  {
+   "size": "4v3",
+   "outcome": "hold",
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "game": 1,
+   "npz": "runs/2026-12-02_ste_l210_t2_4v3/trajectories/c00_guard_field_z__strike_straight/g0001.npz"
+  },
+  {
+   "size": "4v3",
+   "outcome": "reach",
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "game": 0,
+   "npz": "runs/2026-12-02_ste_l210_t2_4v3/trajectories/c00_guard_field_z__strike_straight/g0000.npz"
+  }
+ ],
+ "renderer": "scripts/make_ste_3d.py --replay <npz ...> (its own launcher job after the reader)"
+}

@@ -1,0 +1,3397 @@
+{
+ "what": "STE L2.10: height scripts, tier 1 v tier 2; observed in the training simulator",
+ "test_size": false,
+ "settings_sha256": "47b8da604944d8caac1dff1f73be6aedfd5b8054675831c7312957fef4a9cca4",
+ "tier1_run": "runs/2026-12-02_ste_l210_tier1",
+ "tier2_runs": {
+  "2v1": "runs/2026-12-02_ste_l210_t2_2v1",
+  "3v2": "runs/2026-12-02_ste_l210_t2_3v2",
+  "4v3": "runs/2026-12-02_ste_l210_t2_4v3"
+ },
+ "sizes": {
+  "2v1": {
+   "size": "2v1",
+   "games": {
+    "tier1": 1000,
+    "tier2": 1000
+   },
+   "z_lift": {
+    "tier1": {
+     "status": "PASS",
+     "z_high": 1.6074239015579224,
+     "z_low": 0.7554712146520615,
+     "parent_high": 1.2000770568847656,
+     "parent_low": 1.2004259526729584,
+     "checks": {
+      "z_high": true,
+      "z_low": true,
+      "parent_high": true,
+      "parent_low": true
+     },
+     "detail": "median live-Guard height at tick 40: _z v high 1.607 m (>= 1.4), _z v low 0.755 m (<= 1.0), parents 1.200 / 1.200 m (1.2 +- 0.05)"
+    },
+    "tier2": {
+     "status": "PASS",
+     "z_high": 1.5977452993392944,
+     "z_low": 0.7357097268104553,
+     "parent_high": 1.1948184967041016,
+     "parent_low": 1.204277127981186,
+     "checks": {
+      "z_high": true,
+      "z_low": true,
+      "parent_high": true,
+      "parent_low": true
+     },
+     "detail": "median live-Guard height at tick 40: _z v high 1.598 m (>= 1.4), _z v low 0.736 m (<= 1.0), parents 1.195 / 1.204 m (1.2 +- 0.05)"
+    }
+   },
+   "words_written": true,
+   "cells": [
+    {
+     "guard": "guard_mirror_z",
+     "strike": "strike_straight",
+     "role": "z",
+     "tier1": {
+      "k": 1000,
+      "n": 1000,
+      "rate": 1.0,
+      "ci": [
+       0.9961731014136095,
+       1.0
+      ]
+     },
+     "tier1_true": {
+      "k": 1000,
+      "n": 1000,
+      "rate": 1.0,
+      "ci": [
+       0.9961731014136095,
+       1.0
+      ]
+     },
+     "tier2": {
+      "k": 1000,
+      "n": 1000,
+      "rate": 1.0,
+      "ci": [
+       0.9961731014136095,
+       1.0
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 1000,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 0
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0044537782669067,
+      "tier2": 1.0339316129684448
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.00021007657051086426,
+      "tier2": 7.468461990356445e-05
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.020421928437392888
+    },
+    {
+     "guard": "guard_mirror_z",
+     "strike": "strike_high",
+     "role": "z",
+     "tier1": {
+      "k": 907,
+      "n": 1000,
+      "rate": 0.907,
+      "ci": [
+       0.8874083546384951,
+       0.9234765499121832
+      ]
+     },
+     "tier1_true": {
+      "k": 929,
+      "n": 1000,
+      "rate": 0.929,
+      "ci": [
+       0.9113859810064908,
+       0.9433305400063863
+      ]
+     },
+     "tier2": {
+      "k": 1000,
+      "n": 1000,
+      "rate": 1.0,
+      "ci": [
+       0.9961731014136095,
+       1.0
+      ]
+     },
+     "gap": 0.09299999999999997,
+     "true_gap": 0.07099999999999995,
+     "word": "tier 2 differs, inside T13's 0.10",
+     "true_word": "tier 2 differs, inside T13's 0.10",
+     "same_outcome_share": 0.907,
+     "paired_holds": {
+      "both": 907,
+      "first_only": 0,
+      "second_only": 93,
+      "neither": 0
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0156859159469604,
+      "tier2": 1.0536487102508545
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.00699162483215332,
+      "tier2": 0.0027751922607421875
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.04023368762380092
+    },
+    {
+     "guard": "guard_mirror_z",
+     "strike": "strike_low",
+     "role": "z",
+     "tier1": {
+      "k": 812,
+      "n": 1000,
+      "rate": 0.812,
+      "ci": [
+       0.7866063248258259,
+       0.8350056904562666
+      ]
+     },
+     "tier1_true": {
+      "k": 811,
+      "n": 1000,
+      "rate": 0.811,
+      "ci": [
+       0.785561129785638,
+       0.8340585392936273
+      ]
+     },
+     "tier2": {
+      "k": 1000,
+      "n": 1000,
+      "rate": 1.0,
+      "ci": [
+       0.9961731014136095,
+       1.0
+      ]
+     },
+     "gap": 0.18799999999999994,
+     "true_gap": 0.18899999999999995,
+     "word": "tier 2 differs by more than T13's 0.10",
+     "true_word": "tier 2 differs by more than T13's 0.10",
+     "same_outcome_share": 0.812,
+     "paired_holds": {
+      "both": 812,
+      "first_only": 0,
+      "second_only": 188,
+      "neither": 0
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0059735774993896,
+      "tier2": 1.0543758869171143
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.007058620452880859,
+      "tier2": -0.0035110116004943848
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.05089552154031078
+    },
+    {
+     "guard": "guard_mirror_z",
+     "strike": "strike_late_low",
+     "role": "z",
+     "tier1": {
+      "k": 620,
+      "n": 1000,
+      "rate": 0.62,
+      "ci": [
+       0.5895103176750073,
+       0.6495712266642589
+      ]
+     },
+     "tier1_true": {
+      "k": 603,
+      "n": 1000,
+      "rate": 0.603,
+      "ci": [
+       0.5723357047362359,
+       0.6328759541549678
+      ]
+     },
+     "tier2": {
+      "k": 997,
+      "n": 1000,
+      "rate": 0.997,
+      "ci": [
+       0.9912168282105721,
+       0.9989792345945557
+      ]
+     },
+     "gap": 0.377,
+     "true_gap": 0.394,
+     "word": "tier 2 differs by more than T13's 0.10",
+     "true_word": "tier 2 differs by more than T13's 0.10",
+     "same_outcome_share": 0.623,
+     "paired_holds": {
+      "both": 620,
+      "first_only": 0,
+      "second_only": 377,
+      "neither": 3
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9933710694313049,
+      "tier2": 1.033652663230896
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.09349602460861206,
+      "tier2": -0.005047887563705444
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.0701295852983256
+    },
+    {
+     "guard": "guard_mirror_z",
+     "strike": "strike_late_high",
+     "role": "z",
+     "tier1": {
+      "k": 768,
+      "n": 1000,
+      "rate": 0.768,
+      "ci": [
+       0.74084178021127,
+       0.7931070021464247
+      ]
+     },
+     "tier1_true": {
+      "k": 766,
+      "n": 1000,
+      "rate": 0.766,
+      "ci": [
+       0.7387716492779421,
+       0.7911924406740982
+      ]
+     },
+     "tier2": {
+      "k": 1000,
+      "n": 1000,
+      "rate": 1.0,
+      "ci": [
+       0.9961731014136095,
+       1.0
+      ]
+     },
+     "gap": 0.23199999999999998,
+     "true_gap": 0.23399999999999999,
+     "word": "tier 2 differs by more than T13's 0.10",
+     "true_word": "tier 2 differs by more than T13's 0.10",
+     "same_outcome_share": 0.768,
+     "paired_holds": {
+      "both": 768,
+      "first_only": 0,
+      "second_only": 232,
+      "neither": 0
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9934187531471252,
+      "tier2": 1.053934097290039
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.07904469966888428,
+      "tier2": 0.004521787166595459
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.056114426853198555
+    },
+    {
+     "guard": "guard_mirror",
+     "strike": "strike_straight",
+     "role": "parent",
+     "tier1": {
+      "k": 7,
+      "n": 1000,
+      "rate": 0.007,
+      "ci": [
+       0.0033948250792319975,
+       0.01437849692694906
+      ]
+     },
+     "tier1_true": {
+      "k": 6,
+      "n": 1000,
+      "rate": 0.006,
+      "ci": [
+       0.0027526315709082315,
+       0.013028344232445605
+      ]
+     },
+     "tier2": {
+      "k": 4,
+      "n": 1000,
+      "rate": 0.004,
+      "ci": [
+       0.0015565629678934295,
+       0.010239720429805971
+      ]
+     },
+     "gap": -0.003,
+     "true_gap": -0.002,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 0.989,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 7,
+      "second_only": 4,
+      "neither": 989
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0032697916030884,
+      "tier2": 1.0144866704940796
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.0007738471031188965,
+      "tier2": 0.0029053092002868652
+     },
+     "length_median_s": {
+      "tier1": 11.0,
+      "tier2": 10.05
+     },
+     "kept_height_spread_m": 0.21072418235506069
+    },
+    {
+     "guard": "guard_mirror",
+     "strike": "strike_high",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0112186670303345,
+      "tier2": 1.049214243888855
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.7336609363555908,
+      "tier2": 0.7586145401000977
+     },
+     "length_median_s": {
+      "tier1": 4.800000000000001,
+      "tier2": 4.4
+     },
+     "kept_height_spread_m": 0.29693126236279166
+    },
+    {
+     "guard": "guard_mirror",
+     "strike": "strike_low",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0129917860031128,
+      "tier2": 1.0557184219360352
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.8295709490776062,
+      "tier2": -0.8453637361526489
+     },
+     "length_median_s": {
+      "tier1": 4.45,
+      "tier2": 4.1000000000000005
+     },
+     "kept_height_spread_m": 0.3114601012098611
+    },
+    {
+     "guard": "guard_mirror",
+     "strike": "strike_late_low",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9688060879707336,
+      "tier2": 1.037493348121643
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.8099615573883057,
+      "tier2": -0.8268894553184509
+     },
+     "length_median_s": {
+      "tier1": 4.3500000000000005,
+      "tier2": 4.1000000000000005
+     },
+     "kept_height_spread_m": 0.2913347012109512
+    },
+    {
+     "guard": "guard_mirror",
+     "strike": "strike_late_high",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9867538213729858,
+      "tier2": 1.0477828979492188
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.7042393088340759,
+      "tier2": 0.7387397289276123
+     },
+     "length_median_s": {
+      "tier1": 4.6000000000000005,
+      "tier2": 4.4
+     },
+     "kept_height_spread_m": 0.2813713491555656
+    }
+   ],
+   "group_word": "the fast engine does not predict tier 2 in this rule set (a gap larger than T13's 0.10)",
+   "height_matching": [
+    {
+     "strike": "strike_straight",
+     "tier1": {
+      "parent": 7,
+      "z": 1000,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 6,
+      "z": 1000,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 4,
+      "z": 1000,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_high",
+     "tier1": {
+      "parent": 0,
+      "z": 907,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 929,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 1000,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_low",
+     "tier1": {
+      "parent": 0,
+      "z": 812,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 811,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 1000,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_late_low",
+     "tier1": {
+      "parent": 0,
+      "z": 620,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 603,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 997,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_late_high",
+     "tier1": {
+      "parent": 0,
+      "z": 768,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 766,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 1000,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    }
+   ],
+   "maximin": {
+    "tier1": {
+     "guard": "guard_mirror_z",
+     "hardest_strike": "strike_late_low",
+     "k": 620,
+     "n": 1000,
+     "ci": [
+      0.5895103176750073,
+      0.6495712266642589
+     ],
+     "word": "defended"
+    },
+    "tier1_true": {
+     "guard": "guard_mirror_z",
+     "hardest_strike": "strike_late_low",
+     "k": 603,
+     "n": 1000,
+     "ci": [
+      0.5723357047362359,
+      0.6328759541549678
+     ],
+     "word": "defended"
+    },
+    "tier2": {
+     "guard": "guard_mirror_z",
+     "hardest_strike": "strike_late_low",
+     "k": 997,
+     "n": 1000,
+     "ci": [
+      0.9912168282105721,
+      0.9989792345945557
+     ],
+     "word": "defended"
+    }
+   },
+   "flag_rows": [
+    {
+     "size": "2v1",
+     "strike": "strike_straight",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      1000,
+      1000
+     ],
+     "t2": [
+      1000,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_straight",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      1000,
+      1000
+     ],
+     "t2": [
+      1000,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_high",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      907,
+      1000
+     ],
+     "t2": [
+      1000,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_high",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      929,
+      1000
+     ],
+     "t2": [
+      1000,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_low",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      812,
+      1000
+     ],
+     "t2": [
+      1000,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_low",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      811,
+      1000
+     ],
+     "t2": [
+      1000,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_late_low",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      620,
+      1000
+     ],
+     "t2": [
+      997,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_late_low",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      603,
+      1000
+     ],
+     "t2": [
+      997,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_late_high",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      768,
+      1000
+     ],
+     "t2": [
+      1000,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_late_high",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      766,
+      1000
+     ],
+     "t2": [
+      1000,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_straight",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      7,
+      1000
+     ],
+     "t2": [
+      4,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_straight",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      6,
+      1000
+     ],
+     "t2": [
+      4,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_high",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_high",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_low",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_low",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_late_low",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_late_low",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_late_high",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "2v1",
+     "strike": "strike_late_high",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    }
+   ],
+   "pick": {
+    "hold": {
+     "guard": "guard_mirror_z",
+     "strike": "strike_late_low",
+     "game": 0
+    },
+    "reach": {
+     "guard": "guard_mirror",
+     "strike": "strike_high",
+     "game": 0
+    },
+    "note": {
+     "hold": null,
+     "reach": null
+    },
+    "rule": "any kept game"
+   },
+   "repeat": {
+    "status": "INFO",
+    "info": true,
+    "holds": [
+     1000,
+     1000
+    ],
+    "outcome_differs": 0,
+    "detail": "guard_mirror_z v strike_straight: holds 1000 / 1000 (repeat), 0 games end otherwise (INFO: each copy draws its own state error)",
+    "seconds": 173.00630173799982
+   }
+  },
+  "3v2": {
+   "size": "3v2",
+   "games": {
+    "tier1": 1000,
+    "tier2": 1000
+   },
+   "z_lift": {
+    "tier1": {
+     "status": "PASS",
+     "z_high": 1.6074779431025186,
+     "z_low": 0.7556093136469523,
+     "parent_high": 1.1995912194252014,
+     "parent_low": 1.2004527846972148,
+     "checks": {
+      "z_high": true,
+      "z_low": true,
+      "parent_high": true,
+      "parent_low": true
+     },
+     "detail": "median live-Guard height at tick 40: _z v high 1.607 m (>= 1.4), _z v low 0.756 m (<= 1.0), parents 1.200 / 1.200 m (1.2 +- 0.05)"
+    },
+    "tier2": {
+     "status": "PASS",
+     "z_high": 1.5975462992986043,
+     "z_low": 0.7364543577035267,
+     "parent_high": 1.186495304107666,
+     "parent_low": 1.2098772128423054,
+     "checks": {
+      "z_high": true,
+      "z_low": true,
+      "parent_high": true,
+      "parent_low": true
+     },
+     "detail": "median live-Guard height at tick 40: _z v high 1.598 m (>= 1.4), _z v low 0.736 m (<= 1.0), parents 1.186 / 1.210 m (1.2 +- 0.05)"
+    }
+   },
+   "words_written": true,
+   "cells": [
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_straight",
+     "role": "z",
+     "tier1": {
+      "k": 697,
+      "n": 1000,
+      "rate": 0.697,
+      "ci": [
+       0.6678071329400123,
+       0.7246850690169498
+      ]
+     },
+     "tier1_true": {
+      "k": 698,
+      "n": 1000,
+      "rate": 0.698,
+      "ci": [
+       0.6688297933190253,
+       0.7256547548407641
+      ]
+     },
+     "tier2": {
+      "k": 689,
+      "n": 1000,
+      "rate": 0.689,
+      "ci": [
+       0.6596315221253087,
+       0.7169219102090355
+      ]
+     },
+     "gap": -0.008000000000000007,
+     "true_gap": -0.009000000000000008,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 0.958,
+     "paired_holds": {
+      "both": 672,
+      "first_only": 25,
+      "second_only": 17,
+      "neither": 286
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9893789887428284,
+      "tier2": 1.0131489038467407
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.00010508298873901367,
+      "tier2": -0.0008513331413269043
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.039764031271913955
+    },
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_high",
+     "role": "z",
+     "tier1": {
+      "k": 722,
+      "n": 1000,
+      "rate": 0.722,
+      "ci": [
+       0.6934224363691295,
+       0.7488784206585131
+      ]
+     },
+     "tier1_true": {
+      "k": 743,
+      "n": 1000,
+      "rate": 0.743,
+      "ci": [
+       0.7150216830339959,
+       0.7691184442530183
+      ]
+     },
+     "tier2": {
+      "k": 834,
+      "n": 1000,
+      "rate": 0.834,
+      "ci": [
+       0.809668727086498,
+       0.8557749046577932
+      ]
+     },
+     "gap": 0.11199999999999999,
+     "true_gap": 0.09099999999999997,
+     "word": "tier 2 differs by more than T13's 0.10",
+     "true_word": "tier 2 differs, inside T13's 0.10",
+     "same_outcome_share": 0.858,
+     "paired_holds": {
+      "both": 707,
+      "first_only": 15,
+      "second_only": 127,
+      "neither": 151
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0069698095321655,
+      "tier2": 1.0533937215805054
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.008906006813049316,
+      "tier2": 0.0053237080574035645
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.0400188046179105
+    },
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_low",
+     "role": "z",
+     "tier1": {
+      "k": 712,
+      "n": 1000,
+      "rate": 0.712,
+      "ci": [
+       0.6831639454351635,
+       0.7392134495642069
+      ]
+     },
+     "tier1_true": {
+      "k": 741,
+      "n": 1000,
+      "rate": 0.741,
+      "ci": [
+       0.7129612066968414,
+       0.7671942281845183
+      ]
+     },
+     "tier2": {
+      "k": 820,
+      "n": 1000,
+      "rate": 0.82,
+      "ci": [
+       0.7949772854898887,
+       0.8425734994148213
+      ]
+     },
+     "gap": 0.10799999999999998,
+     "true_gap": 0.07899999999999996,
+     "word": "tier 2 differs by more than T13's 0.10",
+     "true_word": "tier 2 differs, inside T13's 0.10",
+     "same_outcome_share": 0.86,
+     "paired_holds": {
+      "both": 696,
+      "first_only": 16,
+      "second_only": 124,
+      "neither": 164
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0111178159713745,
+      "tier2": 1.0541479587554932
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.00870215892791748,
+      "tier2": -0.00524786114692688
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.05246434524248746
+    },
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_late_low",
+     "role": "z",
+     "tier1": {
+      "k": 704,
+      "n": 1000,
+      "rate": 0.704,
+      "ci": [
+       0.6749691107828159,
+       0.7314695145939368
+      ]
+     },
+     "tier1_true": {
+      "k": 742,
+      "n": 1000,
+      "rate": 0.742,
+      "ci": [
+       0.7139913530592009,
+       0.7681564280249861
+      ]
+     },
+     "tier2": {
+      "k": 821,
+      "n": 1000,
+      "rate": 0.821,
+      "ci": [
+       0.7960248554543453,
+       0.8435182756531919
+      ]
+     },
+     "gap": 0.11699999999999999,
+     "true_gap": 0.07899999999999996,
+     "word": "tier 2 differs by more than T13's 0.10",
+     "true_word": "tier 2 differs, inside T13's 0.10",
+     "same_outcome_share": 0.845,
+     "paired_holds": {
+      "both": 685,
+      "first_only": 19,
+      "second_only": 136,
+      "neither": 160
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.997714102268219,
+      "tier2": 1.0227837562561035
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.12688124179840088,
+      "tier2": -0.009626001119613647
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.0693125076569584
+    },
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_late_high",
+     "role": "z",
+     "tier1": {
+      "k": 719,
+      "n": 1000,
+      "rate": 0.719,
+      "ci": [
+       0.690343117724889,
+       0.7459807006942719
+      ]
+     },
+     "tier1_true": {
+      "k": 765,
+      "n": 1000,
+      "rate": 0.765,
+      "ci": [
+       0.7377368880995521,
+       0.790234855649661
+      ]
+     },
+     "tier2": {
+      "k": 845,
+      "n": 1000,
+      "rate": 0.845,
+      "ci": [
+       0.821252700977952,
+       0.8661067389974386
+      ]
+     },
+     "gap": 0.126,
+     "true_gap": 0.07999999999999996,
+     "word": "tier 2 differs by more than T13's 0.10",
+     "true_word": "tier 2 differs, inside T13's 0.10",
+     "same_outcome_share": 0.844,
+     "paired_holds": {
+      "both": 704,
+      "first_only": 15,
+      "second_only": 141,
+      "neither": 140
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9853833317756653,
+      "tier2": 1.0492533445358276
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.11088883876800537,
+      "tier2": 0.008901894092559814
+     },
+     "length_median_s": {
+      "tier1": 120.0,
+      "tier2": 120.0
+     },
+     "kept_height_spread_m": 0.056146842296041236
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_straight",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9989967346191406,
+      "tier2": 0.9996201992034912
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.0004432797431945801,
+      "tier2": 0.00033724308013916016
+     },
+     "length_median_s": {
+      "tier1": 9.75,
+      "tier2": 9.15
+     },
+     "kept_height_spread_m": 0.18217342687658716
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_high",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0004035234451294,
+      "tier2": 1.02852463722229
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.7377094626426697,
+      "tier2": 0.7483366131782532
+     },
+     "length_median_s": {
+      "tier1": 4.65,
+      "tier2": 4.3
+     },
+     "kept_height_spread_m": 0.3167647004313636
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_low",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9828163981437683,
+      "tier2": 1.040861964225769
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.8357380032539368,
+      "tier2": -0.8576824069023132
+     },
+     "length_median_s": {
+      "tier1": 4.4,
+      "tier2": 4.05
+     },
+     "kept_height_spread_m": 0.3340997678914789
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_late_low",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9762887954711914,
+      "tier2": 1.040136456489563
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.809066891670227,
+      "tier2": -0.8205063045024872
+     },
+     "length_median_s": {
+      "tier1": 4.3,
+      "tier2": 4.05
+     },
+     "kept_height_spread_m": 0.3167837605185469
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_late_high",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9619560241699219,
+      "tier2": 1.0323399305343628
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.6959731578826904,
+      "tier2": 0.7331677079200745
+     },
+     "length_median_s": {
+      "tier1": 4.55,
+      "tier2": 4.3500000000000005
+     },
+     "kept_height_spread_m": 0.30278374666894753
+    }
+   ],
+   "group_word": "the fast engine does not predict tier 2 in this rule set (a gap larger than T13's 0.10)",
+   "height_matching": [
+    {
+     "strike": "strike_straight",
+     "tier1": {
+      "parent": 0,
+      "z": 697,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 698,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 689,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_high",
+     "tier1": {
+      "parent": 0,
+      "z": 722,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 743,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 834,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_low",
+     "tier1": {
+      "parent": 0,
+      "z": 712,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 741,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 820,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_late_low",
+     "tier1": {
+      "parent": 0,
+      "z": 704,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 742,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 821,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_late_high",
+     "tier1": {
+      "parent": 0,
+      "z": 719,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 765,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 845,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    }
+   ],
+   "maximin": {
+    "tier1": {
+     "guard": "guard_field_z",
+     "hardest_strike": "strike_straight",
+     "k": 697,
+     "n": 1000,
+     "ci": [
+      0.6678071329400123,
+      0.7246850690169498
+     ],
+     "word": "defended"
+    },
+    "tier1_true": {
+     "guard": "guard_field_z",
+     "hardest_strike": "strike_straight",
+     "k": 698,
+     "n": 1000,
+     "ci": [
+      0.6688297933190253,
+      0.7256547548407641
+     ],
+     "word": "defended"
+    },
+    "tier2": {
+     "guard": "guard_field_z",
+     "hardest_strike": "strike_straight",
+     "k": 689,
+     "n": 1000,
+     "ci": [
+      0.6596315221253087,
+      0.7169219102090355
+     ],
+     "word": "defended"
+    }
+   },
+   "flag_rows": [
+    {
+     "size": "3v2",
+     "strike": "strike_straight",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      697,
+      1000
+     ],
+     "t2": [
+      689,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_straight",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      698,
+      1000
+     ],
+     "t2": [
+      689,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_high",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      722,
+      1000
+     ],
+     "t2": [
+      834,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_high",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      743,
+      1000
+     ],
+     "t2": [
+      834,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_low",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      712,
+      1000
+     ],
+     "t2": [
+      820,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_low",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      741,
+      1000
+     ],
+     "t2": [
+      820,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_late_low",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      704,
+      1000
+     ],
+     "t2": [
+      821,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_late_low",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      742,
+      1000
+     ],
+     "t2": [
+      821,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_late_high",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      719,
+      1000
+     ],
+     "t2": [
+      845,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_late_high",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      765,
+      1000
+     ],
+     "t2": [
+      845,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_straight",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_straight",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_high",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_high",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_low",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_low",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_late_low",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_late_low",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_late_high",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "3v2",
+     "strike": "strike_late_high",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    }
+   ],
+   "pick": {
+    "hold": {
+     "guard": "guard_field_z",
+     "strike": "strike_straight",
+     "game": 0
+    },
+    "reach": {
+     "guard": "guard_field_z",
+     "strike": "strike_straight",
+     "game": 3
+    },
+    "note": {
+     "hold": null,
+     "reach": null
+    },
+    "rule": "one cell"
+   },
+   "repeat": {
+    "status": "INFO",
+    "info": true,
+    "holds": [
+     689,
+     682
+    ],
+    "outcome_differs": 39,
+    "detail": "guard_field_z v strike_straight: holds 689 / 682 (repeat), 39 games end otherwise (INFO: each copy draws its own state error)",
+    "seconds": 210.03608111299945
+   }
+  },
+  "4v3": {
+   "size": "4v3",
+   "games": {
+    "tier1": 1000,
+    "tier2": 1000
+   },
+   "z_lift": {
+    "tier1": {
+     "status": "PASS",
+     "z_high": 1.6073215454816818,
+     "z_low": 0.7555518597364426,
+     "parent_high": 1.1978776454925537,
+     "parent_low": 1.1998882591724396,
+     "checks": {
+      "z_high": true,
+      "z_low": true,
+      "parent_high": true,
+      "parent_low": true
+     },
+     "detail": "median live-Guard height at tick 40: _z v high 1.607 m (>= 1.4), _z v low 0.756 m (<= 1.0), parents 1.198 / 1.200 m (1.2 +- 0.05)"
+    },
+    "tier2": {
+     "status": "PASS",
+     "z_high": 1.5995554476976395,
+     "z_low": 0.7368417680263519,
+     "parent_high": 1.1776348501443863,
+     "parent_low": 1.2201022505760193,
+     "checks": {
+      "z_high": true,
+      "z_low": true,
+      "parent_high": true,
+      "parent_low": true
+     },
+     "detail": "median live-Guard height at tick 40: _z v high 1.600 m (>= 1.4), _z v low 0.737 m (<= 1.0), parents 1.178 / 1.220 m (1.2 +- 0.05)"
+    }
+   },
+   "words_written": true,
+   "cells": [
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_straight",
+     "role": "z",
+     "tier1": {
+      "k": 377,
+      "n": 1000,
+      "rate": 0.377,
+      "ci": [
+       0.3474865616414689,
+       0.40745485541078325
+      ]
+     },
+     "tier1_true": {
+      "k": 381,
+      "n": 1000,
+      "rate": 0.381,
+      "ci": [
+       0.351409780190574,
+       0.4115010216729871
+      ]
+     },
+     "tier2": {
+      "k": 365,
+      "n": 1000,
+      "rate": 0.365,
+      "ci": [
+       0.3357299509340308,
+       0.39530331168429467
+      ]
+     },
+     "gap": -0.01200000000000001,
+     "true_gap": -0.016000000000000014,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 0.96,
+     "paired_holds": {
+      "both": 351,
+      "first_only": 26,
+      "second_only": 14,
+      "neither": 609
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9872785210609436,
+      "tier2": 1.0148099660873413
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.00023227930068969727,
+      "tier2": -0.0011914968490600586
+     },
+     "length_median_s": {
+      "tier1": 18.900000000000002,
+      "tier2": 19.675
+     },
+     "kept_height_spread_m": 0.03587567729270324
+    },
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_high",
+     "role": "z",
+     "tier1": {
+      "k": 391,
+      "n": 1000,
+      "rate": 0.391,
+      "ci": [
+       0.3612272120461715,
+       0.42160705184566183
+      ]
+     },
+     "tier1_true": {
+      "k": 408,
+      "n": 1000,
+      "rate": 0.408,
+      "ci": [
+       0.3779471781311396,
+       0.4387569712087563
+      ]
+     },
+     "tier2": {
+      "k": 444,
+      "n": 1000,
+      "rate": 0.444,
+      "ci": [
+       0.41347720463850846,
+       0.4749514080031674
+      ]
+     },
+     "gap": 0.05299999999999999,
+     "true_gap": 0.03600000000000003,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 0.939,
+     "paired_holds": {
+      "both": 387,
+      "first_only": 4,
+      "second_only": 57,
+      "neither": 552
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0047459602355957,
+      "tier2": 1.0561679601669312
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.010245561599731445,
+      "tier2": 0.00823366641998291
+     },
+     "length_median_s": {
+      "tier1": 30.55,
+      "tier2": 33.25
+     },
+     "kept_height_spread_m": 0.05260075661115117
+    },
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_low",
+     "role": "z",
+     "tier1": {
+      "k": 395,
+      "n": 1000,
+      "rate": 0.395,
+      "ci": [
+       0.36515790674005466,
+       0.42564574196308747
+      ]
+     },
+     "tier1_true": {
+      "k": 412,
+      "n": 1000,
+      "rate": 0.412,
+      "ci": [
+       0.3818867661559336,
+       0.4427867679952712
+      ]
+     },
+     "tier2": {
+      "k": 442,
+      "n": 1000,
+      "rate": 0.442,
+      "ci": [
+       0.41149900085222707,
+       0.4729449193837943
+      ]
+     },
+     "gap": 0.046999999999999986,
+     "true_gap": 0.030000000000000027,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 0.933,
+     "paired_holds": {
+      "both": 385,
+      "first_only": 10,
+      "second_only": 57,
+      "neither": 548
+     },
+     "closest_3d_min_m": {
+      "tier1": 1.0021108388900757,
+      "tier2": 1.0555723905563354
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.011585861444473267,
+      "tier2": -0.007433533668518066
+     },
+     "length_median_s": {
+      "tier1": 30.25,
+      "tier2": 31.675
+     },
+     "kept_height_spread_m": 0.06603277742599568
+    },
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_late_low",
+     "role": "z",
+     "tier1": {
+      "k": 394,
+      "n": 1000,
+      "rate": 0.394,
+      "ci": [
+       0.3641750348651464,
+       0.42463626763516854
+      ]
+     },
+     "tier1_true": {
+      "k": 415,
+      "n": 1000,
+      "rate": 0.415,
+      "ci": [
+       0.3848428141123274,
+       0.44580775864735905
+      ]
+     },
+     "tier2": {
+      "k": 429,
+      "n": 1000,
+      "rate": 0.429,
+      "ci": [
+       0.3986529724475016,
+       0.4598904471517659
+      ]
+     },
+     "gap": 0.034999999999999976,
+     "true_gap": 0.014000000000000012,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 0.943,
+     "paired_holds": {
+      "both": 383,
+      "first_only": 11,
+      "second_only": 46,
+      "neither": 560
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9702971577644348,
+      "tier2": 1.0204373598098755
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.23342710733413696,
+      "tier2": -0.2531626522541046
+     },
+     "length_median_s": {
+      "tier1": 31.3,
+      "tier2": 29.825000000000003
+     },
+     "kept_height_spread_m": 0.09700100836411027
+    },
+    {
+     "guard": "guard_field_z",
+     "strike": "strike_late_high",
+     "role": "z",
+     "tier1": {
+      "k": 409,
+      "n": 1000,
+      "rate": 0.409,
+      "ci": [
+       0.378931880862837,
+       0.43976461467988615
+      ]
+     },
+     "tier1_true": {
+      "k": 421,
+      "n": 1000,
+      "rate": 0.421,
+      "ci": [
+       0.39075838331540824,
+       0.4518462666612415
+      ]
+     },
+     "tier2": {
+      "k": 441,
+      "n": 1000,
+      "rate": 0.441,
+      "ci": [
+       0.41051008757160207,
+       0.4719414864615921
+      ]
+     },
+     "gap": 0.03200000000000003,
+     "true_gap": 0.020000000000000018,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 0.936,
+     "paired_holds": {
+      "both": 393,
+      "first_only": 16,
+      "second_only": 48,
+      "neither": 543
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9829391241073608,
+      "tier2": 1.0428388118743896
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.19011211395263672,
+      "tier2": 0.018851935863494873
+     },
+     "length_median_s": {
+      "tier1": 32.325,
+      "tier2": 30.75
+     },
+     "kept_height_spread_m": 0.07508200461894951
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_straight",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9825628995895386,
+      "tier2": 0.9847347140312195
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.0003781318664550781,
+      "tier2": 0.0005587339401245117
+     },
+     "length_median_s": {
+      "tier1": 9.15,
+      "tier2": 8.65
+     },
+     "kept_height_spread_m": 0.1674291634822671
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_high",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9921084046363831,
+      "tier2": 1.0310916900634766
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.7471863031387329,
+      "tier2": 0.7297130227088928
+     },
+     "length_median_s": {
+      "tier1": 4.65,
+      "tier2": 4.3
+     },
+     "kept_height_spread_m": 0.31528381533047684
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_low",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9927080869674683,
+      "tier2": 1.0428664684295654
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.8405559062957764,
+      "tier2": -0.8476582169532776
+     },
+     "length_median_s": {
+      "tier1": 4.4,
+      "tier2": 4.05
+     },
+     "kept_height_spread_m": 0.33764504542588564
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_late_low",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9691537618637085,
+      "tier2": 1.0291048288345337
+     },
+     "pass_dz_median_m": {
+      "tier1": -0.8076403141021729,
+      "tier2": -0.7594209015369415
+     },
+     "length_median_s": {
+      "tier1": 4.3,
+      "tier2": 4.05
+     },
+     "kept_height_spread_m": 0.3188344640537715
+    },
+    {
+     "guard": "guard_field",
+     "strike": "strike_late_high",
+     "role": "parent",
+     "tier1": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier1_true": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "tier2": {
+      "k": 0,
+      "n": 1000,
+      "rate": 0.0,
+      "ci": [
+       0.0,
+       0.003826898586390522
+      ]
+     },
+     "gap": 0.0,
+     "true_gap": 0.0,
+     "word": "tier 1 predicts tier 2",
+     "true_word": "tier 1 predicts tier 2",
+     "same_outcome_share": 1.0,
+     "paired_holds": {
+      "both": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 1000
+     },
+     "closest_3d_min_m": {
+      "tier1": 0.9690836668014526,
+      "tier2": 1.0378942489624023
+     },
+     "pass_dz_median_m": {
+      "tier1": 0.6908816695213318,
+      "tier2": 0.715590238571167
+     },
+     "length_median_s": {
+      "tier1": 4.6000000000000005,
+      "tier2": 4.3
+     },
+     "kept_height_spread_m": 0.2992012218630793
+    }
+   ],
+   "group_word": "the fast engine predicts tier 2 in every scripted cell of this rule set",
+   "height_matching": [
+    {
+     "strike": "strike_straight",
+     "tier1": {
+      "parent": 0,
+      "z": 377,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 381,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 365,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_high",
+     "tier1": {
+      "parent": 0,
+      "z": 391,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 408,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 444,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_low",
+     "tier1": {
+      "parent": 0,
+      "z": 395,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 412,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 442,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_late_low",
+     "tier1": {
+      "parent": 0,
+      "z": 394,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 415,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 429,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    },
+    {
+     "strike": "strike_late_high",
+     "tier1": {
+      "parent": 0,
+      "z": 409,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier1_true": {
+      "parent": 0,
+      "z": 421,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "tier2": {
+      "parent": 0,
+      "z": 441,
+      "n": [
+       1000,
+       1000
+      ],
+      "word": "raises the Guard team's hold"
+     },
+     "cross": "both tiers agree on the rule's effect",
+     "true_cross": "both tiers agree on the rule's effect"
+    }
+   ],
+   "maximin": {
+    "tier1": {
+     "guard": "guard_field_z",
+     "hardest_strike": "strike_straight",
+     "k": 377,
+     "n": 1000,
+     "ci": [
+      0.3474865616414689,
+      0.40745485541078325
+     ],
+     "word": "not defended"
+    },
+    "tier1_true": {
+     "guard": "guard_field_z",
+     "hardest_strike": "strike_straight",
+     "k": 381,
+     "n": 1000,
+     "ci": [
+      0.351409780190574,
+      0.4115010216729871
+     ],
+     "word": "not defended"
+    },
+    "tier2": {
+     "guard": "guard_field_z",
+     "hardest_strike": "strike_straight",
+     "k": 365,
+     "n": 1000,
+     "ci": [
+      0.3357299509340308,
+      0.39530331168429467
+     ],
+     "word": "not defended"
+    }
+   },
+   "flag_rows": [
+    {
+     "size": "4v3",
+     "strike": "strike_straight",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      377,
+      1000
+     ],
+     "t2": [
+      365,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_straight",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      381,
+      1000
+     ],
+     "t2": [
+      365,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_high",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      391,
+      1000
+     ],
+     "t2": [
+      444,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_high",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      408,
+      1000
+     ],
+     "t2": [
+      444,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_low",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      395,
+      1000
+     ],
+     "t2": [
+      442,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_low",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      412,
+      1000
+     ],
+     "t2": [
+      442,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_late_low",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      394,
+      1000
+     ],
+     "t2": [
+      429,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_late_low",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      415,
+      1000
+     ],
+     "t2": [
+      429,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_late_high",
+     "arm": "main",
+     "role": "z",
+     "t1": [
+      409,
+      1000
+     ],
+     "t2": [
+      441,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_late_high",
+     "arm": "true",
+     "role": "z",
+     "t1": [
+      421,
+      1000
+     ],
+     "t2": [
+      441,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_straight",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_straight",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_high",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_high",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_low",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_low",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_late_low",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_late_low",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_late_high",
+     "arm": "main",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    },
+    {
+     "size": "4v3",
+     "strike": "strike_late_high",
+     "arm": "true",
+     "role": "parent",
+     "t1": [
+      0,
+      1000
+     ],
+     "t2": [
+      0,
+      1000
+     ]
+    }
+   ],
+   "pick": {
+    "hold": {
+     "guard": "guard_field_z",
+     "strike": "strike_straight",
+     "game": 1
+    },
+    "reach": {
+     "guard": "guard_field_z",
+     "strike": "strike_straight",
+     "game": 0
+    },
+    "note": {
+     "hold": null,
+     "reach": null
+    },
+    "rule": "one cell"
+   },
+   "repeat": {
+    "status": "INFO",
+    "info": true,
+    "holds": [
+     365,
+     377
+    ],
+    "outcome_differs": 24,
+    "detail": "guard_field_z v strike_straight: holds 365 / 377 (repeat), 24 games end otherwise (INFO: each copy draws its own state error)",
+    "seconds": 344.4999762089992
+   }
+  }
+ },
+ "owner_flags": [],
+ "clips": [
+  "clips/2v1_hold_guard_mirror_z_v_strike_late_low_g0.gif",
+  "clips/2v1_reach_guard_mirror_v_strike_high_g0.gif",
+  "clips/3v2_hold_guard_field_z_v_strike_straight_g0.gif",
+  "clips/3v2_reach_guard_field_z_v_strike_straight_g3.gif",
+  "clips/4v3_hold_guard_field_z_v_strike_straight_g1.gif",
+  "clips/4v3_reach_guard_field_z_v_strike_straight_g0.gif"
+ ],
+ "pick3d": [
+  {
+   "size": "2v1",
+   "outcome": "hold",
+   "guard": "guard_mirror_z",
+   "strike": "strike_late_low",
+   "game": 0,
+   "npz": "runs/2026-12-02_ste_l210_t2_2v1/trajectories/c03_guard_mirror_z__strike_late_low/g0000.npz"
+  },
+  {
+   "size": "2v1",
+   "outcome": "reach",
+   "guard": "guard_mirror",
+   "strike": "strike_high",
+   "game": 0,
+   "npz": "runs/2026-12-02_ste_l210_t2_2v1/trajectories/c06_guard_mirror__strike_high/g0000.npz"
+  },
+  {
+   "size": "3v2",
+   "outcome": "hold",
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "game": 0,
+   "npz": "runs/2026-12-02_ste_l210_t2_3v2/trajectories/c00_guard_field_z__strike_straight/g0000.npz"
+  },
+  {
+   "size": "3v2",
+   "outcome": "reach",
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "game": 3,
+   "npz": "runs/2026-12-02_ste_l210_t2_3v2/trajectories/c00_guard_field_z__strike_straight/g0003.npz"
+  },
+  {
+   "size": "4v3",
+   "outcome": "hold",
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "game": 1,
+   "npz": "runs/2026-12-02_ste_l210_t2_4v3/trajectories/c00_guard_field_z__strike_straight/g0001.npz"
+  },
+  {
+   "size": "4v3",
+   "outcome": "reach",
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "game": 0,
+   "npz": "runs/2026-12-02_ste_l210_t2_4v3/trajectories/c00_guard_field_z__strike_straight/g0000.npz"
+  }
+ ],
+ "z_lift_failed": []
+}

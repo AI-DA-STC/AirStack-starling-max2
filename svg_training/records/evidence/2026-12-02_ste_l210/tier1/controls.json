@@ -1,0 +1,72 @@
+{
+ "ctl_reach_fires_2v1": {
+  "status": "PASS",
+  "control": "reach_fires",
+  "detail": "1000 reaches in 1000 games"
+ },
+ "ctl_reach_fires_3v2": {
+  "status": "PASS",
+  "control": "reach_fires",
+  "detail": "1000 reaches in 1000 games"
+ },
+ "ctl_reach_fires_4v3": {
+  "status": "PASS",
+  "control": "reach_fires",
+  "detail": "1000 reaches in 1000 games"
+ },
+ "ctl_stand_still_2v1": {
+  "status": "PASS",
+  "control": "stand_still_never_reaches",
+  "detail": "0 reaches in 2000 games"
+ },
+ "ctl_stand_still_3v2": {
+  "status": "PASS",
+  "control": "stand_still_never_reaches",
+  "detail": "0 reaches in 2000 games"
+ },
+ "ctl_stand_still_4v3": {
+  "status": "PASS",
+  "control": "stand_still_never_reaches",
+  "detail": "0 reaches in 2000 games"
+ },
+ "ctl_k1_2v1": {
+  "status": "PASS",
+  "control": "cell_count_band",
+  "detail": "0 holds in 1000 games, band 0-5"
+ },
+ "ctl_k1_3v2": {
+  "status": "PASS",
+  "control": "cell_count_band",
+  "detail": "819 holds in 1000 games, band 766-870"
+ },
+ "ctl_k1_4v3": {
+  "status": "PASS",
+  "control": "cell_count_band",
+  "detail": "618 holds in 1000 games, band 585-713"
+ },
+ "ctl_same_seed": {
+  "status": "PASS",
+  "control": "same_seed_twice",
+  "detail": "10000 games equal"
+ },
+ "tags_one_for_one": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "every played game one for one"
+ },
+ "paired_starts": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "3 start setting(s), one set of starts each"
+ },
+ "no_tags": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "0 tags in 82000 games"
+ },
+ "no_nonfinite_actions": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "0 non-finite actions"
+ }
+}

@@ -1,0 +1,151 @@
+{
+ "tier1_run_ok": {
+  "status": "PASS",
+  "tier1_run": "runs/2026-12-02_ste_l210_tier1",
+  "detail": "the tier-1 run is complete, every control PASS, gate file 3024cc98c7fa, one start set for 3v2 (5d387515416d)"
+ },
+ "condition_3v2": {
+  "status": "PASS",
+  "differs": [
+   "starling.backend",
+   "starling.physics_params"
+  ],
+  "main_differs": [
+   "estimate_error.enabled",
+   "estimate_error.pos_sigma_m",
+   "estimate_error.pos_tau_s",
+   "estimate_error.vel_sigma_mps",
+   "estimate_error.vel_tau_s",
+   "estimate_error.commander_reads"
+  ],
+  "params_differ_besides_error": [],
+  "state_error": {
+   "state_error_pos_m": 0.0099,
+   "state_error_pos_tau_s": 1.2,
+   "state_error_vel_mps": 0.022,
+   "state_error_vel_tau_s": 1.3,
+   "state_error_att_rad": 0.0027,
+   "state_error_att_tau_s": 2.0
+  },
+  "detail": "tier 2 v the blocking file: ['starling.backend', 'starling.physics_params']; the main file v the blocking file: ['estimate_error.enabled', 'estimate_error.pos_sigma_m', 'estimate_error.pos_tau_s', 'estimate_error.vel_sigma_mps', 'estimate_error.vel_tau_s', 'estimate_error.commander_reads']; the parameter file differs from the off file besides state_error_* in []; flies its file (position error on)"
+ },
+ "c1a_reach_3v2_launch1": {
+  "status": "PASS",
+  "games": 11000,
+  "drones": 5,
+  "ticks": 20,
+  "max_gap_m": 0.015059554018080235,
+  "limit_m": 0.02,
+  "world": "isaaclab-2.3.2",
+  "reference_world": "TorchRigidBodyWorld",
+  "ops": 81,
+  "pass": true,
+  "detail": "11000 games x 5 drones x 20 ticks on isaaclab-2.3.2: largest gap 0.01506 m (limit 0.02 m)"
+ },
+ "starts_reach_3v2": {
+  "status": "PASS",
+  "detail": "1 start set(s) over 11 cells; starts.npz 5d387515416d",
+  "seconds": 6.320170474999031
+ },
+ "memory_reach_3v2": {
+  "status": "INFO",
+  "info": true,
+  "device_used_gib": 3.9521484375,
+  "limit_gb": 10.5,
+  "detail": "device-wide 3.95 GiB after the batch <= 10.5 GB (INFO: run of record)",
+  "seconds": 6.320170474999031
+ },
+ "reach_fires_3v2": {
+  "status": "PASS",
+  "tier": 2,
+  "physics_nonfinite": 0,
+  "nonfinite_actions": 0,
+  "tags": 0,
+  "upsets": 0,
+  "detail": "11000 reaches in 11000 games; ran physics/isaaclab-2.3.2 (tier 2, want 2); non-finite wrench or setpoint 0; non-finite actions 0; tags 0 (tag off: 0); upset games 0 (INFO)",
+  "seconds": 6.320170474999031
+ },
+ "c1a_stand_3v2_launch1": {
+  "status": "PASS",
+  "games": 11000,
+  "drones": 5,
+  "ticks": 20,
+  "max_gap_m": 0.01473913062363863,
+  "limit_m": 0.02,
+  "world": "isaaclab-2.3.2",
+  "reference_world": "TorchRigidBodyWorld",
+  "ops": 81,
+  "pass": true,
+  "detail": "11000 games x 5 drones x 20 ticks on isaaclab-2.3.2: largest gap 0.01474 m (limit 0.02 m)"
+ },
+ "starts_stand_3v2": {
+  "status": "PASS",
+  "detail": "1 start set(s) over 11 cells; starts.npz 5d387515416d",
+  "seconds": 46.49581004799984
+ },
+ "memory_stand_3v2": {
+  "status": "INFO",
+  "info": true,
+  "device_used_gib": 3.9521484375,
+  "limit_gb": 10.5,
+  "detail": "device-wide 3.95 GiB after the batch <= 10.5 GB (INFO: run of record)",
+  "seconds": 46.49581004799984
+ },
+ "stand_still_3v2": {
+  "status": "PASS",
+  "tier": 2,
+  "physics_nonfinite": 0,
+  "nonfinite_actions": 0,
+  "tags": 0,
+  "upsets": 0,
+  "detail": "0 reaches in 11000 games; ran physics/isaaclab-2.3.2 (tier 2, want 2); non-finite wrench or setpoint 0; non-finite actions 0; tags 0 (tag off: 0); upset games 0 (INFO)",
+  "seconds": 46.49581004799984
+ },
+ "c1a_main_3v2_launch1": {
+  "status": "PASS",
+  "games": 11000,
+  "drones": 5,
+  "ticks": 20,
+  "max_gap_m": 0.01473913062363863,
+  "limit_m": 0.02,
+  "world": "isaaclab-2.3.2",
+  "reference_world": "TorchRigidBodyWorld",
+  "ops": 81,
+  "pass": true,
+  "detail": "11000 games x 5 drones x 20 ticks on isaaclab-2.3.2: largest gap 0.01474 m (limit 0.02 m)"
+ },
+ "starts_main_3v2": {
+  "status": "PASS",
+  "detail": "1 start set(s) over 11 cells; starts.npz 5d387515416d",
+  "seconds": 210.03608111299945
+ },
+ "memory_main_3v2": {
+  "status": "INFO",
+  "info": true,
+  "device_used_gib": 3.943359375,
+  "limit_gb": 10.5,
+  "detail": "device-wide 3.94 GiB after the batch <= 10.5 GB (INFO: run of record)",
+  "seconds": 210.03608111299945
+ },
+ "tier2_3v2": {
+  "status": "PASS",
+  "tier": 2,
+  "physics_nonfinite": 0,
+  "nonfinite_actions": 0,
+  "tags": 0,
+  "upsets": 0,
+  "detail": "11000 games (0 unfinished at 2400 ticks); ran physics/isaaclab-2.3.2 (tier 2, want 2); non-finite wrench or setpoint 0; non-finite actions 0; tags 0 (tag off: 0); upset games 0 (INFO)",
+  "seconds": 210.03608111299945
+ },
+ "repeat_3v2": {
+  "status": "INFO",
+  "info": true,
+  "holds": [
+   689,
+   682
+  ],
+  "outcome_differs": 39,
+  "detail": "guard_field_z v strike_straight: holds 689 / 682 (repeat), 39 games end otherwise (INFO: each copy draws its own state error)",
+  "seconds": 210.03608111299945
+ }
+}

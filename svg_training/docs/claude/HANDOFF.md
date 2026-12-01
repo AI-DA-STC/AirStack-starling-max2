@@ -4,13 +4,52 @@ INTERNAL · the lab's AI-assistant hand-over notes: where the work stands, what 
 
 > **How to use this file.** Read it at the start of a session, after [../../CLAUDE.md](../../CLAUDE.md).
 > §4 is the current state, §5 is what is waiting on people. Update both before you stop.
-> Last updated: 1 December 2026 (evening), on the home RTX 5090, before the owner moves to the laptop (blocking game main; ratio test T113–T114; revised height-guard plan pending the owner's go; before: LS1.4 NO DROP T109–T112)
+> Last updated: 2 December 2026 (~02:30), on the RTX 5070 Ti laptop, before the overnight hand-over to the RTX 5090 (R70 recorded; L2.8 built, reviewed, merged; L2.10 spec reviewed; next on the 5090: full suite, L2.10 build and run, then L2.9)
 
 ## 0. Resume here (for a new session or another Claude account)
 
 Everything needed is in this folder; nothing depends on the previous chat. Claude's user memory (`~/.claude/…`) and
 the private NUS workspace (`~/ma_skills-self-play/`, 5090 only) do **not** travel with git: if this file and a memory
 note disagree, this file wins.
+
+### 2 December 2026 (~02:30) — LAPTOP → RTX 5090 (overnight): R70 BUILT (L2.8); NEXT L2.10 THEN L2.9 (read this first)
+
+- **Owner ruling R70** (1 Dec, late; DISCUSSION §16): GO with the revised height-guard plan, six points; noise only in
+  gated runs, unit tests noiseless (owner); 2-D and 3-D videos of the best runs/policies (owner). Session rules: the
+  advisor is an Opus agent (never Fable, never the built-in advisor tool); Sonnet reviewers (two for a result that changes
+  a decision, one for code and docs); all PyTorch training and fits on the GPU (R62) with
+  `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, headless; gates before runs, never moved.
+- **Plan:** `ste_learning/drafts/HG_TASK_PLAN.md` (v2.1, advisor read; order L2.8 → L2.10 → L2.9 → training spec).
+  Key change from the advisor: the record's "2v1 200 → 4 of 200" had no saved code; probe 4
+  (`ste_learning/drafts/hg_probes/probe4_noise.py`) reproduces it with the commander reading the noisy estimate (1/200
+  reading the true state); the main noise file therefore uses `commander_reads = "estimate"`. The 75–90 % and 34–38 %
+  figures are UNREPRODUCED.
+- **Built and merged (L2.8, CPU, 0 GPU-h), each reviewed by two Sonnet reviewers with a verifier per finding, one fix round:**
+  L2.8a/c (noise default): game files `configs/ste_l2/blocking_1p15_noise{,_true,_3sigma}.toml`; `ste/noise_rule.py`
+  (35 pre-R70 gate files frozen by path + sha256; the driver refuses any other gate file without `[run] position_noise`,
+  and an `"on"` file whose non-control group plays a noiseless game; tier 2 files count as noisy by position
+  `state_error_*`); control kind `cell_count_band`; the ratio reader's third reading (`[read] late_info`), optional
+  `t70_reference`, height caveat, noiseless label. L2.8b: `opponents/height_scripts.py` (guard_mirror_z,
+  guard_mark_edge_z, guard_field_z, strike_late_low, strike_late_high; registered into REGISTRY; `scripted.py` untouched
+  because LS1 gate files pin its sha256). **The full suite has NOT run on these merges** (the laptop CPU was saturated):
+  run it first on the RTX 5090.
+- **L2.10 spec** `ste_learning/drafts/L2_10_SPEC.md` (one reviewer, 13 findings applied): tier 1 on the sweep driver (CPU),
+  a new per-size tier 2 driver; about 1.0 GPU-h expected, cap 1.6 (rose from the plan's 0.3–0.4 because blocking holds run
+  the full 2,400 ticks). Builder note: the scan reads a tier 2 game file's own `physics_params`; point the L2.10 tier 2
+  game file at the noisy params file itself (or give the driver its own check), so the scan sees the noise.
+- **Next on the RTX 5090, in order:** (1) `git pull --ff-only` on development, `train-start`, full suite; fix any failure
+  one at a time (a failure caused by the L2.8 merges is a must-fix before any run); (2) build L2.10 per its spec, tests
+  first, one Sonnet QC; add the task caps to `configs/ste_learning.toml` (L2.8 0, L2.10 1.6, L2.9 from its pilot);
+  (3) L2.10 smoke, then the run, 2-D and 3-D clips, a record and ledger rows (W numbers), one reviewer; tell the owner if a
+  height script falls ≥ 0.10 below tier 1; (4) L2.9: spec section + `configs/ste_l2/ratio_noise_gates.toml` (z_up_info
+  gains the late scripts; `[read] late_info`; K1 bands 0–5 and 766–870 as in the plan), one review, K1 as its own short
+  control job (the pilot cannot play controls), pilot, cap announced, Opus advisor before launch, run, read, two
+  reviewers, record, videos. Training (R70 point 5) waits for the owner's cap ruling (about 2.5 of 13 GPU-h would be left).
+- **Owner's approvals for tonight:** one push of `development` by the laptop (done for this hand-over only); GPU runs on
+  the RTX 5090 only after the owner confirms in the 5090 session. No pushes from the 5090.
+- **Budget:** L1 + L2 5.047 of 13.0 GPU-h before L2.10 (laptop ledger own 3.532 + carried 1.515 from the 5090: 0.907 +
+  T114 0.608). The 5090's own ledger already holds its 1.515; carry the laptop's 3.532 if it is not there.
+- **Also done:** vertical flight-log request fixed (R70 point 6, `aeeb961b`); `~/claude-handoff.md` updated on the laptop.
 
 ### 1 December 2026 (evening) — RTX 5090 → LAPTOP: BLOCKING GAME IS THE MAIN GAME; HEIGHT GUARDS NEXT; NOISE CHANGES THE PICTURE (read this first)
 

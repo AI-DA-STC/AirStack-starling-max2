@@ -73,6 +73,8 @@ SUMMARY_KEYS = ("guard_wins", "hold_rate", "ci_low", "ci_high", "mean_end_step",
                 "closest_cross_3d_p25_m", "closest_cross_3d_p50_m", "rule_breach_rate", "filter_rate", "start_miss_rate")
 PER_GAME_EXACT = ("outcome", "end_step", "tags", "strikes_left", "start_pos_m")   # equal in a same-seed replay
 TAG_PAIR_KEYS = ("tag_pair_m", "tag_filtered", "tag_pushed")   # per game and Strike slot [N, S]: L0.12b's tag measurement
+# per game [N] long, the first game's filter ticks (R65's option B screen, "with the convergence count"; SweepGame)
+FILTER_COUNT_KEYS = ("filter_unconverged_ticks", "filter_emergency_ticks", "filter_fallback_ticks")
 PUSH_FLOOR_MPS = 1e-3      # the filter's own correction floor (core/safety_filter.py "corrected": |safe - nominal| > 1e-3)
 
 _SECTIONS = {
@@ -349,6 +351,10 @@ class SweepGame(SvgGame):
     ``tag_filtered`` [N, S] bool (the safety filter corrected either drone of the pair on the tag's tick: "filter active",
     an upper bound) and ``tag_pushed`` [N, S] bool (on the tag's tick the filter's correction closed the pair faster
     than the players' own commands: "pushed together", LEAD CALL 21 Nov 2026 (L0.12b Q4)).
+    Filter counts of the first game (R65's option B screen, "with the convergence count"), [N] long, ticks on which the
+    safety filter did not converge within its sweeps (``filter_unconverged_ticks``), used its push-apart emergency action
+    (``filter_emergency_ticks``) or took option B's even-split fallback (``filter_fallback_ticks``, STE L2.1): the command
+    chain's own flags of each tick (``CommandChain.converged``, ``emergency``, ``fallback``); zero without a filter.
     ``fixed_starts`` (starts [n, M, 3], miss [n]): play from these starts (a reference's) instead of drawing them."""
 
     def __init__(self, cfg: GameCfg, cells: int, games_per_cell: int, guards: int, strikes: int, device: str,
@@ -396,13 +402,19 @@ class SweepGame(SvgGame):
         self.tag_pair_m = torch.full((n, self.strikes), math.inf, device=dev)
         self.tag_filtered = torch.zeros(n, self.strikes, dtype=torch.bool, device=dev)
         self.tag_pushed = torch.zeros(n, self.strikes, dtype=torch.bool, device=dev)
+        for name in FILTER_COUNT_KEYS:
+            setattr(self, name, torch.zeros(n, dtype=torch.long, device=dev))
         return obs
+
+    def _filter_chain(self):
+        """The Starling layer's command chain (fitted: ``model.chain``; physics: ``chain``), or None on the pure path."""
+        layer = self._starling
+        return getattr(layer, "chain", None) or getattr(getattr(layer, "model", None), "chain", None)
 
     def _filter_correction(self) -> Tensor | None:
         """The safety filter's correction of this tick (safe - nominal velocity [N, M, 3], ``CommandChain.correction``)
         of the Starling layer (fitted: ``model.chain``) or the physics layer (``chain``); None on the pure path."""
-        layer = self._starling
-        chain = getattr(layer, "chain", None) or getattr(getattr(layer, "model", None), "chain", None)
+        chain = self._filter_chain()
         return None if chain is None else chain.correction
 
     def _study_tags(self, pos_m: Tensor, alive: Tensor, corrected: Tensor) -> tuple[Tensor, Tensor]:
@@ -448,6 +460,11 @@ class SweepGame(SvgGame):
         self.guards_removed = self.guards_removed + first * (tagged[:, :g] & ~out.info["final_alive"][:, :g]).sum(dim=1)
         ended = first & out.done
         self.strikes_left = torch.where(ended, out.info["final_alive"][:, g:].sum(dim=1), self.strikes_left)
+        chain = self._filter_chain()
+        if chain is not None and chain.safety_filter:          # the filter's flags of this tick, first game only
+            self.filter_unconverged_ticks = self.filter_unconverged_ticks + (first & ~chain.converged)
+            self.filter_emergency_ticks = self.filter_emergency_ticks + (first & chain.emergency)
+            self.filter_fallback_ticks = self.filter_fallback_ticks + (first & chain.fallback)
         if self._tick_tag is not None:          # the study tag ran this tick: record the first game's tags
             hit, dist, filtered, pushed = self._tick_tag
             rec = first[:, None] & hit
@@ -560,7 +577,26 @@ def cell_row(per_game: dict, summary: list, cell: tuple, games_per_cell: int, ed
     row["start_team_close_games"] = int((close > 0).sum())
     row["start_team_close_pairs"] = int(close.sum())
     row.update(tag_shares(per_game, edge_m))
+    row.update(filter_counts(per_game))
     return row
+
+
+def filter_counts(per_game: dict) -> dict:
+    """The filter counts of one cell over its FINISHED first games (as ``cell_row`` counts tags), from the per-game
+    arrays of ``FILTER_COUNT_KEYS``: for each, the ticks summed (``filter_unconverged_ticks`` ...) and the games with at
+    least one such tick (``filter_unconverged_games`` ...); ``filter_game_ticks`` the first games' ticks summed (end
+    steps), ``filter_counted_games`` the finished games. An empty dict when the arrays are absent."""
+    if FILTER_COUNT_KEYS[0] not in per_game:
+        return {}
+    finished = np.asarray(per_game["outcome"]) != RUNNING
+    out = {"filter_counted_games": int(finished.sum()),
+           "filter_game_ticks": int(np.asarray(per_game["end_step"])[finished].sum())}
+    for key in FILTER_COUNT_KEYS:
+        ticks = np.asarray(per_game[key])[finished]
+        name = key.removesuffix("_ticks")
+        out[f"{name}_ticks"] = int(ticks.sum())
+        out[f"{name}_games"] = int((ticks > 0).sum())
+    return out
 
 
 def _sync(device: str) -> None:
@@ -598,7 +634,7 @@ def play_batch(cfg: GameCfg, size: str, cells: tuple, run: dict,
         "closest_3d_m": res.closest_cross_3d_m, "closest_m": res.closest_cross_m, "start_miss": res.start_miss,
         "start_team_close": game.team_close_first, "nonfinite_actions": res.nonfinite_actions,
         "start_pos_m": res.start_pos_m, "tag_pair_m": game.tag_pair_m, "tag_filtered": game.tag_filtered,
-        "tag_pushed": game.tag_pushed}
+        "tag_pushed": game.tag_pushed, **{k: getattr(game, k) for k in FILTER_COUNT_KEYS}}
     per_game = {k: v.detach().cpu().numpy() for k, v in host.items()}
     rows, shas = [], []
     for i, cell in enumerate(cells):

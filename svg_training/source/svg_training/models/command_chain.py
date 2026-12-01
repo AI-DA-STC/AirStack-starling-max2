@@ -70,6 +70,11 @@ class CommandChain:
         # that took the even split by option B's emergency rule this tick (all False when the share is None)
         self.pair_share: Tensor | None = None
         self.fallback = torch.zeros(n, dtype=torch.bool, device=device)
+        # the filter's own per-game flags of this tick ([N] bool; read by ste/sweep.SweepGame for the convergence count of
+        # the option B screen, R65; they change no result): ``converged`` every group met the stopping test within the
+        # sweeps (or no active pair), ``emergency`` the push-apart emergency action was used. Filter off: True / False.
+        self.converged = torch.ones(n, dtype=torch.bool, device=device)
+        self.emergency = torch.zeros(n, dtype=torch.bool, device=device)
 
     # ------------------------------------------------------------------------------------- the filter
     def _filter(self, nominal: Tensor, pos_m: Tensor) -> tuple[Tensor, Tensor]:
@@ -82,6 +87,9 @@ class CommandChain:
             res = filter_velocities_shared(nominal, pos_m, self.pair_mask, f["safety_radius_m"], self._filter_cap_mps,
                                            self.pair_share, filter_fn=self._filter_fn, **kw)
             self.fallback = res.fallback
+        if res.converged is not None:
+            self.converged = res.converged
+        self.emergency = res.emergency
         self.corrected = res.corrected
         self.correction = res.velocities - nominal
         return res.velocities, res.corrected

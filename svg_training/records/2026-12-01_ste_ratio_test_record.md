@@ -128,6 +128,12 @@ found for S2b). **Read the "n = x + 1 against level attackers" result as a noise
 Guard rule held about 75–90 % at 2v1 and 3v2 with the noise, about 34–38 % at 4v3 (same probes). A ratio test of
 record with the noise on and the height-matching scripts is proposed (lead, 1 Dec 2026; owner's go pending).
 
+**Note added 2 Dec 2026 (laptop, after the advisor's review):** no code for those noisy probes was saved. A later probe
+(`ste_learning/drafts/hg_probes/probe4_noise.py`, 200 games, CPU, not of record) reproduces the level collapse with the
+commander reading the noisy estimate (2v1 guard_mirror v strike_straight 4 of 200; 1 of 200 reading the true state). The
+75–90 % and 34–38 % figures for the height-matching rule are not reproduced. Owner ruling R70 (GO) followed; the ratio test
+with noise is task L2.9 (`ste_learning/drafts/HG_TASK_PLAN.md`).
+
 ## Deviations
 
 - The spec's "cannot tell" range was corrected before the run after QC (commit `b43b20ec`): 470 to 530 holds.

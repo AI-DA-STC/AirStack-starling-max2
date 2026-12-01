@@ -419,10 +419,15 @@ def test_every_planned_update_starts_inside_the_cap(path, task):
 # The lead raised the task caps to 1.2 (L1.11) and 1.7 (L1.13) on 22 Nov 2026, before any run (spec v2 addendum).
 def test_the_task_caps_hold_run0_and_the_runs_in_launch_order():
     cfg = load_ste_learning()[0]
+    # The caps the runs launched against (22 Nov 2026, laptop; records/2026-11-22_ste_l111_strike_record.md and
+    # records/2026-11-22_ste_l113_record.md). 2 Dec 2026 the lead lowered both to 0.1 after the runs finished (3.1 to L2.9,
+    # announced to the owner; configs/ste_learning.toml): the check is on the caps of that time.
+    at_launch = {"L1.11": 1.2, "L1.13": 2.1}
+    assert (cfg.cap_gpu_h("L1.11"), cfg.cap_gpu_h("L1.13")) == (0.1, 0.1)
     # L1.11: run 0 (asks the run's cap, uses ~0.1), then the Strike run asks its whole cap
-    assert RUN0_USED_H + CAP_H["L1.11"] <= cfg.cap_gpu_h("L1.11")
+    assert RUN0_USED_H + CAP_H["L1.11"] <= at_launch["L1.11"]
     # L1.13: run 0 A, arm A, run 0 B, then arm B asks its whole cap
-    assert RUN0_USED_H + ARM_USED_H + RUN0_USED_H + CAP_H["L1.13"] <= cfg.cap_gpu_h("L1.13")
+    assert RUN0_USED_H + ARM_USED_H + RUN0_USED_H + CAP_H["L1.13"] <= at_launch["L1.13"]
 
 
 def test_the_l1_tasks_launch_against_the_l1_l2_budget():
@@ -431,7 +436,8 @@ def test_the_l1_tasks_launch_against_the_l1_l2_budget():
         section = cfg.budget_of(task)
         assert section.phases == ("L1", "L2") or list(section.phases) == ["L1", "L2"]
         assert not section.closed and cfg.cap_gpu_h(task) > 0
-    assert [cfg.cap_gpu_h(t) for t in ("L1.11", "L1.12", "L1.13")] == [1.2, 0.1, 2.1]
+    # 1.2, 0.1, 2.1 until 2 Dec 2026; L1.11 and L1.13 lowered to 0.1 after their runs finished (3.1 to L2.9)
+    assert [cfg.cap_gpu_h(t) for t in ("L1.11", "L1.12", "L1.13")] == [0.1, 0.1, 0.1]
     # spec addendum 2 (22 Nov 2026): L1.14, the time-left test (scoring only), 0.3 GPU-h taken from L1.9 (1.9 -> 1.6)
     assert cfg.cap_gpu_h("L1.14") == 0.3 and cfg.cap_gpu_h("L1.9") == 1.6
     # spec addendum 3 (22 Nov 2026): L1.15, the delay check (scoring only), 0.3 GPU-h taken from L1.10 (1.2 -> 0.9)

@@ -153,9 +153,18 @@ def test_the_reading_is_pre_registered_with_three_readings_and_no_t70_comparison
 
 
 def test_the_projection_is_empty_and_the_driver_refuses_the_run_until_the_pilot_fills_it(tmp_path):
+    """2 Dec 2026: the pilot (runs/2026-12-02_ste_l29_pilot, RTX 5090) filled the main file's table before its first
+    launch; the refusal is now checked on a copy with the table emptied again, as the file was written."""
     g = sweep.load_gates(MAIN)
-    assert g.projection == {"seconds_per_batch_tick": {}} and g.run["require_projection"] is True
-    args = argparse.Namespace(gates=MAIN, run_dir=tmp_path / "run", cap_h=1.0, pilot=False, expect_gates_sha256=None)
+    assert set(g.projection["seconds_per_batch_tick"]) == set(SIZES) and g.run["require_projection"] is True
+    text = MAIN.read_text()
+    head, tail = text.split("\n[projection.seconds_per_batch_tick]\n", 1)
+    rest = tail.split("\n[", 1)
+    emptied = tmp_path / MAIN.name
+    emptied.write_text(head + "\n[projection.seconds_per_batch_tick]\n" + ("\n[" + rest[1] if len(rest) > 1 else ""))
+    g = sweep.load_gates(emptied)
+    assert g.projection == {"seconds_per_batch_tick": {}}
+    args = argparse.Namespace(gates=emptied, run_dir=tmp_path / "run", cap_h=1.0, pilot=False, expect_gates_sha256=None)
     reason = driver.preflight(args, g)
     assert reason is not None and "fill it from the pilot" in reason
 
@@ -241,7 +250,10 @@ def _tiny(tmp_path: Path) -> Path:
     text = text.replace("\nticks = 200", "\nticks = 30").replace("\nticks = 600", "\nticks = 20")
     head = "\n[projection.seconds_per_batch_tick]\n"
     assert text.count(head) == 1
-    text = text.replace(head, head + "".join(f'"{s}" = 0.05\n' for s in SIZES))
+    before, after = text.split(head, 1)                 # drop the pilot's filled lines (2 Dec 2026), keep what follows
+    table, sep, later = after.partition("\n[")
+    after = "\n".join(line for line in table.split("\n") if not line.startswith('"')) + sep + later
+    text = before + head + "".join(f'"{s}" = 0.05\n' for s in SIZES) + after
     out = tmp_path / "ratio_noise_gates.toml"
     out.write_text(text)
     return out

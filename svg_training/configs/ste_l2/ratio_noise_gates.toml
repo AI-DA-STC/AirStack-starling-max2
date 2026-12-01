@@ -378,6 +378,21 @@ safety_factor = 1.1
 [projection.seconds_per_batch_tick]
 # EMPTY until the pilot (header): one line per size, "<size>" = the pilot's seconds per tick at 72 cells x 1.5, rounded
 # up to three decimals, each with its measured value in a comment, as T114's table.
+"1v1" = 0.057   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 37.7 ms per tick at 72 cells x 1.5, rounded up
+"2v1" = 0.065   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 42.7 ms per tick at 72 cells x 1.5, rounded up
+"3v1" = 0.077   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 50.8 ms per tick at 72 cells x 1.5, rounded up
+"4v1" = 0.089   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 58.8 ms per tick at 72 cells x 1.5, rounded up
+"5v1" = 0.114   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 75.8 ms per tick at 72 cells x 1.5, rounded up
+"1v2" = 0.063   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 42.0 ms per tick at 72 cells x 1.5, rounded up
+"2v2" = 0.077   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 50.9 ms per tick at 72 cells x 1.5, rounded up
+"3v2" = 0.088   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 58.1 ms per tick at 72 cells x 1.5, rounded up
+"4v2" = 0.110   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 73.2 ms per tick at 72 cells x 1.5, rounded up
+"5v2" = 0.237   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 158.0 ms per tick at 72 cells x 1.5, rounded up
+"1v3" = 0.072   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 47.7 ms per tick at 72 cells x 1.5, rounded up
+"2v3" = 0.085   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 56.5 ms per tick at 72 cells x 1.5, rounded up
+"3v3" = 0.101   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 67.1 ms per tick at 72 cells x 1.5, rounded up
+"4v3" = 0.222   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 148.0 ms per tick at 72 cells x 1.5, rounded up
+"5v3" = 0.279   # pilot 2 Dec 2026 (runs/2026-12-02_ste_l29_pilot, RTX 5090 only): 185.5 ms per tick at 72 cells x 1.5, rounded up
 
 # ------------------------------------------------------------------------------------------------ the controls
 [controls]

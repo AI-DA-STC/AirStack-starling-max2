@@ -1,4 +1,4 @@
-INTERNAL · spec of task L2.9 (the ratio test with position noise, R70 point 3), written before any of its runs; DRAFT until the lead's review freezes it · links: [HG_TASK_PLAN.md](HG_TASK_PLAN.md) "L2.8c" and "L2.9", [RATIO_TEST_SPEC.md](RATIO_TEST_SPEC.md) (T114's spec, the shape this test keeps), [L2_10_SPEC.md](L2_10_SPEC.md), [record T114](../../records/2026-12-01_ste_ratio_test_record.md), [DISCUSSION](../DISCUSSION_2026-11-19_20.md) R68, R69, R70
+INTERNAL · spec of task L2.9 (the ratio test with position noise, R70 point 3), written before any of its runs; FROZEN by the lead's review 2 Dec 2026 before the main launch (section at the end; gate file sha256 5e06cce7) · links: [HG_TASK_PLAN.md](HG_TASK_PLAN.md) "L2.8c" and "L2.9", [RATIO_TEST_SPEC.md](RATIO_TEST_SPEC.md) (T114's spec, the shape this test keeps), [L2_10_SPEC.md](L2_10_SPEC.md), [record T114](../../records/2026-12-01_ste_ratio_test_record.md), [DISCUSSION](../DISCUSSION_2026-11-19_20.md) R68, R69, R70
 
 Written 2 Dec 2026 by the STE architect/engineer (Opus agent) on branch `l29-prep`, before any run of L2.9. CPU checks
 only (the gate files loaded, the R70 scan, a start-draw check and a test-size CPU run of the main gate file in
@@ -152,6 +152,7 @@ reading 1 and the Wilson lower bound:
 | reading 1 fails, reading 2 defended | the failure is the late-switch attackers: the training opponent pool must hold both late scripts |
 | reading 2 fails, reading 3 defended | the failure rests on strike_high / strike_low, i.e. on tier 1's unfitted vertical response: the owner decides whether to train before the vertical fit (L1.3) |
 | L2.10's reading 4 fired at the size (tier 2 ≥ 0.10 below tier 1 for the `_z` script against high or low) | the word is marked "tier 1 only"; training at that size goes to the owner |
+| the size fails only through cells where L2.10 found tier 2 more than 0.10 ABOVE tier 1 (the `_z` script against the vertical or late Strike scripts: 2v1 high/low/late, 3v2 high/low/late; T117-T119) | marked "tier 1 pessimistic" (added before launch on the Opus advisor's read, 2 Dec 2026); training at that size goes to the owner |
 
 "Fails" = not defended or cannot tell. Rows 3 and 4 add to row 2 (the size is on the training list either way); they
 say which attackers the training pool must hold. No other case exists: readings 2 and 3 drop Strike scripts from
@@ -301,3 +302,27 @@ seed and one start set per size; no multiplicity correction over 990 cells. Obse
    sensitivity group "INFO arm". Worth it, or the record explains?
 5. The K1 band on the RTX 5090 replays T114's own starts, so an exact count (0 and 818) is likely; the band is kept as
    the plan wrote it.
+
+## Lead's review (2 Dec 2026, RTX 5090, before the main launch): frozen
+- **Reviews.** One Sonnet review of this spec and the three gate files (6 findings, one fix round, commit `f8fc33e4` before
+  the merge). Opus advisor agent before launch (not the built-in tool): GO with three spec changes, applied here; the gate
+  file did not change for them.
+- **Done before the main launch.** K1 job PASS (0 and 818 holds, T114's exact counts on this machine;
+  `runs/2026-12-02_ste_l29_k1`, RTX 5090 only). Pilot (`runs/2026-12-02_ste_l29_pilot`): 37.7-185.5 ms per tick at 72
+  cells, peak reserved 1.88 GiB at 5v3; the main file's `[projection.seconds_per_batch_tick]` filled from it (× 1.5,
+  rounded up) before the first launch: gate file sha256 `5e06cce7`. Driver projection of the plan: 7,272 s = 2.02 h worst
+  case; × 1.1 + 600 s = 2.39 h. **Cap: 2.4 GPU-h** (the lead's, from the pilot; R71). Expected about 1.3 h (K1 and the
+  INFO arms are charged far above their cost). L2.9 task cap 3.1 (configs/ste_learning.toml): K1 0.2 + pilot 0.2 asked +
+  2.4; the 3-D clip job needs a budget line before it launches.
+- **Decision table, new row** (above): "tier 1 pessimistic", the reverse of row 5. L2.10 found tier 1 up to 0.38 below
+  tier 2 for the `_z` scripts against the vertical and late Strike scripts; a size failing only there goes to the owner.
+- **Expected silences, said in advance.** 4v3 is likely "not defended" in every reading (L2.10: `_z` 377-409 of 1,000
+  over all five Strike scripts, hardest strike_straight): it is a level-blocking-under-noise gap, not a height gap;
+  rows 3 and 4 cannot fire there. The INFO arms' flags will likely stay silent (L2.10's true-state arm moved holds by at
+  most 46 games; flag 1 needs 100).
+- **Speed check (pre-registered).** r5v3 is the first sweep group after the controls. If its measured mean exceeds 0.279
+  s per tick (its table rate, 1.5 × the pilot), the lead stops the job (SIGTERM, resumable) and re-caps before 5v2 and 4v3
+  run; the driver also re-projects at every group boundary from measured rates and refuses a protected group that would
+  not fit (`scripts/ste_sweep_l011.py` project_cuts).
+- Optional K1 4v3 cell not added (needs a re-pin; the 3v2 K1 already shows the game and code equal T114's).
+

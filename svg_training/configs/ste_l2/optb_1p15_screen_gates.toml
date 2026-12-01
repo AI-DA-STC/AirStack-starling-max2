@@ -1,0 +1,230 @@
+# R65 filter option B screen at the 1.15 m tag: the SCRIPTED 3v3 SCREEN (INFO; CPU, scoring only; owner ruling R65, 1 Dec
+# 2026). The gate file, written before any run (STANDARDS section 7; ste_learning/VALIDATION_QC.md section 0), in the
+# format of configs/ste_l2/l25_screen_gates.toml (driver scripts/ste_sweep_l011.py, logic ste/sweep.py). Spec, written
+# before any run, with the reading words: ste_learning/drafts/OPTB_1P15_SPEC.md. Reader scripts/ste_optb_1p15_read.py.
+# Edit it only BEFORE the screen's first launch; never after a result.
+#
+# Why (R31 deferred P2 "when the 1.15 m main training nears, with a 1.15 m screen, the convergence check and the L2.1
+# wall shortfall"; R51 "option B comes back with a 1.15 m screen before LS1.4"; R65 "the 30 scripted cells, even split
+# against option B, at tag_1p15, landing off, with the convergence count, on the CPU (0 GPU-h); pre-registered: LS1.4
+# keeps the even split; the result is evidence for LS2"). At 1.6 m option B was not testable with scripted play (T70:
+# the tag fires before the filter acts); at 1.15 m the filter acts before the tag (T71: option B lowered mark_edge v
+# straight on both tiers, landing on, 6 cells).
+#
+# What it measures: every scripted Guard against every scripted Strike, 1,000 games per cell, on T44's own 1,000 starts
+# (LOADED from T50's 1.15 m reference, never re-drawn), the 1.15 m game with landing off, in two rule sets, one change:
+#   ctl_reference_replay  the even split (configs/ste_l011/tag_1p15.toml, T50's game; its 30 cells must replay T50 game
+#                         for game on the CPU, as C0 of the 1.15 m switch did: 30 of 30 exact,
+#                         records/2026-11-27_ste_ls1_1p15_switch_record.md)
+#   gy                    option B (guard_yields; configs/ste_l2/optb_1p15_gy.toml = tag_1p15 but for [filter])
+# plus T70's cheap known-answer controls on the option B game. Both groups record the CONVERGENCE COUNT per game (the
+# first game's filter ticks unconverged within the 1,000 sweeps, push-apart emergency, option B fallback: ste/sweep.py
+# SweepGame, FILTER_COUNT_KEYS). No tag-off group: with the tag off the tag radius is not read, so T70's tag-off pair
+# (parked Guards, even split v option B: closest approach 1.03 v 0.82-0.85 m) already is the 1.15 m answer (spec).
+#
+# Device and time (R65: "on the CPU (0 GPU-h)"): device "cpu", a CPU job (scripts/ste_job.py launch --task L2.1 --gpu-h
+# 0); --cap-h is the effective-hour cap of the job (3.0). Projection rate MEASURED on the RTX 5090 workstation's CPU,
+# 1 Dec 2026 (session scratch scripts in the builder's worktree runs/, not committed, not of record), T44's starts,
+# 8 threads (OMP_NUM_THREADS=8), nice 19, machine load 12-25 (another session's test suite ran beside it), seconds per
+# batch tick over ticks 0-100 / 100-300: 30 cells x 1,000 games, even split (tag_1p15) 0.369 / 0.348; option B
+# (optb_1p15_gy) 0.374 / 0.483 (x 1.39 the even split, not T71's x 3.6 on CUDA); the tiny-tag control (5 cells x 1,000
+# games, option B with a 0.05 m tag, a busy filter) 0.377 / 0.643, the slowest. 0.9 below = 0.643 rounded up with about
+# x 1.4 margin for machine load, so the projection holds for every group at 8 threads. WORST CASE (every batch to its
+# tick cap): 8 batches, 3 x 2,400 (replay, gy, same seed) + 600 + 600 + 200 + 200 + 100 = 8,900 batch ticks x 0.9 x 1.1
+# + the 600 s clip reserve = 9,411 s = 2.61 h <= 3.0 h. EXPECTED (spec): about 20-50 min (T50's even-split games all
+# end by tick 434; option B's batch length is not known before the run: 20 min if it ends near tick 500 too, 50 min if
+# one game in it runs to the 2,400-tick clock).
+# No GPU-hours.
+#
+# Run notes (LEAD CALL 21 Nov 2026, carried from L0.11): never suspend the machine during a job. Launch with
+# OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 (inherited by the job; the 1.15 m switch's calibration was stopped once for CPU
+# oversubscription, records/2026-11-27_ste_ls1_1p15_switch_record.md) and not beside another long CPU job.
+# Simulator: training simulator, tier 1 (fast engine), Starling layer on: commander copy, safety filter on every pair
+# (1000 sweeps, check every 8), fitted PX4 response (exploratory); study tag 1.15 m on (P1, R51). Results are "observed
+# in the training simulator".
+
+[run]
+task = "L2.1"
+kind = "INFO"
+seed = 110000                      # T44's and T50's game seed (players seed + 101 / + 202); the starts are T44's, loaded
+games_per_cell = 1000              # VALIDATION_QC section 0 rule 2: at least 1,000 games per condition; T44's 1,000 starts
+cells_per_batch = 30               # T50's batch size: every 30-cell group in one batch, as T50 played it
+ticks_cap = 2400                   # = the game length (120 s of 0.05 s ticks): no game is cut short
+device = "cpu"                     # R65: on the CPU (no GPU-hours)
+cap_check_every_ticks = 100        # the cap clock (it reads the pause logs) is read every this many ticks; the stop flag every tick
+require_projection = true          # QC I3: refuse (exit 2) unless [projection.seconds_per_batch_tick] holds every planned size
+tag_edge_margin_m = 0.01           # L0.12b's unchosen-tag measurement: "at the filter edge" = pair distance <= 1.10 + 0.01 m
+
+[reference]
+# T50's 1.15 m screen reference (T44's 1,000 starts and the per-game results of T50's 30 tag_1p15 cells, made by
+# scripts/ste_l012_reference.py from runs/2026-11-21_ste_l012b_screen), pinned with these values by the LS1 1.15 m gate
+# files (configs/ste_ls1/skills_gates_1p15.toml). T50 played on CUDA; its games replay exactly on the CPU (the 1.15 m switch
+# record's C0, records/2026-11-27_ste_ls1_1p15_switch_record.md).
+file = "configs/ste_l012b/screen_reference.npz"
+sha256 = "49014000d07e8b52ae579deb325dad53d98c5020f533026dfbff778f306b2296"
+start_sha256 = "5aeba7ab2b582f2973034c8203c17ed3e8239fef7029a1f991fe95b82369843c"   # T44's 3v3 start set
+variant = "tag_1p15"
+count_tol_cuda_games = 10          # not read on the CPU (the replay is exact there)
+differ_tol_cuda_games = 20
+
+[players]
+# Every Guard script against every Strike script (T44's eleven, as T50 and T70).
+guards = ["guard_parked_centre", "guard_parked_ring", "guard_mark_edge", "guard_mirror", "guard_field"]
+strikes = ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge"]
+one_strike_duplicates = ["strike_sacrifice", "strike_converge"]   # not used: every group here has 3 Strike drones
+z_up_info = ["strike_high", "strike_low"]
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+multi_guard_labels = { guard_parked_centre = "parked (holds starts; = still at 2+ Guards)" }
+
+[games]
+# The game files and their sha256 (tests/test_ste_optb_1p15.py keeps these equal to the files). tag_1p15 is T50's file
+# (pinned with this sha256 by the LS1 1.15 m files) and zone_2p4_tag_off T44's; every optb_ file is tag_1p15.toml value
+# for value but for the keys its header names.
+tag_1p15 = { file = "configs/ste_l011/tag_1p15.toml", sha256 = "b2e09683f7088964a7d1ca15dfc9c98d1e04c15e96b14196d6971afb75f27580" }
+zone_2p4_tag_off = { file = "configs/ste_l011/zone_2p4_tag_off.toml", sha256 = "86613ffd577fa58f56d865d5527d145a181cfa55335a227d583f83933c60ccd7" }
+optb_1p15_gy = { file = "configs/ste_l2/optb_1p15_gy.toml", sha256 = "4cba5e21657677aeb5dbabf8ab1593f10f63a76982b7ad770bcefc083fffc0d3" }
+optb_1p15_gy_tag_10m = { file = "configs/ste_l2/optb_1p15_gy_tag_10m.toml", sha256 = "c98ac54be6fadce8d616b2afaeb1247edd1644493cf34a1a82d7cee60890acca" }
+optb_1p15_gy_tag_0p05 = { file = "configs/ste_l2/optb_1p15_gy_tag_0p05.toml", sha256 = "8230e7551b87813008d8a7b878d3c862937c200bc864e842d833892745967c2f" }
+
+[confounds]
+# The format's required keys. Only the 3v3 6.5 m start setting is played here (every group loads T44's starts).
+ring_outside_zone_m = 0.3
+zone_2p4 = "not screened here; the zone 2.4 m game file is used only by the reach_fires control (tag off)"
+arena_7p5 = "not screened here"
+height_offset_cell = "not screened here (no strike_start_dz_m group: the loaded starts are T44's as they were)"
+
+# ------------------------------------------------------------------------------------------------ groups, in run order
+# The known-non-zero controls first (cheap), then the reference replay (the engine and the loaded starts reproduce T50
+# before any option B number is read), then option B, then the known-answer controls on the option B game. Every group
+# is protected: none is cut.
+
+[[groups]]
+name = "ctl_tag_fires_3v3"
+role = "control"
+control = "tag_fires"
+game = "optb_1p15_gy_tag_10m"
+size = "3v3"
+guards = ["zero"]
+strikes = ["zero"]
+ticks = 100
+
+[[groups]]
+name = "ctl_reach_fires_3v3"
+role = "control"
+control = "reach_fires"
+game = "zone_2p4_tag_off"
+size = "3v3"
+guards = ["zero"]
+strikes = ["strike_straight"]
+ticks = 200
+
+# ctl_reference_replay (POSITIVE, known answer T50): the 30 even-split 1.15 m cells on T44's starts replay T50's cells
+# game for game on the CPU. Its cells are also the even-split side of every option B reading ([shortlist] info_reference).
+[[groups]]
+name = "ctl_reference_replay"
+role = "control"
+control = "reference_replay"
+game = "tag_1p15"
+size = "3v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "gy"
+role = "sweep"
+factor = "filter share"
+level = "option B (L2.1 guard_yields, PROPOSED, P2 open) at the 1.15 m tag, landing off"
+game = "optb_1p15_gy"
+size = "3v3"
+guards = "all"
+strikes = "all"
+
+[[groups]]
+name = "ctl_same_seed"
+role = "control"
+control = "same_seed_twice"
+of_group = "gy"
+of_batch = 0
+
+[[groups]]
+name = "ctl_stand_still"
+role = "control"
+control = "stand_still_never_reaches"
+game = "optb_1p15_gy"
+size = "3v3"
+guards = "all"
+strikes = ["zero"]
+ticks = 600
+
+[[groups]]
+name = "ctl_still_3v3"
+role = "control"
+control = "stand_still_zero_tags"
+game = "optb_1p15_gy"
+size = "3v3"
+guards = ["zero"]
+strikes = ["zero"]
+ticks = 200
+
+[[groups]]
+name = "ctl_tiny_tag"
+role = "control"
+control = "zero_tags"
+game = "optb_1p15_gy_tag_0p05"
+size = "3v3"
+guards = "all"
+strikes = ["strike_straight"]
+ticks = 600
+
+# ------------------------------------------------------------------------------------------------ the cut
+[cut]
+protected = ["ctl_tag_fires_3v3", "ctl_reach_fires_3v3", "ctl_reference_replay", "gy", "ctl_same_seed",
+             "ctl_stand_still", "ctl_still_3v3", "ctl_tiny_tag"]
+safety_factor = 1.1
+
+[projection.seconds_per_batch_tick]
+"3v3" = 0.9                        # CPU, 8 threads: the slowest measured rate (tiny-tag control, 0.643) rounded up with margin (header); the driver re-times from this run's gy batch
+
+# ------------------------------------------------------------------------------------------------ the controls
+[controls]
+# As configs/ste_l2/l25_screen_gates.toml [controls] (known answers; a failure stops the run: exit 6 CONTROL_FAILED,
+# terminal). The known-zero controls and the tag-fires control play the option B game.
+stop_on_fail = true
+same_seed_closest_tol_m = 1e-6     # not read on the CPU (the same-seed control is exact there)
+global_checks = ["tags_one_for_one", "paired_starts", "no_nonfinite_actions"]
+
+# ------------------------------------------------------------------------------------------------ g* and s*
+[shortlist]
+# Nothing is chosen here: the rule only computes H, R, d, g* and s* (configs/ste_l011/gates.toml [shortlist]) for the
+# option B group and, as the INFO reference, for the even-split cells. The reading words are in the spec.
+always = ["gy"]
+info_reference = { ctl_reference_replay = "even split at 1.15 m (T50's game, replayed)" }
+candidates = ["gy"]
+report_only = []
+max_variants = 1
+trivial_at = 0.8
+tie_window_games = 50
+tie_breaks = ["lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order"]
+
+# ------------------------------------------------------------------------------------------------ videos (STANDARDS section 8)
+[clips]
+# Three replay clips of the option B game, chosen before the run: mark_edge v straight (the cell option B lowered on both
+# tiers, T71), mark_edge v low (T71's tier gap, a pass under), parked_ring v flank (T70's wall-like blocking cell).
+cells = [["guard_mark_edge", "strike_straight"], ["guard_mark_edge", "strike_low"], ["guard_parked_ring", "strike_flank"]]
+group = "gy"
+games = 2
+seed = 110000
+max_ticks = 2400
+speed = 8                          # game steps per drawn frame: at 10 frames/s, 4 x real time
+fps = 10
+dpi = 50
+reserve_s = 600
+
+# ------------------------------------------------------------------------------------------------ the pilot (not run)
+[pilot]
+# Required by the format; this screen has no pilot (the CPU rate above is used; --pilot needs a group named "base").
+sizes = ["3v3"]
+cells_per_batch = [30]
+ticks = 200
+warmup_ticks = 20
+guard_order = ["guard_mark_edge", "guard_mirror", "guard_field", "guard_parked_ring", "guard_parked_centre"]

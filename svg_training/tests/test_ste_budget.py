@@ -411,7 +411,7 @@ def test_an_exact_fit_is_allowed_despite_binary_rounding(tmp_path):
 
 
 @pytest.mark.parametrize("task, asked, message", [
-    ("L0.99", 1.0, "L0.99"), ("L1.99", 0.0, "L1.99"), ("L2.1", 0.0, "L2.1"), ("L0.11", -1.0, "asked"),
+    ("L0.99", 1.0, "L0.99"), ("L1.99", 0.0, "L1.99"), ("L2.99", 0.0, "L2.99"), ("L0.11", -1.0, "asked"),
     ("L0.11", float("nan"), "asked"),
     ("L0.11", float("inf"), "asked"),
 ])

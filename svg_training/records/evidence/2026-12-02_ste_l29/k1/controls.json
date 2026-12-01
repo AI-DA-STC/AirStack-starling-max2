@@ -1,0 +1,32 @@
+{
+ "ctl_k1_2v1": {
+  "status": "PASS",
+  "control": "cell_count_band",
+  "detail": "0 holds in 1000 games, band 0-5"
+ },
+ "ctl_k1_3v2": {
+  "status": "PASS",
+  "control": "cell_count_band",
+  "detail": "818 holds in 1000 games, band 766-870"
+ },
+ "tags_one_for_one": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "every played game one for one"
+ },
+ "paired_starts": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "2 start setting(s), one set of starts each"
+ },
+ "no_tags": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "0 tags in 2000 games"
+ },
+ "no_nonfinite_actions": {
+  "status": "PASS",
+  "control": "global",
+  "detail": "0 non-finite actions"
+ }
+}

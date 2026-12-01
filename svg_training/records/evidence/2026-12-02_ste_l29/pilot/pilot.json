@@ -1,0 +1,185 @@
+{
+ "points": [
+  {
+   "size": "1v1",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.03767458839167072,
+   "game_steps_per_s": 1911102.4983598257,
+   "drone_steps_per_s": 3822204.9967196514,
+   "peak_allocated_bytes": 372861440,
+   "peak_reserved_bytes": 486539264
+  },
+  {
+   "size": "2v1",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.04273402036666691,
+   "game_steps_per_s": 1684840.3071422912,
+   "drone_steps_per_s": 5054520.921426874,
+   "peak_allocated_bytes": 558552064,
+   "peak_reserved_bytes": 788529152
+  },
+  {
+   "size": "3v1",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.0507634879500074,
+   "game_steps_per_s": 1418342.2555776036,
+   "drone_steps_per_s": 5673369.022310414,
+   "peak_allocated_bytes": 753882624,
+   "peak_reserved_bytes": 945815552
+  },
+  {
+   "size": "4v1",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.05881186233332301,
+   "game_steps_per_s": 1224242.8167285658,
+   "drone_steps_per_s": 6121214.083642829,
+   "peak_allocated_bytes": 958878208,
+   "peak_reserved_bytes": 1220542464
+  },
+  {
+   "size": "5v1",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.07576435490833926,
+   "game_steps_per_s": 950314.961265183,
+   "drone_steps_per_s": 5701889.767591098,
+   "peak_allocated_bytes": 1173497344,
+   "peak_reserved_bytes": 1493172224
+  },
+  {
+   "size": "1v2",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.04199867709166938,
+   "game_steps_per_s": 1714339.7122449249,
+   "drone_steps_per_s": 5143019.136734774,
+   "peak_allocated_bytes": 559919616,
+   "peak_reserved_bytes": 744488960
+  },
+  {
+   "size": "2v2",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.05087862352499239,
+   "game_steps_per_s": 1415132.6237163718,
+   "drone_steps_per_s": 5660530.494865487,
+   "peak_allocated_bytes": 755249152,
+   "peak_reserved_bytes": 987758592
+  },
+  {
+   "size": "3v2",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.05810253149165874,
+   "game_steps_per_s": 1239188.6919821452,
+   "drone_steps_per_s": 6195943.459910726,
+   "peak_allocated_bytes": 960245760,
+   "peak_reserved_bytes": 1243611136
+  },
+  {
+   "size": "4v2",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.07316619997498795,
+   "game_steps_per_s": 984060.9465110034,
+   "drone_steps_per_s": 5904365.679066021,
+   "peak_allocated_bytes": 1174863872,
+   "peak_reserved_bytes": 1495269376
+  },
+  {
+   "size": "5v2",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.15798011500833126,
+   "game_steps_per_s": 455753.5611124413,
+   "drone_steps_per_s": 3190274.927787089,
+   "peak_allocated_bytes": 1399155712,
+   "peak_reserved_bytes": 1874853888
+  },
+  {
+   "size": "1v3",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.04768822807498812,
+   "game_steps_per_s": 1509806.56875702,
+   "drone_steps_per_s": 6039226.27502808,
+   "peak_allocated_bytes": 756618240,
+   "peak_reserved_bytes": 947912704
+  },
+  {
+   "size": "2v3",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.05649965759166662,
+   "game_steps_per_s": 1274344.0061240229,
+   "drone_steps_per_s": 6371720.030620114,
+   "peak_allocated_bytes": 961613824,
+   "peak_reserved_bytes": 1201668096
+  },
+  {
+   "size": "3v3",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.06710262033332887,
+   "game_steps_per_s": 1072983.434064775,
+   "drone_steps_per_s": 6437900.60438865,
+   "peak_allocated_bytes": 1176232960,
+   "peak_reserved_bytes": 1497366528
+  },
+  {
+   "size": "4v3",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.147961526408335,
+   "game_steps_per_s": 486612.98479240405,
+   "drone_steps_per_s": 3406290.893546828,
+   "peak_allocated_bytes": 1400523776,
+   "peak_reserved_bytes": 1855979520
+  },
+  {
+   "size": "5v3",
+   "cells": 72,
+   "games": 72000,
+   "seconds_per_tick": 0.18552645007498542,
+   "game_steps_per_s": 388084.8254839097,
+   "drone_steps_per_s": 3104678.6038712775,
+   "peak_allocated_bytes": 1634438144,
+   "peak_reserved_bytes": 2023751680
+  }
+ ],
+ "projections": [
+  {
+   "cells_per_batch": 72,
+   "batches": 1,
+   "projected_s": 445.263480179965,
+   "projected_gpu_h": 0.12368430004999027,
+   "with_margin_gpu_h": 0.302719396721656,
+   "missing_sizes": [],
+   "toml_lines": [
+    "\"1v1\" = 0.0376746",
+    "\"2v1\" = 0.042734",
+    "\"3v1\" = 0.0507635",
+    "\"4v1\" = 0.0588119",
+    "\"5v1\" = 0.0757644",
+    "\"1v2\" = 0.0419987",
+    "\"2v2\" = 0.0508786",
+    "\"3v2\" = 0.0581025",
+    "\"4v2\" = 0.0731662",
+    "\"5v2\" = 0.15798",
+    "\"1v3\" = 0.0476882",
+    "\"2v3\" = 0.0564997",
+    "\"3v3\" = 0.0671026",
+    "\"4v3\" = 0.147962",
+    "\"5v3\" = 0.185526"
+   ]
+  }
+ ],
+ "cap_h": 3.1,
+ "gates_sha256": "18a2f84ed576aaacc79585ded3f3cc896d6a363c6f168ba1fd51e7e29aefab24",
+ "device": "cuda",
+ "gpu": "NVIDIA GeForce RTX 5090"
+}

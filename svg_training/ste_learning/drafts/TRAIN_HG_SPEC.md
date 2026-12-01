@@ -2,9 +2,10 @@ INTERNAL · spec of the R70 point 5 training (route 1, velocity policy, Guard te
 
 # Route 1 height-guard training (R70 point 5): spec
 
-**Status: DRAFT v2 (L2.9 filled), 2 Dec 2026.** Not frozen: "FROZEN for the build by the lead's review" only after the
-reviews of this version. One review round applied to v1 (findings and answers in "Review round 1", end); the L2.9 fill
-and the lead's calls under R71 are listed in "v2: L2.9 fill", end. Written by the architect (Opus 5.5) on branch
+**Status: DRAFT v2.1 (L2.9 filled, review round 2 applied), 2 Dec 2026.** Not frozen: "FROZEN for the build by the
+lead's review" only after the lead's review of this version. One review round applied to v1 ("Review round 1", end);
+the L2.9 fill and the lead's calls under R71 are listed in "v2: L2.9 fill", end; two reviewers' findings on v2 and the
+answers in "Review round 2", end. Written by the architect (Opus 5.5) on branch
 `train-hg-spec`, CPU reading only: nothing built, launched or run. L2.9 has read (T121-T124, record reviewed by two
 reviewers); its cells fill §3, §8 and §9 here, computed from `runs/2026-12-02_ste_l29_main/cells/r<size>__b00.json`
 (RTX 5090 run folder, not in git) and checked against the record's tables. Still OPEN until the pilot / test T8 and
@@ -61,7 +62,7 @@ reach the best script (no drop beyond m)? Gated per size; everything else INFO.
 
 | Design note says | This spec | Why |
 |---|---|---|
-| §4 Stage T (ii): no drop below B(size) at **each** size | gated at the control size only; printed at a trained size | at a trained size the gated set's bar is "not defended" (≤ 530 of 1,000), so gate (iii) "defended" (≥ 531) already implies no drop; true in every branch of §3 |
+| §4 Stage T (ii): no drop below B(size) at **each** size | gated at the control size only; printed at a trained size | at a trained size the gated set's bar is below "defended" (L2.9 row 2: "not defended or cannot tell", i.e. ≤ 530 of 1,000; at 4v3 it is 128, "not defended", upper bound under 50 %), so gate (iii) "defended" (≥ 531) already implies no drop; true in every branch of §3 |
 | §2: training judged on the held-out late-switch attackers | INFO line, not gated (`HELD_OUT_GATED` = no, lead's call under R71); L2.9 row 3 did not fire, so no size gates them (§3) | a control failure on an unseen attacker would be ambiguous, and 2v1's late cells are where tier 1 reads up to 0.38 below tier 2 (§4) |
 | §4 K1: T114 replay game for game | K1-r: L2.9's best-script cells replayed within a band, counts only (§11) | the noise stream is drawn over the whole batch (`models/estimator_effect.py:124`, `:179-186`), so another batch shape draws other noise per game |
 | §4 K2 (`_z` with vertical zeroed equals its parent) | not run | a check of the scripts, not of a trained team; L2.9 / L2.10 carry it for the scripts that set the bars |
@@ -90,11 +91,14 @@ Wilson lower bound; `L2_9_SPEC.md`, "What would change the decision"):
   sizes the best script's worst hold over the gated set is the reading 2 number (the pool is reading 2's set at 4v3, and
   at 2v1, where sacrifice and converge are not played): 4v3 128 of 1,000, "not defended", so gate (iii) "defended"
   implies no drop below it (§10).
-- **`CONTROL_SIZE` = 2v1** (MEASURED word, PROPOSED choice): the smallest R69 size L2.9 reads "defended" (lower bound
+- **`CONTROL_SIZE` = 2v1** (MEASURED word; the choice, and 3v2 not trained: lead's call under R71, owner to review
+  (morning digest)): the smallest R69 size L2.9 reads "defended" (lower bound
   57.2 % in reading 1, 80.5 % on the pool). 3v2 is defended too (66.4 %) and not trained: one control size is enough to
-  show the learner reaches a script's level, and 2v1 is the cheaper (1.75 M game-steps/s against 1.19 M in L2.9's batches).
-- 1v1, 2v2, 3v3 and the other sizes are not R69 sizes and are not trained here (2v2 26.0 %, 3v3 4.3 %, not defended:
-  the ratio table only).
+  show the learner reaches a script's level, and 2v1 is the cheaper (L2.9's batches, `game_steps_per_s` of the cell
+  files: 2v1 1.75 M game-steps/s against 3v2 1.19 M; 4v3 0.38 M).
+- 1v1, 2v2, 3v3 and the other sizes are not R69 sizes and are not trained here (2v2 26.0 %, guard_field_z 260 of 1,000;
+  3v3 4.3 %, guard_mirror_z 43; not defended: the ratio table only; `cells/r2v2__b00.json`, `r3v3__b00.json`; the 3v2
+  row above from `r3v2__b00.json`).
 
 | Arm | Size | Opponent in training | Seeds | Gated |
 |---|---|---|---|---|
@@ -154,11 +158,15 @@ One gate file per size (the format carries one `[run] size`, `configs/ste_l3/vel
   in between (`ste/exploit.py:764-768`, `HeldPlayer(learner, hold_ticks)`); the scripts are closed loop every 0.05 s tick
   (`make_strategy`). Level blocking is what breaks under 1 cm of noise, so a held 0.6 s policy may be unable to reach a
   20 Hz script's level for this reason alone. A failure of gate (iv) at the control size, or of "defended" at 4v3, is
-  then ambiguous between the learner and the decision rate. INFO read (§12): `BEST_<size>` held 12 ticks against the
-  gated set on the same starts (L4.1's held-command arm, `scripts/ste_l3_held_arm.py`, adapted: B12). If the held
-  script falls well below the closed-loop one, a trained failure is read as "decision rate not excluded". Not changed
-  in this spec: a faster decision rate is a different recipe from L5.1's.
-- **Starts:** training and curve games use their own seeds (§7); scoring uses L2.9's 1,000 starts of the size (T114's
+  then ambiguous between the learner and the decision rate. Read (§12), **before run 0 is read** (moved forward in
+  review round 2: the run 0 marks come from 20 Hz scripts and an R0b or R0c FAIL is final): `BEST_<size>` held 12
+  ticks against the gated set on the same starts, and each run 0 script in its own cell (2v1 guard_mirror_z v
+  strike_high; 4v3 guard_field_z v strike_straight, guard_mark_edge_z v strike_sacrifice) (L4.1's held-command arm,
+  `scripts/ste_l3_held_arm.py`, adapted: B12). In run 0 the held script against its mark decides how a FAIL is read
+  (§8): at or above the mark, a FAIL is the learner's; below it, "learner or decision rate, not separated", sent to the
+  owner as such. In the main runs, if the held script falls well below the closed-loop one, a trained failure is read
+  "decision rate not excluded". Not changed in this spec: a faster decision rate is a different recipe from L5.1's.
+- **Starts:** training, curve and run 0 read games use their own seeds (§7, §8); scoring uses L2.9's 1,000 starts of the size (T114's
   starts: game seed 110000, the size's draw), through a reference file made from L2.9's run (§9).
 
 ## 6. Reward (decision 6A)
@@ -183,8 +191,11 @@ pipeline record `:133`), but the tag game ends earlier. Run 0 is the check (§8)
 - **Seeds (PROPOSED; block 170xxx is unused under `configs/`, `source/`, `scripts/`, checked by grep):** pool 170001;
   run 0 R0a 170301, R0b 170302, R0c 170303, their follow-up seeds (§8) R0a 170311, R0b 170312, R0c 170313; main seeds
   per size `1702<k><s>`, k = 1 (2v1), 2 (3v2, not used), 3 (4v3), s = 1..3: C-2v1 170211-170213, T-4v3 170231-170233;
-  curve 170900 (256 games); clips 170950. Never 110000 (the scoring starts; preflight refuses it,
-  `scripts/ste_exploit_l012.py:231-234`). 3 seeds per arm for a method claim, pass at ≥ 2 of 3 (VALIDATION_QC §0 rule 6).
+  run 0 read starts 170320 (1,000 games, §8); curve 170900 (256 games); clips 170950. Never 110000 (the scoring
+  starts). Today the preflight compares only the variants' `train_seed` and `run0_seed` and one `[run0] train_seed`
+  with it (`scripts/ste_exploit_l012.py:231-234`, `:278-279`), and the loader's collision check covers the same keys
+  (`ste/exploit.py:227-229`, `:256-257`, `_check_run0_seeds` `:264`): B3 extends both to every run 0 arm's seed, follow-up seed and the run 0
+  read starts' seed, with a test (T3). 3 seeds per arm for a method claim, pass at ≥ 2 of 3 (VALIDATION_QC §0 rule 6).
 
 ## 8. Run 0 (K5) and its pass marks
 Run 0 trains against one fixed opponent at a run's budget and cap, read at pre-listed checkpoints; PASS at the first
@@ -206,13 +217,15 @@ best against strike_high).
 | Script mark (L2.9 T123 cell, hold of 1,000, Wilson 95 %) | `R0A_SCRIPT` = guard_mirror_z v strike_high, **926** (90.8-94.1 %) | `R0B_SCRIPT` = guard_field_z v strike_straight, **394** (36.4-42.5 %) | `R0C_SCRIPT` = guard_mark_edge_z v strike_sacrifice, **510** (47.9-54.1 %) |
 | PASS | a read with trained hold ≥ 0.926 − 0.05 = **0.876** (≥ 876 of 1,000; L0.12's rule shape) | a read with trained hold ≥ 0.394 − 0.05 = **0.344** (≥ 344) | a read with trained hold ≥ 0.510 − 0.05 = **0.460** (≥ 460) |
 | Also | learned: trained Wilson lower bound above the untrained (zero) upper bound | the same; INFO: is the read "defended" against this one attacker? | the same; INFO as R0b |
-| Stop early (R71) | at the half-budget read, "learned" fails → FAIL, run stops | the same | the same |
-| First seed fails | INCONCLUSIVE: the follow-up seed 170311 runs (same reads, same marks) | INCONCLUSIVE: follow-up seed 170312 | INCONCLUSIVE: follow-up seed 170313 |
-| On FAIL (both seeds fail; final) | **every** main and control run waits; owner asked decision 6 (shaped arm) | T-4v3 waits; owner asked decision 6; C-2v1 may still run | the same as R0b |
+| Seed result | seed PASS at the first read that passes; seed FAIL if the half-budget stop fires (below) or no read up to the final one passes | the same | the same |
+| Stop early (R71) | at the half-budget read, "learned" fails → that seed stops, seed FAIL | the same | the same |
+| Arm verdict | first seed PASS → arm PASS; first seed FAIL → arm INCONCLUSIVE and the follow-up seed 170311 runs (same reads, same marks, same starts); follow-up PASS → arm PASS (both seeds named), follow-up FAIL → arm FAIL (final) | the same, follow-up seed 170312 | the same, follow-up seed 170313 |
+| Arm FAIL, and the held script (B12) holds ≥ the mark in this cell | **every** main and control run waits; owner asked decision 6 (shaped arm) | T-4v3 waits; owner asked decision 6; C-2v1 may still run | the same as R0b |
+| Arm FAIL, and the held script holds < the mark in this cell | the same stop, but the FAIL is read "learner or decision rate, not separated" and goes to the owner as that (decision 6 and the decision rate together), not as a learner failure | the same | the same |
 
 **Why two run 0 arms at 4v3 (PROPOSED).** v1 had R0b against strike_straight alone, L2.10's hardest cell. L2.9 played
 three more attackers and found a second, different failure: strike_sacrifice takes guard_field_z to 0 of 1,000 and
-guard_mirror_z to 52 (1,017 reaching drones against guard_field_z, 712 of them "around"), while strike_straight takes
+guard_mirror_z to 52 (1,017 reaching drones against guard_field_z, 712 of them "around"; `ratio_readings.md`), while strike_straight takes
 guard_mark_edge_z to 128. These are the pool's two hard attackers and the scripts trade one against the other (§4).
 - R0b alone would pass on a learner that can learn level blocking and never show whether it can learn to stop the
   sacrifice attack; the main runs (3 seeds, the largest cost) would then be the first test of it.
@@ -233,9 +246,33 @@ failed first seed is INCONCLUSIVE with one pre-registered follow-up seed (VALIDA
 follow-up passes (the record names both seeds), FAIL (final) if it fails too. The L3.4 precedent was one seed, but it
 stopped only a pipeline check; here a FAIL stops the whole task (R0a) or the 4v3 arm (R0b, R0c).
 
-`RUN0_READS` (update numbers; OPEN, from the pilot via `GAME_STEPS`, pinned before run 0; PROPOSED 10, 22, 44, 66, final, the half read at 44 of 88);
-part of the gate file and frozen with it (more reads give more chances to pass). Scored on 1,000 of L2.9's starts of
-the size. R0a, R0b and R0c may run side by side (§15).
+**Two meanings of INCONCLUSIVE, kept apart.** The driver's `run0_status` (`ste/exploit.py:990-995`) writes
+INCONCLUSIVE for a seed stopped at the cap reserve before its budget. That is not a seed result here: the lead re-caps
+and resumes the same seed (§14 rule 5) until it reads PASS or FAIL. The arm's INCONCLUSIVE above means only "first seed
+FAIL, follow-up seed pending" (VALIDATION_QC §0 rules 5, 6). B3 writes the two in different fields (the seed's driver
+status in its `learner_control.json`; the arm verdict in a separate per-arm file) and T3 tests both.
+
+**What the half-budget stop catches (and does not).** "Learned" compares the trained hold with the untrained (zero)
+Guard's in the same cell. The parked scripts hold 0 of 1,000 in every 2v1 and 4v3 cell of L2.9, so the zero Guard is
+expected near 0 too; with 0 of 1,000 its Wilson upper bound is 0.38 %, and "learned" then needs only 8 holds of 1,000.
+The stop therefore fires only for a learner that holds almost nothing at the half read: R71's "does not learn" in the
+narrow sense, nothing more. A learner that learned a little and trails the mark runs on to the final read; the cost of
+not stopping it is at most the rest of one run's cap (≤ 0.65 GPU-h at 4v3, §15). A stricter stop (for example "upper
+bound below the mark at the half read") was not taken: a slow learner can still reach the mark by the final read, and a
+stop that ends such a seed would turn a learner check into a speed check.
+
+**Reads and starts (changed in review round 2).** `RUN0_READS` is an explicit list of update numbers (OPEN, from the
+pilot via `GAME_STEPS`, pinned before run 0; PROPOSED 10, 22, 44, 66, final, the half read at 44 of 88), part of the gate
+file and frozen with it (more reads give more chances to pass). The driver today reads every `curve_every_updates` plus
+the last update (`run0_checkpoints`, `ste/exploit.py:984-987`) and has no list key: B3 adds `[run0] reads` and
+`[run0] half_read`. Run 0 is read on **its own 1,000 starts of the size** (PROPOSED seed 170320, drawn as the curve's
+starts are), not on L2.9's scoring starts: if a run 0 fails and the owner then rules decision 6 (a shaped arm, a new
+budget), that choice must not be made on the starts the main gates score on. The mark is then compared unpaired (the
+script's cell is on L2.9's starts): the difference of two independent 1,000-game draws near p = 0.4 has an SD of about
+0.022, and the 0.05 margin is about 2.3 of those, which suits a check that asks only "does it learn". Run 0's own
+controls (the script cell and the untrained Guard, `run0_controls`) stay on L2.9's starts, in band mode (B11). The
+scoring starts are then played only by the controls and by the final checkpoints of the main runs. R0a, R0b and R0c may
+run side by side (§15).
 
 ## 9. Bars (from L2.9's cells; never L2.10's draw)
 Bars are computed by code (VALIDATION_QC §0 rule 3) from a reference file per size, made from L2.9's run folder by
@@ -245,7 +282,8 @@ are not all PASS). So the trained team is scored on exactly the starts the bars 
 reference sha256, start sha256, and L2.9's gate sha256 `5e06cce74acd107908e0ca28e3ee4bb7a54186a4d776d33e37e676045a35f254`.
 
 Filled from L2.9's cells (MEASURED: `runs/2026-12-02_ste_l29_main/cells/r2v1__b00.json`, `r4v3__b00.json`, the
-`holds` of each row, 1,000 games; maximin with L2.9's tie rule, ties to the earlier script in list order; Wilson 95 %
+`holds` of each row, 1,000 games; the other sizes' figures in §3 from `r2v2`, `r3v2`, `r3v3__b00.json`; the pass labels
+of §8 (1,017 reaching drones, 712 "around") from the run folder's `ratio_readings.md` / `.json`, 4v3; maximin with L2.9's tie rule, ties to the earlier script in list order; Wilson 95 %
 recomputed and equal to the cell files' `ci_low`, `ci_high`; checked against the L2.9 record's tables). The code (B6)
 recomputes each from the reference file and T6 checks it equals these; a difference stops the build, not the spec.
 
@@ -273,7 +311,7 @@ Per seed, on the final checkpoint (mean actions), 1,000 games a cell on L2.9's s
 
 | Arm | Seed passes when | Size passes when |
 |---|---|---|
-| T-4v3 (L2.9: not defended) | (i) every control PASS; (ii) learned (trained lower bound above the zero twin's upper bound, the cell of `W`); (iii) **defended**: lower bound of `W` ≥ 0.50 (≥ 531 of 1,000) | ≥ 2 of 3 seeds pass. "No drop below `BAR_<size>`" follows from (iii) (the bar is the gated set's, read "not defended", so ≤ 530 of 1,000 in every branch of §3) and is printed, not gated |
+| T-4v3 (L2.9: not defended) | (i) every control PASS; (ii) learned (trained lower bound above the zero twin's upper bound, the cell of `W`); (iii) **defended**: lower bound of `W` ≥ 0.50 (≥ 531 of 1,000) | ≥ 2 of 3 seeds pass. "No drop below `BAR_<size>`" follows from (iii) (the bar is the gated set's and below "defended" in every branch of §3, i.e. ≤ 530 of 1,000: "not defended" (≤ 469, upper bound under 50 %) or "cannot tell" (470-530); here 128, "not defended") and is printed, not gated |
 | C-2v1 (L2.9: defended) | (i), (ii) as above; (iii) defended; (iv) **no drop**: `W` ≥ `BAR_2V1` − `M_MARGIN` = 0.830 − 0.03 = **0.800** (≥ 800 of 1,000; point estimates; paired on starts, not on noise) | ≥ 2 of 3 seeds pass |
 
 Verdict words (VALIDATION_QC §0 rule 5): no INCONCLUSIVE is registered for the main and control arms, so no follow-up
@@ -281,6 +319,15 @@ seeds. A size **PASS** (≥ 2 of 3 seeds pass) or **FAIL** (otherwise; final). T
 seed: "did not learn" (gate (ii)), "learned, not defended" (iii), "drop" (iv); with 2 or more seeds "did not learn" the
 FAIL goes to the owner with decision 6 (a learner problem, not an answer to the question). A failed control is no
 verdict (§14).
+**Which gates test something.** (ii) is implied by (iii) at both sizes (a lower bound ≥ 0.50 is far above a zero twin
+near 0), and (iii) by (iv) at 2v1 (800 of 1,000 has a lower bound of 0.774). They stay in the table as the names of a
+FAIL's reason ("did not learn" against "learned, not defended"), not as separate tests: the binding gate is (iii) at
+4v3 and (iv) at 2v1.
+**What a 4v3 PASS asks (for the owner, morning digest).** "Defended" at 4v3 needs ≥ 531 of 1,000 in all six pool cells
+at once, strike_straight and strike_sacrifice included. No script reaches that (best by maximin 128; best per attacker
+394 and 510, by two different scripts). A trained team at, say, 450 in its worst cell beats every script and still
+FAILs, read "learned, not defended"; the gain over the bar (below) and the per-attacker line (§12) then show how far it
+got. This is the owner's "defended" question as R70 point 5 asks it, not a softer one, and it is set before any run.
 **Gain over the bar (INFO):** `W` − `BAR_<size>` with both intervals; "real" = intervals disjoint (the L5.1 rule).
 Beside it (INFO), `BEST_<size>`'s own cells replayed in this job's batch (K1-r, §11): a no-gain-no-loss reference
 through the same driver path and the same noise layout.
@@ -304,7 +351,7 @@ fails it in most seeds.
 |---|---|---|
 | K1-r (K1-style, band) | `BEST_<size>`'s cells against each script of the gated set, replayed in the controls batch on the size's L2.9 starts: 2v1 guard_mirror_z v straight, flank, high, low (4 cells: 1000, 1000, 926, 830); 4v3 guard_mark_edge_z v the six pool scripts (6 cells: 128, 516, 288, 280, 510, 885) | each hold count within `REPLAY_TOL` of L2.9's. `REPLAY_TOL`: OPEN, from test T8, pinned before run 0; PROPOSED formula max(⌈3.5 · √2 · √(1000 p (1−p))⌉, 10) games, p = L2.9's hold fraction in that cell; counts only, per-game outcomes not compared (B11). The formula on these cells (for scale, not the pinned value): 4v3 ± 53, 79, 71, 71, 79, 50; 2v1 ± 10, 10, 41, 59 (the floor: at p(1−p) = 0 the formula is 0, and a different noise draw can move a near-certain cell by a few games) |
 | K1-s | starts sha256 = `REF_<size>_START_SHA`; game file sha = §5's; noise on (driver check, B2) | equal |
-| K6 | the untrained Guard (zero-mean head) against the `zero` script in the same batch, counts within the K1-r band (the driver's existing control `ctl_untrained_is_still`, moved to band mode: the two cells sit in different batch rows and so draw different noise, B11); and at 2v1 v strike_high it holds ≤ 50 of 1,000 (PROPOSED: in T114, noiseless, every Guard script, guard_parked_centre included, held 0.0 % against strike_high and strike_low at 2v1, `records/2026-12-01_ste_ratio_test_record.md` "left column"; the noise only lowers Guard holds) | as stated; at 4v3 v strike_straight and v strike_sacrifice the zero hold is INFO |
+| K6 | the untrained Guard (zero-mean head) against the `zero` script in the same batch, counts within the K1-r band (the driver's existing control `ctl_untrained_is_still`, moved to band mode: the two cells sit in different batch rows and so draw different noise, B11); and at 2v1 v strike_high it holds ≤ 50 of 1,000 (PROPOSED: in L2.9's 2v1 cells, noise on, the six parent scripts, the two parked ones included, hold 0 of 1,000 against strike_high and strike_low, `cells/r2v1__b00.json`; in T114, noiseless, every Guard script's worst hold at 2v1 was 0.0 % against strike_high or strike_low, `records/2026-12-01_ste_ratio_test_record.md` "left column") | as stated; at 4v3 v strike_straight and v strike_sacrifice the zero hold is INFO |
 | K5 | run 0 (§8) | PASS |
 | driver set | paired starts, one-for-one, no non-finite action; curve and final batches repeat the controls (`scripts/ste_exploit_l012.py:484`) | PASS |
 
@@ -324,8 +371,9 @@ change that moves a count by more than the band; K1-s catches a wrong start set 
 ## 12. INFO reads (no gate)
 - Held-out line (decision 3A, `HELD_OUT_GATED` = no): trained worst hold over the two late scripts, its word, and the
   paired difference to `BAR_HELD_<size>` (2v1 600, 4v3 273 of 1,000, §9). Printed beside the gate, never a gate.
-- Decision-rate line (§5): `BEST_<size>` held 12 ticks against the gated set on the same starts, beside its
-  closed-loop cells (CPU; B12).
+- Decision-rate line (§5): `BEST_<size>` held 12 ticks against the gated set on the same starts, and the three run 0
+  scripts in their cells, beside the closed-loop cells (CPU; B12; read before run 0 is read, since it decides how a
+  run 0 FAIL is read, §8).
 - `BAR_ALL_<size>` and L2.9 reading 1's word beside the gate (2v1 guard_field_z 603, defended; 4v3 guard_mark_edge_z
   128, not defended); the noiseless T114 number beside that (2v1 guard_mirror 100.0 %, 4v3 guard_field 64.9 %, both
   without strike_high and strike_low; T114 record).
@@ -354,11 +402,17 @@ inside the PX4 cascade copy, and whether the observation built there is the true
 between is UNVERIFIED. If it differs from tier 1's, the cross-check measures that difference too and says so.
 Until B9 exists, no trained result goes on a reader page (decision 5A); the 0.10 "tier 1 only" rule extends the
 design note's §8 high/low condition to every gated cell (PROPOSED).
+**Seed pick bias (stated, not corrected).** The best seed is picked by `W` on the scoring starts, and `W` is a minimum
+over cells, so the picked seed's tier 1 `W` is biased upward by the pick (winner's curse). Its tier 2 `W` and its noise
+bracket reads (§12) are fresh draws, so the "falls ≥ 0.10 below tier 1" flags fire somewhat more often than they would
+for an unpicked seed. Both are INFO; the record names the bias beside any flag, with the three seeds' tier 1 `W` side
+by side so a reader sees the size of the pick.
 
 ## 14. Stop rules
 1. A failed control (K1-r, K1-s, K6, driver set) stops that job, exit 6, terminal; nothing after it at that size runs.
 2. R0a FAIL stops all main and control runs; R0b FAIL or R0c FAIL stops T-4v3 (C-2v1 may still run). Then the owner
-   (decision 6). One fix at a time (owner memory: sequential debugging).
+   (decision 6; where the held script is below that arm's mark, the FAIL goes as "learner or decision rate, not
+   separated", §8). One fix at a time (owner memory: sequential debugging).
 3. A non-finite action, loss or weight stops the run (exit 5).
 4. The noise rule refuses a gate file or a game before any game (exit 2).
 5. A job reaching its cap stops (exit 3); the lead re-caps from the measured rate, records why ("lead's cap, no owner
@@ -430,17 +484,18 @@ first and fails before its change.
 | 3 | B7 | Observation pin (no code change expected) | test only | T7 `tests/test_ste_hg_observation.py`: with the noise on, the policy's observation equals `build_obs` of the true state (no estimate in it), and the scripts get the same tensor | run 0 |
 | 4 | B11 | Band-mode replay under the noise: `[controls] replay_mode = "band"` (optional; default today's exact / CUDA-tolerance mode), counts only, `REPLAY_TOL` as §11 (3.5 SD of the difference, floor 10 games), per-game outcomes not compared; used by `ctl_reference_replay` and `ctl_untrained_is_still` | `source/svg_training/ste/exploit.py` (`replay_ok`, `:879-897`), `scripts/ste_exploit_l012.py` (`:484-517`) | T8 and T11 in `tests/test_ste_hg_band_replay.py`. T8 first (confirms §11's read of the code): one noisy cell in a 1-cell and a 3-cell batch, same starts; per-game outcomes differ, counts within the band. T11: band arithmetic (p = 0, 1, 0.128, 0.83); a noisy cell replayed in another batch shape passes the band and fails the exact mode; a count shifted by band + 1 fails; default mode bit-identical (existing `tests/test_ste_l3_velocity_scoring_golden.py` green) | run 0 (T8 pins `REPLAY_TOL`) |
 | 5 | B4 | Held-out list: `[pool] held_out` (empty allowed), excluded from `pool_members`, included in the scoring batch | `source/svg_training/ste/pool.py` (`:84-86`), `scripts/ste_exploit_l012.py` (`info_cells`, `:752-756`) | T4 in `tests/test_ste_hg_pool_held_out.py`: no draw ever picks a held-out script; the pool's draws equal `pool_draw` over the remaining K; an empty list equals today's pool (existing `tests/test_ste_l3_pool.py`, `tests/test_ste_l3_pool_draw.py` green) | run 0 (the gate file carries it) |
-| 6 | B6 | References from L2.9, one per size (r2v1, r4v3), and their pins; `BEST_<size>` chosen over the gated set (§3) | `configs/ste_hg/` (reference files written by the existing `scripts/ste_l012_reference.py`; pins in the gate files) | T6 `tests/test_ste_hg_reference.py`: bars and marks from the files equal §9 (`BAR_2V1` 830 v strike_low, `BAR_4V3` 128 v strike_straight, `BAR_HELD` 600 and 273, R0 marks 926, 394, 510); start sha256 equal §9's L2.9 values | run 0 |
-| 7 | B3 | Guard-side run 0: `[run0] side` optional (default "strike", today's behaviour); named run 0 arms per gate file (2v1: R0a; 4v3: R0b, R0c), each with its script, seed and `follow_up_seed`; mark = the reference's best Guard script against that script (§8 rule) − 0.05; half-budget "learned" stop; INCONCLUSIVE → one follow-up seed. Model: the `per_variant` one-run-0-per-name pattern (`ste/exploit.py:89-94`, `:265-284`; driver `:270-274`); whether variants can carry the arms directly is UNVERIFIED | `scripts/ste_exploit_l012.py` (`:259-280`, `:1083-1089`, `run0_controls`), `source/svg_training/ste/exploit.py` (`[run0]` keys) | T3 `tests/test_ste_hg_run0.py`: CPU micro run 0 on 2v1 (a few updates) writes `learner_control.json`; two arms in one gate file each launch by name with their own seed; a failed first seed reads INCONCLUSIVE and names the follow-up seed; existing `tests/test_ste_l3_run0.py`, `tests/test_ste_l3_run0_ceiling.py` green (Strike default bit-identical) | run 0 |
+| 6 | B6 | References from L2.9, one per size (r2v1, r4v3), and their pins; `BEST_<size>` chosen over the gated set (§3), as its own gate key. The variant's `g_star` / `s_star` are not `BEST_<size>`: the preflight (`scripts/ste_exploit_l012.py:224-229`) recomputes them by maximin over **every** `[players]` script of the reference, late scripts included (B4 keeps them in the scoring batch, so in `[players]`), and refuses a mismatch unless the side names a `train_opponent`. So the gate file carries the reference's all-player pair (expected `g_star` guard_field_z at 2v1, reading 1's pick, and guard_mark_edge_z at 4v3; `s_star` from the same code; UNVERIFIED until B6 runs) and the Guard side's pool training does not depend on it | `configs/ste_hg/` (reference files written by the existing `scripts/ste_l012_reference.py`; pins in the gate files) | T6 `tests/test_ste_hg_reference.py`: bars and marks from the files equal §9 (`BAR_2V1` 830 v strike_low, `BAR_4V3` 128 v strike_straight, `BAR_HELD` 600 and 273, R0 marks 926, 394, 510); start sha256 equal §9's L2.9 values; the preflight's star check passes on both gate files with the all-player `g_star` / `s_star`, and `BEST_<size>` is read from its own key | run 0 |
+| 7 | B3 | Guard-side run 0: `[run0] side` optional (default "strike", today's behaviour); named run 0 arms per gate file (2v1: R0a; 4v3: R0b, R0c), each with its script, seed and `follow_up_seed`; mark = the reference's best Guard script against that script (§8 rule) − 0.05; explicit `[run0] reads` (update list) and `[run0] half_read` (today only every `curve_every_updates` plus the last, `run0_checkpoints`); half-budget "learned" stop (seed FAIL); reads on run 0's own starts (`[run0] read_seed`, 170320, 1,000 games, §8), the controls on L2.9's; per-seed status (the driver's PASS / FAIL / cap INCONCLUSIVE) and the arm verdict (INCONCLUSIVE = first seed FAIL, follow-up pending) in separate fields; the preflight and loader seed checks (`:231-234`, `:278-279`; `ste/exploit.py:227-229`, `:256-257`, `_check_run0_seeds`) extended to every arm seed, follow-up seed and `read_seed` (none may be 110000 or another seed of the file). Model: the `per_variant` one-run-0-per-name pattern (`ste/exploit.py:89-94`, `:265-284`; driver `:270-274`); whether variants can carry the arms directly is UNVERIFIED | `scripts/ste_exploit_l012.py` (`:259-280`, `:1083-1089`, `run0_controls`), `source/svg_training/ste/exploit.py` (`[run0]` keys) | T3 `tests/test_ste_hg_run0.py`: CPU micro run 0 on 2v1 (a few updates) writes `learner_control.json`; two arms in one gate file each launch by name with their own seed; a failed first seed gives arm INCONCLUSIVE and names the follow-up seed, while a seed stopped at the cap stays the driver's INCONCLUSIVE and is not a seed FAIL; the reads happen exactly at `[run0] reads` and on `read_seed`'s starts; the half read stops a seed with 0 holds; a gate file whose arm seed, follow-up seed or `read_seed` equals 110000 (or another seed of the file) is refused; existing `tests/test_ste_l3_run0.py`, `tests/test_ste_l3_run0_ceiling.py` green (Strike default bit-identical) | run 0 |
 | 8 | B10 | Gate files per size (`configs/ste_hg/route1_2v1_gates.toml`, `route1_4v3_gates.toml`) with L5.1's recipe copied (§7), the §10 gate keys (gated set, `M_MARGIN` 0.03 at 2v1, defended line) and the FILL keys; budget section `[budget_hg]`, phase "HG" and HG.0-HG.5 in `TASK_IDS` (§15) | `configs/ste_hg/`, `configs/ste_learning.toml`, `source/svg_training/ste/config.py` (`TASK_IDS`, `:37`), `source/svg_training/ste/exploit.py` (loader keys for §10) | existing `tests/test_ste_config.py` extended (phase HG, sum check); `tests/test_ste_hg_gates.py`: both gate files load; recipe pin (as `tests/test_ste_l3_pipeline_gates.py`): `[trainer]`, `[learner]`, `[controls]` equal `configs/ste_l3/velocity_gates.toml`'s except `game_steps_per_run`, `side_overrides`, the game and B11's keys; R70 scan (T2) passes | run 0 |
-| 9 | — | CPU smoke | test only | T10 in `tests/test_ste_hg_driver.py`: a 2v1 training of 2 updates on the noise file through a B10 gate file, finite, checkpoint written and resumed | run 0 |
-| 10 | B5 | HG verdict: `W` over the gated set's cells (§3), defended on the Wilson lower bound, no-drop by `M_MARGIN` at the control size, 2 of 3, PASS or FAIL with a reason per seed; held-out, decision-rate, per-attacker and gain INFO; bars by code from the reference | new `source/svg_training/ste/hg_verdict.py` + `verdict` subcommand in `scripts/ste_exploit_l012.py` | T5 `tests/test_ste_hg_verdict.py`: synthetic results through every branch (defended / not / cannot tell, drop at 2v1 (799 against bar 830 fails, 800 passes), 1-3 seeds, "did not learn" in 2 seeds → FAIL to the owner) | later: before the first main run is read (the main runs may launch before it; the verdict is CPU, after the runs) |
-| 11 | B12 | Held-script line (§5, §12): `scripts/ste_l3_held_arm.py` run on an HG gate file (tag off, noise on) for `BEST_<size>` against the gated set; its hold-1 control moves to band mode (B11), since the held arm's batch has another shape than L2.9's | `scripts/ste_l3_held_arm.py` | T12 in existing `tests/test_ste_l3_held_arm.py` (extended): hold-1 band control passes on a CPU micro cell; held 12 ticks differs from hold 1 on a noiseless cell (as L4.1) | later: before the record |
+| 9 | — | CPU smoke | test only | T10 in `tests/test_ste_hg_driver.py`: a 2v1 training of 2 updates on the noise file through a B10 gate file, finite, checkpoint written and resumed; and a 4v3 micro run (a few games, 1-2 updates) through the 4v3 gate file, so the first 4-Guard-slot game with `mask_absent` (pads 5 + 3) and the six-script pool is played on CPU, not first on the GPU in R0b | run 0 |
+| 10 | B12 | Held-script line (§5, §12): `scripts/ste_l3_held_arm.py` run on an HG gate file (tag off, noise on) for `BEST_<size>` against the gated set and for the three run 0 scripts in their cells (§5); its hold-1 control moves to band mode (B11), since the held arm's batch has another shape than L2.9's | `scripts/ste_l3_held_arm.py` | T12 in existing `tests/test_ste_l3_held_arm.py` (extended): hold-1 band control passes on a CPU micro cell; held 12 ticks differs from hold 1 on a noiseless cell (as L4.1) | run 0: built before run 0, read before any run 0 is read (it decides how a run 0 FAIL is read, §8; moved forward in review round 2). CPU; UNVERIFIED how long 4v3's cells take on CPU: if too long, the lead runs it on the GPU as a short job (HG.3) |
+| 11 | B5 | HG verdict: `W` over the gated set's cells (§3), defended on the Wilson lower bound, no-drop by `M_MARGIN` at the control size, 2 of 3, PASS or FAIL with a reason per seed; held-out, decision-rate, per-attacker and gain INFO; bars by code from the reference | new `source/svg_training/ste/hg_verdict.py` + `verdict` subcommand in `scripts/ste_exploit_l012.py` | T5 `tests/test_ste_hg_verdict.py`: synthetic results through every branch (defended / not / cannot tell, drop at 2v1 (799 against bar 830 fails, 800 passes), 1-3 seeds, "did not learn" in 2 seeds → FAIL to the owner) | later: before the first main run is read (the main runs may launch before it; the verdict is CPU, after the runs) |
 | 12 | B8 | Pick-file writer for policy games; pick checker accepts a policy label | `scripts/ste_exploit_l012.py`, `scripts/ste_clips3d_picks.py` | T9 in existing `tests/test_ste_clips3d_picks.py` (extended): a pick file from a CPU micro run passes `--plan-only` | later: before the 3-D clips |
 | 13 | B9 | Tier 2 scoring of a trained velocity policy in the blocking game (L2.10's tier 2 path + L0.3's loader, `ste/transfer.py`); its sub-spec also answers what the policy observes on tier 2 (§13) | sub-spec first (written when B1-B6 land); files named there | its own smoke (C-1a as L2.10) and `tests/test_ste_hg_tier2.py` (named in the sub-spec) | later: after the main runs, before any reader page (decision 5A) |
+| 14 | B13 | Score a trained checkpoint on a second game file: the noise brackets (`blocking_1p15_noise_true.toml`, `_3sigma.toml`) against the pool and the held-out scripts, beside L2.9's INFO-arm cells. `scripts/ste_score_matrix.py` already scores a trained player on named game files, but its script controls replay game for game (`exploit.replay_ok`'s exact rule), which the noise breaks (§11): its controls move to B11's band mode. Whether it loads an HG checkpoint unchanged is UNVERIFIED | `scripts/ste_score_matrix.py` | its existing tests (`grep -l ste_score_matrix tests/*.py`) green; a new case: band-mode controls on a CPU micro checkpoint on the noise and `_true` files; R70 scan passes (all three files carry the noise) | later: before the noise brackets (HG.3) |
 
-Run 0 needs steps 1-9 (B1, B2, B7, B11, B4, B6, B3, B10, smoke), the pilot, and the FILL of `GAME_STEPS`,
-`RUN0_READS`, `CAP_<size>` and `REPLAY_TOL` (§19). B5, B12, B8 and B9 can land after run 0, each by the step named.
+Run 0 needs steps 1-10 (B1, B2, B7, B11, B4, B6, B3, B10, smoke, B12), the pilot, and the FILL of `GAME_STEPS`,
+`RUN0_READS`, `CAP_<size>` and `REPLAY_TOL` (§19). B5, B8, B9 and B13 can land after run 0, each by the step named.
 
 ## 19. Order
 1. Done (this version): L2.9 read and record → `TRAIN_SIZES` [4v3], `CONTROL_SIZE` 2v1, gated sets (§3), bars and run 0
@@ -448,7 +503,7 @@ Run 0 needs steps 1-9 (B1, B2, B7, B11, B4, B6, B3, B10, smoke), the pilot, and 
 2. Reviews of this version (one Sonnet reviewer, numbers against the L2.9 cells and record; the lead's review) → header
    "FROZEN for the build by the lead's review". The lead's calls go to the owner in the morning digest for review; a
    changed call is a spec edit before the gate files are frozen (step 5), never after.
-3. Build steps 1-9 of §18 (B1, B2, B7, B11 with T8, B4, B6, B3, B10, smoke), tests first → one Sonnet QC → merge to
+3. Build steps 1-10 of §18 (B1, B2, B7, B11 with T8, B4, B6, B3, B10, smokes at 2v1 and 4v3, B12), tests first → one Sonnet QC → merge to
    `development`. B9's sub-spec in parallel (different files).
 4. Gate files written with every value but the FILL keys; R70 scan; one Sonnet review; advisor read (an Opus agent,
    not the built-in tool).
@@ -457,9 +512,10 @@ Run 0 needs steps 1-9 (B1, B2, B7, B11, B4, B6, B3, B10, smoke), the pilot, and 
    the post-FILL file's**, recorded in the commit before the first run 0; from then on the file never changes.
    `RUN0_READS` is part of the gate (more reads, more chances to pass), so it is fixed here from `GAME_STEPS` by the rule
    of §8, not chosen after any run 0 read.
-6. R0a, R0b, R0c (siblings allowed) → read → stop (§14) or go. B5 lands meanwhile (§18 step 10).
-7. T-4v3 and C-2v1 (3 seeds each; siblings allowed) → HG verdict (CPU) → noise brackets → held-script line (B12) → 2-D
-   clips.
+6. R0a, R0b, R0c (siblings allowed) and the held-script line (B12; it may run while they train) → the held-script
+   line is read first, then the run 0 results (§8, with the held script against each mark) → stop (§14) or go. B5 lands meanwhile
+   (§18 step 11).
+7. T-4v3 and C-2v1 (3 seeds each; siblings allowed) → HG verdict (CPU) → noise brackets (B13) → 2-D clips.
 8. B9 → tier 2 cross-check (§13) → B8 → 3-D clips → two Sonnet reviewers (numbers; completeness) → record, ledger,
    status.
 
@@ -468,7 +524,7 @@ Run 0 needs steps 1-9 (B1, B2, B7, B11, B4, B6, B3, B10, smoke), the pilot, and 
 | Name | Status | Value or source |
 |---|---|---|
 | `TRAIN_SIZES` | MEASURED word, lead | **[4v3]**: L2.9 row 2 (reading 1 128 of 1,000, upper bound 15.0 %; readings 2 and 3 the same) |
-| `CONTROL_SIZE` | MEASURED word, PROPOSED choice | **2v1**: smallest R69 size L2.9 reads defended (lower bound 57.2 % reading 1, 80.5 % pool) |
+| `CONTROL_SIZE` | MEASURED word; choice: lead's call under R71, owner to review (morning digest) | **2v1**: smallest R69 size L2.9 reads defended (lower bound 57.2 % reading 1, 80.5 % pool) |
 | `BEST_<size>`, `BAR_<size>` | MEASURED (L2.9 cells; B6 recomputes) | 2v1 guard_mirror_z, 830 v strike_low (80.5-85.2 %); 4v3 guard_mark_edge_z, 128 v strike_straight (10.9-15.0 %) |
 | `BAR_HELD_<size>` | MEASURED | 2v1 600 v strike_late_low (56.9-63.0 %); 4v3 273 v strike_late_low (24.6-30.1 %) |
 | `BAR_ALL_<size>` | MEASURED | 2v1 guard_field_z 603 v strike_late_low (57.2-63.3 %); 4v3 guard_mark_edge_z 128 v strike_straight |
@@ -478,6 +534,14 @@ Run 0 needs steps 1-9 (B1, B2, B7, B11, B4, B6, B3, B10, smoke), the pilot, and 
 | decision 5 | lead's call under R71, owner to review (morning digest) | A: tier 2 before any reader page |
 | decision 6 | lead's call under R71, owner to review (morning digest) | A: win-only first |
 | `[budget_hg]`, phase "HG", HG.0-HG.5 | lead's call under R71, owner to review (morning digest) | §15; the owner is told when the key is added, no ruling needed |
+| `CONTROL_SIZE` 2v1, and 3v2 not trained | lead's call under R71, owner to review (morning digest) | §3: one control is enough; 2v1 is the cheaper |
+| R0c (a second 4v3 run 0, v strike_sacrifice) | lead's call under R71, owner to review (morning digest) | §8: the second, different 4v3 failure; about 0.3-0.5 GPU-h more |
+| Run 0 mark rule (best script v that attacker) and its 0.05 margin; one follow-up seed per run 0 arm; run 0 read on its own starts | lead's call under R71, owner to review (morning digest) | §8 |
+| Uniform pool (no weighting toward the two hard attackers) | lead's call under R71, owner to review (morning digest) | §4: a weighting would be chosen from the scoring cells |
+| 0.6 s decision rate kept (L5.1's recipe), read beside the held-script line | lead's call under R71, owner to review (morning digest) | §5, §8, §12 |
+| 11 GPU-h notice line (not a limit) | lead's call under R71, owner to review (morning digest) | §14 rule 5 |
+| Tier 2 "tier 1 only" rule (≥ 0.10 below tier 1 `W`, or word lost) | lead's call under R71, owner to review (morning digest) | §13 |
+| What a 4v3 PASS asks | for the owner's information (morning digest) | §10: ≥ 531 of 1,000 in all six pool cells at once, beyond every script (best 128; per attacker 394 and 510); a team that beats every script can still FAIL "learned, not defended" |
 | `REF_<size>_SHA`, `REF_<size>_START_SHA` | OPEN, code | reference files (B6) |
 | `GAME_STEPS`, `RUN0_READS`, `CAP_<size>` | OPEN, lead | from the pilot, pinned before run 0 ("lead's cap, no owner limit (R71)") |
 | `REPLAY_TOL` | OPEN, code | from test T8 (§11's PROPOSED formula on L2.9's cell counts), pinned before run 0 |
@@ -518,3 +582,19 @@ exit 0, every control PASS, gate sha256 `5e06cce7…` as pinned in §9); L2.10 r
 | Estimate 3.5-5.5 GPU-h (was 3-5): 4v3 ticks cost about 2.6 times 3v3's in L2.9's batches; 3v2 not trained | L2.9 speed table | §15 |
 | Build list in build order with files, tests and run 0 / later | lead's request | §18 |
 | §11 table repaired (K5 and driver-set rows sat after the band paragraph) | formatting | §11 |
+
+## Review round 2 (2 Dec 2026; two reviewers on v2: R1 numbers and sources, R2 completeness; each finding checked against the cells, the records and the code before acting)
+
+| # | Finding | Answer | Where |
+|---|---|---|---|
+| R1-1 | 2v1 throughput compared with "1.19 M" as if 4v3 | FIXED. Confirmed: the cell files' `game_steps_per_s` are 2v1 1,745,948, 3v2 1,186,075, 4v3 377,939. The comparison meant 3v2 (the other control candidate); now says so and gives 4v3's 0.38 M | §3 |
+| R1-2 | Provenance narrower than the data used | FIXED. Confirmed and recomputed: 2v2 guard_field_z 260, 3v3 guard_mirror_z 43, 3v2 guard_field_z 693 (late_low) from `r2v2`, `r3v3`, `r3v2__b00.json`; "1,017 reaching, 712 around" from `ratio_readings.md` (4v3, guard_field_z v strike_sacrifice). Sources named | §3, §8, §9 |
+| R1-3 | T114 "every Guard script 0.0 % v strike_high and strike_low" and T121-T124 unchecked | FIXED in wording; no contradiction. T114's left column says each script's worst hold (against high **or** low) is 0.0 %, not both; K6 now rests first on L2.9's 2v1 noisy cells (the six parent scripts hold 0 v strike_high and v strike_low, checked) and quotes T114 as written. T121-T124 checked: `records/LEDGER.md` rows T121 K1 job, T122 pilot, T123 main run, T124 reader | §11 |
+| R2-1 | Run 0 read on the scoring starts; seed guard misses the new arm seeds | FIXED. Confirmed: run 0 reads play `ref.meta["seed"]`'s starts (`scripts/ste_exploit_l012.py` `run_run0`); the preflight and loader check only `train_seed`, `run0_seed` and one `[run0] train_seed`. Run 0 now reads on its own 1,000 starts (seed 170320, unused, grep), the mark compared unpaired (SD of the difference about 0.022 against the 0.05 margin); its controls stay on L2.9's starts in band mode. B3 extends both seed checks to every arm, follow-up and read seed, with T3 cases | §5, §7, §8, §18 B3 |
+| R2-2 | 0.6 s against 20 Hz can make a run 0 FAIL meaningless; the held-script check came after run 0 | FIXED. B12 moved before run 0 (step 10) and extended to the three run 0 scripts in their cells; a run 0 arm FAIL where the held script is below that arm's mark is read "learner or decision rate, not separated" and goes to the owner as that. CPU cost at 4v3 UNVERIFIED; GPU fallback named | §5, §8, §12, §14, §18, §19 |
+| R2-3 | Run 0 verdict logic ambiguous; driver mismatch; reads not expressible; half stop weak | FIXED (a)-(c), (d) stated. (a) seed result and arm verdict now separate rows: a half-budget stop is a seed FAIL; first seed FAIL → arm INCONCLUSIVE → follow-up. (b) confirmed `run0_status` (`ste/exploit.py:990-995`) uses INCONCLUSIVE for the cap reserve: that is re-capped and resumed, not a seed result; B3 writes the two in separate fields. (c) confirmed `run0_checkpoints` (`:984-987`) reads every `curve_every_updates`: B3 adds `[run0] reads` and `half_read`. (d) confirmed: with the zero Guard at 0 of 1,000 (upper bound 0.38 %), "learned" needs 8 holds. Kept as R71's narrow "does not learn" stop, with what it does not catch and why a stricter stop was not taken (it would make run 0 a speed check); the cost of not stopping is at most one run's cap | §8, §18 B3 |
+| R2-4 | Star check for the Guard variant; no 4v3 CPU smoke; no second-game scoring item | FIXED. (a) confirmed (`scripts/ste_exploit_l012.py:224-229`): the check is a maximin over every `[players]` script, late ones included, so `g_star` / `s_star` carry the reference's all-player pair (expected guard_field_z at 2v1, not `BEST_2V1`), `BEST_<size>` is its own key, T6 checks the preflight passes. (b) T10 adds a 4v3 CPU micro run. (c) B13 added (later, before HG.3): `scripts/ste_score_matrix.py` scores a player on named game files but its script controls are exact replays, which the noise breaks; they move to band mode. Held-out cells need no item (B4 keeps them in the scoring batch) | §18 B6, B13, T10; §19 |
+| R2-5 | 4v3 gate far above the evidence; implied gates; "≤ 530 = not defended" wrong | FIXED. A "what a 4v3 PASS asks" paragraph and a §20 row for the morning digest; (ii) and (iii)-at-2v1 named as implied labels for a FAIL's reason, the binding gates named; the wording now "below defended: not defended (≤ 469) or cannot tell (470-530); here 128". Gate unchanged: it is the owner's "defended" question | §2, §10, §20 |
+| R2-6 | Several lead's calls not in the digest list | FIXED. §20 rows added: `CONTROL_SIZE` 2v1 and 3v2 not trained, R0c, the run 0 mark rule and 0.05, one follow-up seed, own run 0 starts, uniform pool, 0.6 s decision rate, 11 GPU-h notice, tier 2 0.10 rule | §3, §20 |
+| R2-7 | Best-seed pick on the scoring starts biases the 0.10 flags | FIXED. Stated in §13 (winner's curse; INFO only; the three seeds' `W` shown side by side) | §13 |
+| R2-8 | Scope, bars, Wilson cut, noise rule checked | No change needed | — |

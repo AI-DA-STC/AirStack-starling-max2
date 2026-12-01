@@ -685,16 +685,11 @@ def test_1p15_folders_read_under_the_1p6_set_exit_2(tmp_path, monkeypatch, capsy
     assert not (tmp_path / "out" / "read.json").exists()
 
 
-def test_the_committed_1p15_heads_file_waits_for_its_run0_mark(tmp_path, monkeypatch, capsys):
-    """heads_gates_1p15.toml holds one FILL_ mark (the net ceiling's run 0 mark, job 2): the read refuses it until then."""
-    manifest, _ = build(tmp_path, monkeypatch, tag=TAG_1P15)
-    left = exploit.unfilled(exploit.load_gates(HEADS_1P15))
-    use_heads(monkeypatch, HEADS_1P15, TAG_1P15)
-    code, err = run(manifest, tmp_path / "out", capsys)
-    if not left:
-        pytest.skip("job 2 has set heads_gates_1p15.toml's run 0 mark")
-    assert left == ["[run0] skills_reach_min"]
-    assert code == reader.EXIT_REFUSED and "FILL_" in err and "skills_reach_min" in err
+def test_the_committed_1p15_heads_file_has_no_fill_left():
+    """heads_gates_1p15.toml's one FILL_ mark (the run 0 mark) was set by the net ceiling (job 2, 1 Dec 2026): nothing
+    is left for the driver or the read to refuse."""
+    assert exploit.unfilled(exploit.load_gates(HEADS_1P15)) == []
+    assert tomllib.loads(HEADS_1P15.read_text())["run0"]["skills_reach_min"] == 0.916
 
 
 def test_the_committed_1p15_margins_run_through_the_rule(tmp_path, monkeypatch, capsys):

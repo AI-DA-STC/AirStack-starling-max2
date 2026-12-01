@@ -12,7 +12,8 @@
 # Why new files: skills_gates_1p15.toml (sha256 9d5bcf92...) is pinned by distil_gates_1p15.toml (T98-T102),
 # calibration_1p15.toml (T95) and calibration_topup_1p15.toml (T96); R58's text names that file's [run0], carried
 # here instead (the plan's section 1). Labels: FIXED (an owner ruling), MEASURED (a run file), PROPOSED (the lead's).
-# FILL STEP still open (job 1, R2-P: route 2's pilot at 1.15 m, plan section 3): [trainer] side_overrides.strike
+# FILL STEP done (job 1, R2-P, 1 Dec 2026, runs/2026-12-01_ste_ls14_pilot_r2_1p15, exit 0, every control PASS: the rule picked T41's
+# recipe {} and 550 M game-steps fit at 16,384 games; Guard 410,895, Strike 476,062 game-steps/s alone). Was: [trainer] side_overrides.strike
 # (the pre-registered rule over the probes against g* = guard_field; T41's recipe {} until then) and [trainer]
 # game_steps_per_run (550 M, route 2's 1.6 m budget, confirmed at the 1.15 m rate). They are not FILL_ marks: the
 # loader takes only a table of override keys and a number there, and route 2's pilot itself runs on the seed-1 file
@@ -62,7 +63,7 @@ base = { game = "tag_1p15", reference_variant = "tag_1p15", g_star = "guard_fiel
 algorithm = "IPPO"
 decision_ticks = 12                # one learner decision per 0.6 s (finding L011-F1); the skills route holds its choice
 num_games = 16384                  # T46 and L1.10's size (fits the laptop's 12 GB and the RTX 5090)
-game_steps_per_run = 550_000_000  # FILL STEP (header; job 1): route 2's 1.6 m budget until route 2's 1.15 m pilot confirms it
+game_steps_per_run = 550_000_000  # FILL STEP (header; job 1): confirmed by route 2's 1.15 m pilot (1 Dec 2026, MEASURED)
 rollouts = 32
 learning_epochs = 5
 mini_batches = 4
@@ -81,7 +82,7 @@ grad_norm_clip = 0.5
 shaping_weight = 0.0
 strike_fallback = { shaping_weight = 1.0 }
 strike_fallback_label = "shaped Strike recipe"
-side_overrides = { strike = {}, guard = {} }   # FILL STEP (header; job 1): strike from route 2's 1.15 m pilot (T41's recipe until then)
+side_overrides = { strike = {}, guard = {} }   # FILL STEP (header; job 1): strike = T41's recipe, picked by route 2's 1.15 m pilot (1 Dec 2026)
 checkpoint_every_updates = 1
 curve_every_updates = 10
 final_reserve_s = 600

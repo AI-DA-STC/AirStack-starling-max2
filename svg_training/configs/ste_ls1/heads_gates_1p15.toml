@@ -1,8 +1,8 @@
 # STE route 3, stage LS1, job group LS1.4 at the 1.15 m tag: head training on the skill network (R40). The two heads
 # (team strategy, drone skill) of route 2's skills route are trained again, with each chosen skill flown by the
 # distilled skill network of its team in place of the script. Plan: ste_learning/drafts/LS14_1P15_PLAN.md sections
-# 1 to 3 and 6 (job 0a). TEMPLATE: it holds one FILL_ mark ([run0] skills_reach_min, the net ceiling, job 2) and
-# the driver refuses it, pilot included, while the mark is left (exit 2, exploit.unfilled).
+# 1 to 3 and 6 (job 0a). TEMPLATE filled 1 Dec 2026: its one FILL_ mark ([run0] skills_reach_min) set by the net ceiling
+# (job 2); the driver refused it, pilot included, while the mark was left (exit 2, exploit.unfilled).
 #
 # This file is configs/ste_ls1/skills_seed1_gates_1p15.toml (route 2 seed 1 at 1.15 m) with only the keys of
 # configs/ste_ls1/heads_gates.toml's own list changed, and so heads_gates.toml (1.6 m) moved to 1.15 m as
@@ -16,8 +16,8 @@
 #                             "tag_1p15", not "base" as at 1.6 m: T50's reference has no variant base);
 #   [verdict] order           both variants;
 #   [run0] per_variant        true (owner R46, option B of OQ-1: a run 0 per training pair on both arms);
-#   [run0] skills_reach_min   FILL until the net ceiling (job 2: scripts/ste_l3_run0_ceiling.py and its oracle
-#                             check on this file, CPU); route 2's 0.916 is the scripts' mark and is not copied;
+#   [run0] skills_reach_min   0.916, the net ceiling's mark (job 2: scripts/ste_l3_run0_ceiling.py and its oracle
+#                             check on this file, CPU, 1 Dec 2026); equal to route 2's, measured, not copied;
 #   [reading]                 the LS1.4 reading rule; margin_pooled 0.03 and margin_cell 0.02 (FIXED, owner R64,
 #                             1 Dec 2026, option B of the plan's section 6).
 # Carried from the seed-1 file (and so different from heads_gates.toml): [reference] T50's (1.15 m), [games]
@@ -26,7 +26,8 @@
 # Why new files: skills_gates_1p15.toml (sha256 9d5bcf92...) is pinned by distil_gates_1p15.toml (T98-T102),
 # calibration_1p15.toml (T95) and calibration_topup_1p15.toml (T96); R58's text names that file's [run0], carried
 # here instead (the plan's section 1). Labels: FIXED (an owner ruling), MEASURED (a run file), PROPOSED (the lead's).
-# FILL STEP still open (job 1, R2-P: route 2's pilot at 1.15 m, plan section 3): [trainer] side_overrides.strike
+# FILL STEP done (job 1, R2-P, 1 Dec 2026, runs/2026-12-01_ste_ls14_pilot_r2_1p15, exit 0, every control PASS: the rule picked T41's
+# recipe {} and 550 M game-steps fit at 16,384 games; Guard 410,895, Strike 476,062 game-steps/s alone). Was: [trainer] side_overrides.strike
 # (the pre-registered rule over the probes against g* = guard_field; T41's recipe {} until then) and [trainer]
 # game_steps_per_run (550 M, route 2's 1.6 m budget, confirmed at the 1.15 m rate). They are not FILL_ marks: the
 # loader takes only a table of override keys and a number there, and route 2's pilot itself runs on the seed-1 file
@@ -78,7 +79,7 @@ base_s2 = { game = "tag_1p15", reference_variant = "tag_1p15", g_star = "guard_f
 algorithm = "IPPO"
 decision_ticks = 12                # one learner decision per 0.6 s (finding L011-F1); the skills route holds its choice
 num_games = 16384                  # T46 and L1.10's size (fits the laptop's 12 GB and the RTX 5090)
-game_steps_per_run = 550_000_000  # FILL STEP (header; job 1): route 2's 1.6 m budget until route 2's 1.15 m pilot confirms it
+game_steps_per_run = 550_000_000  # FILL STEP (header; job 1): confirmed by route 2's 1.15 m pilot (1 Dec 2026, MEASURED)
 rollouts = 32
 learning_epochs = 5
 mini_batches = 4
@@ -97,7 +98,7 @@ grad_norm_clip = 0.5
 shaping_weight = 0.0
 strike_fallback = { shaping_weight = 1.0 }
 strike_fallback_label = "shaped Strike recipe"
-side_overrides = { strike = {}, guard = {} }   # FILL STEP (header; job 1): strike from route 2's 1.15 m pilot (T41's recipe until then)
+side_overrides = { strike = {}, guard = {} }   # FILL STEP (header; job 1): strike = T41's recipe, picked by route 2's 1.15 m pilot (1 Dec 2026)
 checkpoint_every_updates = 1
 curve_every_updates = 10
 final_reserve_s = 600
@@ -144,8 +145,10 @@ opponent = "guard_parked_ring"         # FIXED (owner R58 (a), 28 Nov 2026): a p
 script = "strike_straight"
 margin = 0.05                      # the velocity route's criterion (L0.12's): scripted strike_straight's reach - 0.05
 train_seed = 140203                # route 2 seed 1's run 0 trains the same (skills_seed1_gates_1p15.toml): the arms pair by seed
-skills_reach_min = "FILL_NET_CEILING_JOB2"
-#   FILL (plan section 2, job 2): the network's own run 0 mark, set by the net ceiling
+skills_reach_min = 0.916          # MEASURED (job 2, 1 Dec 2026, runs/2026-12-01_ste_ls14_ceiling_r3_1p15, CPU, 1,000 games a
+#   choice, oracle check PASS): the network team's best constant choice free:strike_low x3 reaches 966/1000, the untrained
+#   network team (strike_straight x3) 873/1000, Wilson upper bound 0.8922: (966 - 50)/1000 = 0.916, MARK_SET.
+#   Was FILL (plan section 2, job 2): the network's own run 0 mark, set by the net ceiling
 #   (scripts/ste_l3_run0_ceiling.py on this file against guard_parked_ring, then --oracle-check; CPU,
 #   0 GPU-h): the network's best constant choice's reaches less the margin x 1,000, above the untrained
 #   network team's Wilson upper bound. Not set: no route 3 run 0 or Strike run, the lead brings options

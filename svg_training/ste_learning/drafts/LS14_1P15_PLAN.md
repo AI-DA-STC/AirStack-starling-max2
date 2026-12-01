@@ -187,6 +187,23 @@ lists the copy's 3-D clips (LS1.6) as waiting on VID-1 (`STATUS_LATEST.md:47`). 
 renders meet VID-1's look is UNVERIFIED; a route 3 replay that differs leaves its clip undrawn and the run stands
 (`LS1_TASK_PLAN.md:1431-1437`). The record says which 3-D clips are pending.
 
+**Gate files of record (job 3, lead, 1 Dec 2026; before any LS1.4 run of record).** Filled from job 1 (route 2's
+pilot at 1.15 m, `runs/2026-12-01_ste_ls14_pilot_r2_1p15`, exit 0, every control PASS: T41's recipe `{}`, 550 M
+game-steps confirmed; Guard 410,895, Strike 476,062 game-steps/s alone at 16,384 games) and job 2 (the net ceiling,
+`runs/2026-12-01_ste_ls14_ceiling_r3_1p15`, oracle PASS: 966 / 873, mark 0.916); job 0b re-measured route 2's mark
+(`runs/2026-12-01_ste_ls14_ceiling_r2_1p15`, oracle PASS: 966 / 873, 0.916). Every LS1.4 launch passes
+`--expect-gates-sha256` with its file's value:
+
+| File | sha256 |
+|---|---|
+| `configs/ste_ls1/skills_seed1_gates_1p15.toml` | `2a59bb759d9074148f2ea924a373114ea6e9c3efbdbf4d66650006c448884d32` |
+| `configs/ste_ls1/skills_seed2_gates_1p15.toml` | `3a9d4b8a0101721ca08a1e01f109b33887b4ac5e75008f952f3654900dfa90aa` |
+| `configs/ste_ls1/heads_gates_1p15.toml` | `84756670b83999ead23508a577e6fde7dc9f528fc3a3225db37eebe3670c2759` |
+
+**Route 2 ask (PROPOSED, lead, 1 Dec 2026, announced):** 0.9 GPU-h a job (was 0.6, R46's 1.6 m reading). At the 1.15 m
+pilot's rates two jobs side by side (0.64 of the alone rate, 25 Nov) need about 2,090 s (Guard) of training for 550 M
+plus about 600 s of reserve and reads: 0.75 h; × 1.15, rounded up. An ask is per launch, inside LS1.4's 5.5 cap.
+
 **Launch guard for the recipe fields (lead, 1 Dec 2026, after QC of job 0a).** `[trainer] side_overrides.strike` and
 `game_steps_per_run` in the three files carry the parent's values with a "FILL STEP (job 1)" comment, not a `FILL_`
 mark (the loader needs a table and a number), so `exploit.unfilled` does not stop a launch before job 1. Rule: no run of

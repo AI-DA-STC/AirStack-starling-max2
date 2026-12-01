@@ -49,7 +49,8 @@ MARGINS = {"margin_pooled": 0.03, "margin_cell": 0.02}       # FIXED, owner R64 
 SEED2_SEEDS = {"strike": 140211, "guard": 140212}
 SEED2_RUN0 = 140213
 SECOND = "base_s2"
-HEADS_FILLS = ["[run0] skills_reach_min"]        # the net ceiling's mark (job 2): the only fill left in heads
+NET_MARK = 0.916                                  # job 2: (966 - 50) / 1000, runs/2026-12-01_ste_ls14_ceiling_r3_1p15
+HEADS_FILLS = []                                  # the net ceiling's mark set by job 2 (1 Dec 2026): no fill left
 NETS = {side: (f"ste_provisional/skill_nets/2026-11-30_ls1_{side}/skill_net_{side}.pt", sha) for side, sha in
         (("guard", "363088883b088fd1c40dadf893f9e160821b3e9548b5147c9f645ccf233b91a3"),
          ("strike", "959fb42ff0f077e163a456a565f7fa4e0e06c3160afd34abc2d6a12723882b14"))}
@@ -141,7 +142,7 @@ def test_heads_is_seed1_but_the_route3_keys():
     second = new["variants"].pop(SECOND)
     assert (s1["verdict"].pop("order"), new["verdict"].pop("order")) == (["base"], ["base", SECOND])
     assert new["run0"].pop("per_variant") is True
-    assert s1["run0"].pop("skills_reach_min") == MARK and new["run0"].pop("skills_reach_min").startswith("FILL_")
+    assert s1["run0"].pop("skills_reach_min") == MARK and new["run0"].pop("skills_reach_min") == NET_MARK
     assert new.pop("reading") == {**MARGINS, "last_reads": 3, "strike_read": "run0"}
     assert new == s1
     base = new["variants"]["base"]
@@ -153,14 +154,14 @@ def test_heads_is_seed1_but_the_route3_keys():
 
 def test_heads_is_heads_gates_moved_to_1p15():
     """heads_gates.toml moved to 1.15 m with R58's run 0 opponent, the networks of record and R64's margins; its run 0
-    mark stays a FILL_ mark (the net ceiling, job 2)."""
+    mark is the net ceiling's (job 2, MEASURED 1 Dec 2026)."""
     new, old = toml(HEADS), toml(HEADS_1P6)
     want = moved_1p15(old)
     want["learner"]["skill_net"] = {side: {"file": f, "sha256": h} for side, (f, h) in NETS.items()}
     want["reading"].update(MARGINS)
     assert old["run0"]["skills_reach_min"].startswith("FILL_")
-    assert new["run0"]["skills_reach_min"].startswith("FILL_")
-    want["run0"]["skills_reach_min"] = new["run0"]["skills_reach_min"]           # the mark's name may say job 2
+    assert new["run0"]["skills_reach_min"] == NET_MARK
+    want["run0"]["skills_reach_min"] = NET_MARK
     assert roles_dropped(new) == want
     assert new["variants"]["base"]["role"] == toml(SEED1)["variants"]["base"]["role"]
 

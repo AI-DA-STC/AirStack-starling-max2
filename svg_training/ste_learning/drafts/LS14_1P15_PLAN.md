@@ -187,6 +187,13 @@ lists the copy's 3-D clips (LS1.6) as waiting on VID-1 (`STATUS_LATEST.md:47`). 
 renders meet VID-1's look is UNVERIFIED; a route 3 replay that differs leaves its clip undrawn and the run stands
 (`LS1_TASK_PLAN.md:1431-1437`). The record says which 3-D clips are pending.
 
+**Launch guard for the recipe fields (lead, 1 Dec 2026, after QC of job 0a).** `[trainer] side_overrides.strike` and
+`game_steps_per_run` in the three files carry the parent's values with a "FILL STEP (job 1)" comment, not a `FILL_`
+mark (the loader needs a table and a number), so `exploit.unfilled` does not stop a launch before job 1. Rule: no run of
+record launches before job 1 has filled all three files and they are hashed together (job 3); every launch passes
+`--expect-gates-sha256` with that hash, so a file launched before the fill is refused. Only the route 2 pilot (job 1)
+and the ceilings (jobs 0b, 2) run on the files before the hash.
+
 ## 6. The owner's decision R38: the two margins
 
 **What the reader does (`scripts/ste_ls1_read.py`).** Per side, each training pair gets a score per arm. Strike: the mean

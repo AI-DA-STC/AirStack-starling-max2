@@ -39,9 +39,10 @@ TASK_IDS: dict[str, tuple[str, ...]] = {
            "L0.6"),
     "L1": ("L1.0", "L1.1", "L1.2", "L1.3", "L1.4", "L1.5", "L1.6", "L1.7", "L1.8", "L1.9", "L1.10", "L1.11", "L1.12",
            "L1.13", "L1.14", "L1.15"),
-    "L2": ("L2.5", "L2.6", "L2.1", "L2.7"),   # in arrival order: L2.5 (24 Nov 2026, its CPU screen), L2.6, then L2.1 (1 Dec
-    # 2026, R65: the option B screen at 1.15 m, CPU), then L2.7 (1 Dec 2026, R68: the blocking game team-size ratio test);
-    # the other L2 IDs arrive with their caps
+    "L2": ("L2.5", "L2.6", "L2.1", "L2.7", "L2.8", "L2.10"),   # in arrival order: L2.5 (24 Nov 2026, its CPU screen),
+    # L2.6, then L2.1 (1 Dec 2026, R65: the option B screen at 1.15 m, CPU), then L2.7 (1 Dec 2026, R68: the blocking
+    # game team-size ratio test), then L2.8 (R70 points 1-2, CPU tooling) and L2.10 (2 Dec 2026, R70 point 4: the height
+    # scripts on tier 1 and tier 2); the other L2 IDs (L2.9) arrive with their caps
     # The L3-L6 pipeline check (owner, R23, 24 Nov 2026; spec ste_learning/drafts/L3_L6_PIPELINE_SPEC.md section 1)
     "L3": ("L3.1", "L3.2", "L3.3", "L3.4", "L3.5"),
     "L4": ("L4.1", "L4.2"),

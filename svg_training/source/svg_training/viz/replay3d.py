@@ -145,8 +145,10 @@ def _refuse_surviving_guard(cfg: GameCfg) -> None:
 
 
 def _collect(game, res, cfg: GameCfg, guards: int, strikes: int, keep: list[int], ticks_cap: int,
-             batch_games: int) -> Capture:
-    """Per-game numbers (as play_batch / play_cells report them) and one Trajectory per kept game."""
+             batch_games: int, unfinished: bool = False) -> Capture:
+    """Per-game numbers (as play_batch / play_cells report them) and one Trajectory per kept game. A kept game that did
+    not finish within the cap raises, unless ``unfinished`` (STE L2.10, ``exploit.play_cells(keep=...)``): then its
+    trajectory holds every tick played (end_step = the ticks played, outcome RUNNING, meta ``unfinished`` True)."""
     alive_strikes = game.alive[:, guards:].sum(dim=1)
     host = {"outcome": res.outcome, "end_step": res.end_step, "tags": game.tags,
             "strikes_left": torch.where(game.first_done, game.strikes_left, alive_strikes),
@@ -159,8 +161,11 @@ def _collect(game, res, cfg: GameCfg, guards: int, strikes: int, keep: list[int]
     trajs = []
     for k, g in enumerate(keep):
         end = int(per_game["end_step"][g])
-        if end == 0:
+        open_game = end == 0
+        if open_game and not unfinished:
             raise RuntimeError(f"game {g} did not finish within {ticks_cap} ticks")
+        if open_game:
+            end = pos.shape[0] - 1                      # every tick played (STE L2.10: a kept game cut by the clock)
         p, a = pos[: end + 1, k].copy(), alive[: end + 1, k].copy()
         for m in range(p.shape[1]):                     # a drone that is out: shown where it was last in the game
             last = p[0, m].copy()
@@ -176,15 +181,16 @@ def _collect(game, res, cfg: GameCfg, guards: int, strikes: int, keep: list[int]
             zone_centre_m=ar.zone_centre_m[g].detach().cpu().numpy().astype(np.float64),
             zone_radius_m=float(ar.zone_radius_m[g]), tag_radius_m=float(cfg.tag.radius_m),
             outcome=int(per_game["outcome"][g]), end_step=end,
-            meta={"global_index": int(g), "batch_games": int(batch_games)}))
+            meta={"global_index": int(g), "batch_games": int(batch_games), **({"unfinished": True} if open_game else {})}))
     return Capture(per_game, trajs)
 
 
 def capture_batch(cfg: GameCfg, size: str, cells: tuple, run: dict, keep: list[int],
-                  strike_start_dz_m: float = 0) -> Capture:
+                  strike_start_dz_m: float = 0, unfinished: bool = False) -> Capture:
     """Play one batch as ``sweep.play_batch`` does (same game, players, seeds, step cap, Strike start offset) and keep
     every step of the games ``keep`` (global indices: cell index x games per cell + game index). Refuses a game where a
-    tagged Guard may survive: the replay's banner and crosses assume one-for-one tags."""
+    tagged Guard may survive: the replay's banner and crosses assume one-for-one tags. ``unfinished`` (STE L2.10's
+    z_lift capture, a short clock): a kept game the clock cut is kept with every tick played (``_collect``)."""
     _refuse_surviving_guard(cfg)
     guards, strikes = sweep.parse_size(size)
     n, device, seed = int(run["games_per_cell"]), run["device"], int(run["seed"])
@@ -192,7 +198,7 @@ def capture_batch(cfg: GameCfg, size: str, cells: tuple, run: dict, keep: list[i
     guard = sweep.split_players(cells, "guard", cfg, n, device, seed)
     strike = sweep.split_players(cells, "strike", cfg, n, device, seed)
     res = play_match(game, guard, strike, max_steps=int(run["ticks_cap"]))
-    return _collect(game, res, cfg, guards, strikes, keep, int(run["ticks_cap"]), len(cells) * n)
+    return _collect(game, res, cfg, guards, strikes, keep, int(run["ticks_cap"]), len(cells) * n, unfinished=unfinished)
 
 
 def capture_trained(cfg: GameCfg, size: str, ref, cells: list, n: int, device: str, seed: int, ticks_cap: int,

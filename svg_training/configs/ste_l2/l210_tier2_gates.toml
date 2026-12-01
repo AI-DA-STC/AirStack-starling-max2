@@ -1,0 +1,121 @@
+# STE task L2.10 Height scripts on tier 1 and tier 2 (INFO; owner ruling R70 point 4): the TIER-2 gate file, written
+# before any run (STANDARDS section 7), in the format of scripts/ste_tier2_l210.py (every section and key required, an
+# unknown one refused). Spec, written before any run, with the reading: ste_learning/drafts/L2_10_SPEC.md. Reader:
+# scripts/ste_l210_read.py. Edit it only BEFORE its first launch; never after a result (a new pin = a new run folder).
+#
+# What it plays (spec "Route chosen"): one team size per Isaac process (one Isaac world per process), from the tier-1
+# run's own saved starts (the run of configs/ste_l2/l210_tier1_gates.toml, pinned below by sha256): per size the
+# reach-fires control (200 ticks), the stand-still control (600 ticks) and the main batch (2,400 ticks): the size's
+# 10 cells (the _z Guard script and its parent, five Strike scripts) plus one repeat cell (the _z Guard v
+# strike_straight again), 1,000 games a cell, so one world of 11 x 1,000 games. Tier 2 = the main game file with
+# [estimate_error] reset to off (the physics backend refuses it), backend "physics" and the nominal parameter file
+# (v1 but for the six state_error_* keys, T63's values, EXPLORATORY), in one replace call.
+#
+# Launch (after nvidia-smi and scripts/isaac_preflight.sh --approved-headless exit 0, alone on the GPU; spec "Order"):
+#   smoke (4v3, 100 ticks of every batch, 1,000 games):  scripts/ste_job.py launch --task L2.10 --gpu-h 0.10 ... --
+#     <python> scripts/ste_tier2_l210.py --settings configs/ste_l2/l210_tier2_gates.toml --size 4v3 --tier1-run
+#     runs/<date>_ste_l210_tier1 --run-dir runs/<date>_ste_l210_smoke --cap-h 0.10 --max-ticks 100 --headless
+#   each size:  ... --size <S> --run-dir runs/<date>_ste_l210_t2_<S> --cap-h <[job] cap_h of S> --rates-from
+#     runs/<date>_ste_l210_smoke --headless
+# with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True. A run of record needs the smoke's folder (--rates-from): every
+# smoke control PASS (C-1a, no non-finite value, memory guard) and its measured seconds per tick for the launch check.
+#
+# Run notes: never suspend the machine during a GPU job. Simulator: training simulator, tier 2 (the same command chain
+# driving the Isaac Lab 2.3.2 rigid-body Starling in PhysX, PX4 1.14 cascade copy, SIM-ONLY yaw gains); tag off.
+# Results are "observed in the training simulator".
+
+[run]
+task = "L2.10"
+kind = "INFO"
+position_noise = "on"              # R70 point 1; tier 2's noise is the parameter file's state_error_* (driver-checked)
+noiseless_game_files = ["reach", "blocking"]   # reach: control batches only; blocking: never played (condition reference)
+seed = 110000                      # the tier-1 run's seed; the players' seeds + 101 / + 202 as tier 1
+games_per_cell = 1000              # = the tier-1 run's games per cell (spec "Cells and starts")
+ticks_cap = 2400                   # the main batch: the game length (120 s)
+device = "cuda"
+cap_check_every_ticks = 100
+
+[job]
+# Per-size caps in effective GPU-hours (spec "Memory and GPU-hours": worst case = laptop rates x 1.5, x 1.1, + the
+# fixed seconds); --cap-h must equal the size's cap (a smoke: at most smoke_cap_h). The L2.10 task cap (1.6 GPU-h,
+# configs/ste_learning.toml) holds these, the smoke and the 3-D clips job.
+cap_h = { "2v1" = 0.24, "3v2" = 0.32, "4v3" = 0.52 }
+smoke_cap_h = 0.10
+smoke_size = "4v3"                 # the smoke plays the largest size (spec "Order and stop rules" 4)
+smoke_ticks = 100                  # the smoke plays this many ticks of every batch
+
+[games]
+main = { file = "configs/ste_l2/blocking_1p15_noise.toml", sha256 = "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf" }
+reach = { file = "configs/ste_l011/zone_2p4_tag_off.toml", sha256 = "86613ffd577fa58f56d865d5527d145a181cfa55335a227d583f83933c60ccd7" }
+blocking = { file = "configs/ste_l2/ratio_1p15_tag_off.toml", sha256 = "13519bc746484b022bb4641975b7cae42b8567228de61e874278440f743ba181" }
+
+[params]
+# off: v1 (every state_error_* 0), the condition check's reference; nominal: the one tier 2 plays.
+off = { file = "params/starling_physics_v1.toml", sha256 = "e8968026995b5507a49744a78bc7a97cfc115f89a588bbe3e139b5b42de4bf06" }
+nominal = { file = "params/starling_physics_v1_nominal.toml", sha256 = "9963e39fbca08916a1ca68eda102a24750e47817f85fe53135519be56fb0ddcd" }
+
+[tier1]
+gates = "configs/ste_l2/l210_tier1_gates.toml"
+sha256 = "3024cc98c7fa5b5aee5fee8e04ea33a4f98b9ed0d4f4004b50c729ec7f49b585"
+main_groups = { "2v1" = "m2v1", "3v2" = "m3v2", "4v3" = "m4v3" }       # the starts and the tier-1 holds (readings 1-5)
+true_groups = { "2v1" = "t2v1", "3v2" = "t3v2", "4v3" = "t4v3" }       # the true-state INFO arm
+
+[cells]
+# Per size: the _z Guard script first, then its parent; the main batch is every Guard x every Strike (in this order),
+# then the repeat cell (the _z Guard v repeat_strike).
+guards = { "2v1" = ["guard_mirror_z", "guard_mirror"], "3v2" = ["guard_field_z", "guard_field"], "4v3" = ["guard_field_z", "guard_field"] }
+strikes = ["strike_straight", "strike_high", "strike_low", "strike_late_low", "strike_late_high"]
+repeat_strike = "strike_straight"
+keep_games = 32                    # every tick of the first 32 games of every cell (the clips, z_lift on tier 2)
+
+[controls]
+# Gated: a FAIL stops the job (exit 6, terminal) and the reader writes no word.
+reach_ticks = 200                  # reach_fires_<size>: zero v strike_straight on the reach file's physics form, tiled
+stand_ticks = 600                  # stand_still_<size>: both Guard scripts v zero (alternating over the 11 cells)
+agree_strike = "strike_high"       # C-1a before every tier-2 batch: the size's _z Guard v this, 20 ticks, <= 0.02 m
+agree_ticks = 20                   # (L0.13's ticks and limit; tier2_train.physics_agreement on the run's world)
+agree_max_m = 0.02
+agree_seed = 130102                # L0.13's train_seed: the C-1a game's own starts (never the scoring starts)
+# z_lift (the reader's, both tiers): the median over games of the live Guard drones' mean height at tick 40 (2.0 s)
+z_lift_tick = 40
+z_lift_high_min_m = 1.40           # the _z Guard v strike_high at least this
+z_lift_low_max_m = 1.00            # the _z Guard v strike_low at most this
+z_lift_parent_m = 1.20             # both parents within this +- the tolerance (the start height; parents never climb)
+z_lift_parent_tol_m = 0.05
+
+[memory]
+# The memory guard (spec "Order and stop rules"): device-wide memory after a batch (nvidia-smi) + margin <= limit;
+# gated in a smoke (its 100 ticks hold about 1/24 of the full capture: the margin covers the rest and the allocator),
+# recorded (INFO) in a run of record. The limit is the laptop's (12 GB card, the desktop's ~1.6 GB); conservative on
+# the RTX 5090 (32 GB), where the run is planned.
+limit_gb = 10.5
+smoke_margin_gb = 0.5
+alloc_conf = "expandable_segments:True"   # PYTORCH_CUDA_ALLOC_CONF the launch should set (recorded per run)
+
+[projection]
+# Laptop RTX 5070 Ti fallback rates (spec "Rates", PROPOSED): seconds per batch tick of an 11,000-game world, scaled
+# from T64 and T48 by drone count, 4v3 x 1.4 for the filter load. The conservative fallback: a run of record uses the
+# smoke's measured seconds per tick (the largest over its batches; another size scaled by the table's ratio). Worst
+# case = fixed_s + safety_factor x rate_margin x rate x the size's ticks (200 + 600 + 2,400).
+fallback_s_per_tick = { "2v1" = 0.13, "3v2" = 0.19, "4v3" = 0.32 }
+rate_margin = 1.5
+safety_factor = 1.1
+fixed_s = 150                      # per process: Isaac start, the world, three C-1a (T64: about 75 s)
+
+[clips]
+# The pick rule (fixed now, spec "Videos"): per size, the _z cells in order of tier-2 holds, lowest first (ties: the
+# Strike order above); the first cell whose kept games hold both outcomes gives its lowest-index hold and lowest-index
+# reach; failing that, the same over the parent cells; then any kept game of the other outcome at that size; none:
+# "not among the kept games". 2-D by the reader (viz/replay.render_replay, height panel); 3-D by its own job.
+speed = 8                          # game steps per drawn frame: at 10 frames/s, 4 x real time
+fps = 10
+dpi = 50
+tick_stride_3d = 4                 # 3-D holds drawn at every 4th tick (lead's call, OPEN), the speed in the caption
+
+[reading]
+# INFO; words fixed now (spec "Reading"); Wilson 95 %.
+t13_gap = 0.10                     # reading 1: L2.6's words (> 0.10 "differs by more than T13's 0.10")
+owner_flag_gap = -0.10             # reading 4: tier 2 minus tier 1 <= this (boundary included) on the _z Guard ...
+owner_flag_strikes = ["strike_high", "strike_low"]   # ... against these: the owner hears before L2.9 launches
+defended_line = 0.5                # reading 5: T114's "defended" (the Wilson lower bound at least 50 %)
+defended_on = "wilson_low"

@@ -43,7 +43,10 @@ L1_TASK_CAP_GPU_H = {"L1.0": 0.5, "L1.1": 0.4, "L1.2": 0.0, "L1.3": 0.0, "L1.4":
 # its CPU screen at the 1.15 m tag (spec ste_learning/drafts/OPTB_1P15_SPEC.md) launches through scripts/ste_job.py.
 # 1 Dec 2026 (the R68 ratio test builder, for the lead to keep or drop): L2.7 (blocking game team-size ratio test) with
 # 1.2 GPU-h, its GPU test's worst case 1.02 h from a measured probe (spec ste_learning/drafts/RATIO_TEST_SPEC.md).
-L2_TASK_CAP_GPU_H = {"L2.5": 0.5, "L2.6": 1.5, "L2.1": 0.0, "L2.7": 1.2}
+# 2 Dec 2026 (the L2.10 builder, for the lead to keep or drop): L2.8 (R70 points 1-2, CPU) with 0.0 and L2.10 (R70 point
+# 4, spec ste_learning/drafts/L2_10_SPEC.md) with the owner-approved 1.6; L2.6 lowered to 0.2 (done, 0.145 used, T71) so
+# that the task caps stay within the 13.0.
+L2_TASK_CAP_GPU_H = {"L2.5": 0.5, "L2.6": 0.2, "L2.1": 0.0, "L2.7": 1.2, "L2.8": 0.0, "L2.10": 1.6}
 # The L3-L6 pipeline check (owner, 24 Nov 2026, R23: cap 20 GPU-h, FIXED); the task split is the builder's for the lead
 # (spec ste_learning/drafts/L3_L6_PIPELINE_SPEC.md section 1), each PROPOSED; the caps add up to 11.4, the rest unallocated.
 L3_L6_CAP_GPU_H = 20.0
@@ -113,8 +116,11 @@ def test_the_l1_and_l2_budget_of_gate_g0():
     assert type(later.phase_cap_gpu_h) is float and all(type(cap) is float for _, cap in later.task_cap_gpu_h)
     assert TASK_IDS["L1"] == tuple(L1_TASK_CAP_GPU_H) and TASK_IDS["L2"] == tuple(L2_TASK_CAP_GPU_H)   # L2.5 first
     assert list(tomllib.loads(GOOD)["budget_l1_l2"]["task_cap_gpu_h"]) == list(TASK_IDS["L1"] + TASK_IDS["L2"])   # order
-    assert later.task_caps_total_gpu_h() == 12.3 <= later.phase_cap_gpu_h   # decimal: L1 9.1 + L2.5 0.5 + L2.6 1.5 + L2.7 1.2
-    assert cfg.budget_of("L2.6") is later and cfg.cap_gpu_h("L2.6") == 1.5 and phase_of("L2.6") == "L2"
+    assert later.task_caps_total_gpu_h() == 12.6 <= later.phase_cap_gpu_h   # decimal: L1 9.1 + L2.5 0.5 + L2.6 0.2 + L2.7 1.2
+    # + L2.8 0.0 + L2.10 1.6
+    assert cfg.budget_of("L2.6") is later and cfg.cap_gpu_h("L2.6") == 0.2 and phase_of("L2.6") == "L2"
+    assert cfg.budget_of("L2.10") is later and cfg.cap_gpu_h("L2.10") == 1.6 and phase_of("L2.10") == "L2"
+    assert cfg.budget_of("L2.8") is later and cfg.cap_gpu_h("L2.8") == 0.0 and phase_of("L2.8") == "L2"
     assert cfg.budget_of("L2.5") is later and cfg.cap_gpu_h("L2.5") == 0.5 and phase_of("L2.5") == "L2"
     assert cfg.budget_of("L2.1") is later and cfg.cap_gpu_h("L2.1") == 0.0 and phase_of("L2.1") == "L2"   # CPU screen
     assert cfg.budget_of("L2.7") is later and cfg.cap_gpu_h("L2.7") == 1.2 and phase_of("L2.7") == "L2"   # R68 ratio test
@@ -421,12 +427,12 @@ def test_a_later_budget_section_is_checked(tmp_path):
         ("phase_cap_gpu_h = 13.0", "phase_cap_gpu_h = 13", r"budget_l1_l2\.phase_cap_gpu_h"),
         ("phase_cap_gpu_h = 13.0", "phase_cap_gpu_h = -13.0", r"budget_l1_l2\.phase_cap_gpu_h"),
         ('"L1.9" = 1.6', '"L1.9" = 2', r"budget_l1_l2\.task_cap_gpu_h.*L1\.9"),
-        ('"L1.9" = 1.6', '"L1.9" = 2.4', r"task caps add up to 13\.1 .*budget_l1_l2\.phase_cap_gpu_h = 13\.0"),
+        ('"L1.9" = 1.6', '"L1.9" = 2.1', r"task caps add up to 13\.1 .*budget_l1_l2\.phase_cap_gpu_h = 13\.0"),
     ]
     for old, new, match in cases:
         with pytest.raises(ValueError, match=match):
             load_ste_learning(changed(tmp_path, old, new))
-    exactly = load_ste_learning(changed(tmp_path, '"L1.9" = 1.6', '"L1.9" = 2.3'))[0]      # exactly 13.0 (with L2.5's 0.5, L2.6's 1.5, L2.7's 1.2): allowed
+    exactly = load_ste_learning(changed(tmp_path, '"L1.9" = 1.6', '"L1.9" = 2.0'))[0]      # exactly 13.0 (with L2.5's 0.5, L2.6's 0.2, L2.7's 1.2, L2.8's 0.0, L2.10's 1.6): allowed
     assert exactly.budget_in_work().task_caps_total_gpu_h() == 13.0
 
 

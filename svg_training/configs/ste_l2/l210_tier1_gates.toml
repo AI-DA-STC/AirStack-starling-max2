@@ -1,0 +1,283 @@
+# STE task L2.10 Height scripts on tier 1 and tier 2 (INFO; owner ruling R70 point 4): the TIER-1 gate file, written
+# before any run (STANDARDS section 7), in the sweep driver's format (scripts/ste_sweep_l011.py, logic ste/sweep.py).
+# Spec, written before any run, with the reading: ste_learning/drafts/L2_10_SPEC.md. The tier-2 gate file
+# (configs/ste_l2/l210_tier2_gates.toml) pins this file's sha256 and plays this run's own starts; the reader is
+# scripts/ste_l210_read.py. Edit it only BEFORE its first launch; never after a result (a new pin = a new run folder).
+#
+# What it plays (spec "Cells and starts"): the height-matching Guard scripts and their parents against five Strike
+# scripts at 2v1 (guard_mirror_z, guard_mirror), 3v2 and 4v3 (guard_field_z, guard_field): 30 main cells of 1,000
+# games on the main noise file (the commander reads the estimate), the same 30 cells on the true-state INFO arm, and the
+# known-answer controls. Starts: the sweep's own paired draw per size (ste/sweep.py SweepGame: one draw of 1,000 starts
+# from the game seed 110000 on the run's device, tiled over the cells), drawn on the CPU: new starts, not T114's CUDA
+# draw. Every group of one size (controls, main, true arm) meets the same starts (control paired_starts).
+#
+# Device and time: device "cpu" (CPU job, 0 GPU-h): scripts/ste_job.py launch --task L2.10 --gpu-h 0 ... -- <python>
+# scripts/ste_sweep_l011.py --gates configs/ste_l2/l210_tier1_gates.toml --run-dir runs/<date>_ste_l210_tier1
+# --cap-h 2.0 --no-clips; launch with OMP_NUM_THREADS=8 MKL_NUM_THREADS=8, not beside a GPU job (spec "Order"). --cap-h
+# is the effective-hour cap of the job (the CPU's, not GPU-hours). Projection rates below: PROPOSED from T113's CPU
+# measurement (RTX 5090 workstation CPU, 8 threads, 12 cells x 1,000 games 3v3: 0.107 s per batch tick, 8.9 us per
+# game-tick), scaled to 10,000 games by drone count, 4v3 x 2.2 for the blocking game's filter load (T114 tier 1, spec
+# "Rates"), then x 1.5 and rounded up; this machine's CPU UNVERIFIED. WORST CASE (every batch to its clock, a one-cell
+# control batch charged at its size's full rate): about 4,430 s x 1.1 = 4,880 s = 1.36 h <= 2.0 h. EXPECTED: about
+# 0.5-1 h wall. The driver re-times each size from its own batches.
+#
+# R70 (STE L2.8a): position noise on; the noiseless files are played only by controls (the K1 known answer on the
+# noiseless blocking file, and reach fires on T114's zone 2.4 m file). Simulator: training simulator, tier 1 (fast
+# engine), Starling layer on: commander copy, safety filter on every pair (1000 sweeps, check every 8), fitted PX4
+# response (exploratory); tag off. Results are "observed in the training simulator".
+
+[run]
+task = "L2.10"
+kind = "INFO"
+seed = 110000                      # T114's game seed (players seed + 101 / + 202); the CPU draw gives new starts
+games_per_cell = 1000              # L2.6's resolution; VALIDATION_QC section 0 rule 2
+cells_per_batch = 10               # a size's 10 cells (2 Guard x 5 Strike scripts) in one batch
+ticks_cap = 2400                   # = the game length (120 s of 0.05 s ticks): no game is cut short
+device = "cpu"                     # replays are exact on the CPU; 0 GPU-h; cannot slow the Isaac jobs (spec "Route")
+cap_check_every_ticks = 100
+require_projection = true
+position_noise = "on"              # R70 point 1: every gated run plays with tier 1's nominal position noise
+noiseless_game_files = ["k1", "reach"]   # control groups only: K1 (T114's noiseless game) and reach fires (T114's control game)
+
+[players]
+guards = ["guard_mirror_z", "guard_mirror", "guard_field_z", "guard_field"]
+strikes = ["strike_straight", "strike_high", "strike_low", "strike_late_low", "strike_late_high"]
+one_strike_duplicates = ["strike_sacrifice", "strike_converge"]   # not played here (none of the five is a duplicate)
+z_up_info = ["strike_high", "strike_low", "strike_late_low", "strike_late_high"]   # L2.8c: the late scripts join
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+multi_guard_labels = {}
+
+[games]
+# The game files and their sha256 (tests/test_ste_l210.py keeps these equal to the files).
+main = { file = "configs/ste_l2/blocking_1p15_noise.toml", sha256 = "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf" }
+true = { file = "configs/ste_l2/blocking_1p15_noise_true.toml", sha256 = "f499e7a729e0b45fc1b21a74abd6333d16779888771c9ace792aaabe804085e2" }
+k1 = { file = "configs/ste_l2/ratio_1p15_tag_off.toml", sha256 = "13519bc746484b022bb4641975b7cae42b8567228de61e874278440f743ba181" }
+reach = { file = "configs/ste_l011/zone_2p4_tag_off.toml", sha256 = "86613ffd577fa58f56d865d5527d145a181cfa55335a227d583f83933c60ccd7" }
+
+[confounds]
+ring_outside_zone_m = 0.3
+zone_2p4 = "not screened here; the zone 2.4 m game file is used only by the reach_fires controls (tag off)"
+arena_7p5 = "not screened here (the 6.5 m lab arena only)"
+height_offset_cell = "not screened here; tier 1's vertical response is not fitted (z_up_info), the reason for tier 2"
+
+# ------------------------------------------------------------------------------------------------ groups, in run order
+# Controls first (cheap; K1 before any main batch), then the main arm m<size>, the same-seed replay of m2v1, then the
+# true-state INFO arm t<size>. Every group is protected: none is cut.
+
+[[groups]]
+name = "ctl_reach_fires_2v1"
+role = "control"
+control = "reach_fires"
+game = "reach"
+size = "2v1"
+guards = ["zero"]
+strikes = ["strike_straight"]
+ticks = 200
+
+[[groups]]
+name = "ctl_reach_fires_3v2"
+role = "control"
+control = "reach_fires"
+game = "reach"
+size = "3v2"
+guards = ["zero"]
+strikes = ["strike_straight"]
+ticks = 200
+
+[[groups]]
+name = "ctl_reach_fires_4v3"
+role = "control"
+control = "reach_fires"
+game = "reach"
+size = "4v3"
+guards = ["zero"]
+strikes = ["strike_straight"]
+ticks = 200
+
+[[groups]]
+name = "ctl_stand_still_2v1"
+role = "control"
+control = "stand_still_never_reaches"
+game = "main"
+size = "2v1"
+guards = ["guard_mirror_z", "guard_mirror"]
+strikes = ["zero"]
+ticks = 600
+
+[[groups]]
+name = "ctl_stand_still_3v2"
+role = "control"
+control = "stand_still_never_reaches"
+game = "main"
+size = "3v2"
+guards = ["guard_field_z", "guard_field"]
+strikes = ["zero"]
+ticks = 600
+
+[[groups]]
+name = "ctl_stand_still_4v3"
+role = "control"
+control = "stand_still_never_reaches"
+game = "main"
+size = "4v3"
+guards = ["guard_field_z", "guard_field"]
+strikes = ["zero"]
+ticks = 600
+
+# K1 (L2.8c, spec "K1 bands"): a T114 cell on the noiseless blocking file, its own seed and this run's CPU starts draw;
+# band = T114's count +- 3 SD of the difference between two 1,000-game draws (sqrt 2 x the binomial SD); the
+# 0-of-1,000 cell keeps 0-5.
+[[groups]]
+name = "ctl_k1_2v1"
+role = "control"
+control = "cell_count_band"
+game = "k1"
+size = "2v1"
+guards = ["guard_mirror"]
+strikes = ["strike_high"]
+expect_min = 0                     # T114 0 of 1,000 (L2.8c)
+expect_max = 5
+
+[[groups]]
+name = "ctl_k1_3v2"
+role = "control"
+control = "cell_count_band"
+game = "k1"
+size = "3v2"
+guards = ["guard_field"]
+strikes = ["strike_straight"]
+expect_min = 766                   # T114 818 +- 52 (binomial SD 12.2, x sqrt 2 x 3)
+expect_max = 870
+
+[[groups]]
+name = "ctl_k1_4v3"
+role = "control"
+control = "cell_count_band"
+game = "k1"
+size = "4v3"
+guards = ["guard_field"]
+strikes = ["strike_straight"]
+expect_min = 585                   # T114 649 +- 64 (binomial SD 15.1, x sqrt 2 x 3)
+expect_max = 713
+
+[[groups]]
+name = "m2v1"
+role = "sweep"
+factor = "height scripts, main noise file"
+level = "2 Guard v 1 Strike, blocking game (tag off), commander reads the estimate"
+game = "main"
+size = "2v1"
+guards = ["guard_mirror_z", "guard_mirror"]
+strikes = "all"
+
+[[groups]]
+name = "m3v2"
+role = "sweep"
+factor = "height scripts, main noise file"
+level = "3 Guard v 2 Strike, blocking game (tag off), commander reads the estimate"
+game = "main"
+size = "3v2"
+guards = ["guard_field_z", "guard_field"]
+strikes = "all"
+
+[[groups]]
+name = "m4v3"
+role = "sweep"
+factor = "height scripts, main noise file"
+level = "4 Guard v 3 Strike, blocking game (tag off), commander reads the estimate"
+game = "main"
+size = "4v3"
+guards = ["guard_field_z", "guard_field"]
+strikes = "all"
+
+[[groups]]
+name = "ctl_same_seed"
+role = "control"
+control = "same_seed_twice"
+of_group = "m2v1"
+of_batch = 0
+
+[[groups]]
+name = "t2v1"
+role = "sweep"
+factor = "height scripts, true-state INFO arm"
+level = "2 Guard v 1 Strike, blocking game (tag off), commander reads the true state"
+game = "true"
+size = "2v1"
+guards = ["guard_mirror_z", "guard_mirror"]
+strikes = "all"
+
+[[groups]]
+name = "t3v2"
+role = "sweep"
+factor = "height scripts, true-state INFO arm"
+level = "3 Guard v 2 Strike, blocking game (tag off), commander reads the true state"
+game = "true"
+size = "3v2"
+guards = ["guard_field_z", "guard_field"]
+strikes = "all"
+
+[[groups]]
+name = "t4v3"
+role = "sweep"
+factor = "height scripts, true-state INFO arm"
+level = "4 Guard v 3 Strike, blocking game (tag off), commander reads the true state"
+game = "true"
+size = "4v3"
+guards = ["guard_field_z", "guard_field"]
+strikes = "all"
+
+# ------------------------------------------------------------------------------------------------ the cut
+[cut]
+protected = ["ctl_reach_fires_2v1", "ctl_reach_fires_3v2", "ctl_reach_fires_4v3", "ctl_stand_still_2v1", "ctl_stand_still_3v2", "ctl_stand_still_4v3", "ctl_k1_2v1", "ctl_k1_3v2", "ctl_k1_4v3", "m2v1", "m3v2", "m4v3", "ctl_same_seed", "t2v1", "t3v2", "t4v3"]
+safety_factor = 1.1
+
+[projection.seconds_per_batch_tick]
+# CPU, 10 cells x 1,000 games (header): T113's 8.9 us per game-tick scaled, x 1.5, rounded up. PROPOSED.
+"2v1" = 0.08
+"3v2" = 0.12
+"4v3" = 0.33
+
+# ------------------------------------------------------------------------------------------------ the controls
+[controls]
+# Known answers; a failure stops the run (exit 6 CONTROL_FAILED, terminal). no_tags: the tag is off, so never a tag.
+# On the CPU the same-seed control is exact (game for game).
+stop_on_fail = true
+same_seed_closest_tol_m = 1e-6
+global_checks = ["tags_one_for_one", "paired_starts", "no_nonfinite_actions", "no_tags"]
+
+# ------------------------------------------------------------------------------------------------ the shortlist (format only)
+[shortlist]
+# Required by the format; nothing is chosen from it. The L2.10 reading is the reader's (scripts/ste_l210_read.py, from
+# the tier-2 gate file's [reading]).
+always = []
+info_reference = {}
+candidates = ["m2v1", "m3v2", "m4v3"]
+report_only = ["t2v1", "t3v2", "t4v3"]
+max_variants = 3
+trivial_at = 0.8
+tie_window_games = 50
+tie_breaks = ["lab_arena_first", "larger_zone_tag_margin", "lower_guard_survives", "run_order"]
+
+# ------------------------------------------------------------------------------------------------ videos (STANDARDS section 8)
+[clips]
+# No tier-1 clips: L2.10's clips are tier 2's counted games (2-D by the reader, 3-D by its own job after the reader;
+# spec "Videos"). The format's keys stay.
+cells = []
+group = "m2v1"
+games = 2
+seed = 680000
+max_ticks = 2400
+speed = 8
+fps = 10
+dpi = 50
+reserve_s = 0
+
+# ------------------------------------------------------------------------------------------------ the pilot (not run)
+[pilot]
+# Required by the format; no pilot (CPU job; the driver re-times each size from its own batches).
+sizes = ["2v1"]
+cells_per_batch = [10]
+ticks = 120
+warmup_ticks = 20
+guard_order = ["guard_mirror_z", "guard_mirror", "guard_field_z", "guard_field"]

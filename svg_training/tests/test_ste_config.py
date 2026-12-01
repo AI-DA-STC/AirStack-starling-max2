@@ -51,10 +51,10 @@ L3_L6_TASK_CAP_GPU_H = {"L3.1": 0.3, "L3.2": 0.4, "L3.3": 0.6, "L3.4": 1.0, "L3.
 # [budget_ls] for every stage of the route, 200 GPU-h because the launcher needs a number. LS1.4's 5.5 is the owner's
 # (R43, raised by R57 on 28 Nov 2026); LS1.0's 1.0 (measured smoke) and LS1.2's 2.0 (the smoke and the read on the GPU, R62 and R63; the
 # LS1-R build's GPU smokes, 30 Nov), LS1.1's 3.0 (the timing smoke, two teams side by side) and LS1.6's 0.3 are the lead's (PROPOSED, under R39); the CPU tasks
-# ask nothing. A cap the owner moves changes this dict and the 11.8 of test_the_route_3_budget in the same commit
+# ask nothing. A cap the owner moves changes this dict and the 12.8 of test_the_route_3_budget in the same commit
 # (LS1_TASK_PLAN.md section 6).
 LS1_CAP_GPU_H = 200.0
-LS1_TASK_CAP_GPU_H = {"LS1.0": 1.0, "LS1.1": 3.0, "LS1.2": 2.0, "LS1.3": 0.0, "LS1.4": 5.5, "LS1.5": 0.0, "LS1.6": 0.3}
+LS1_TASK_CAP_GPU_H = {"LS1.0": 1.0, "LS1.1": 3.0, "LS1.2": 2.0, "LS1.3": 0.0, "LS1.4": 6.5, "LS1.5": 0.0, "LS1.6": 0.3}
 
 GOOD = SETTINGS_FILE.read_text()
 
@@ -624,8 +624,8 @@ def test_the_route_3_budget():
     assert type(route.phase_cap_gpu_h) is float and all(type(cap) is float for _, cap in route.task_cap_gpu_h)
     assert TASK_IDS["LS"] == tuple(LS1_TASK_CAP_GPU_H)
     assert list(tomllib.loads(GOOD)["budget_ls"]["task_cap_gpu_h"]) == list(TASK_IDS["LS"])      # the file's order
-    assert route.task_caps_total_gpu_h() == 11.8 <= route.phase_cap_gpu_h      # moves with LS1_TASK_CAP_GPU_H (section 6)
-    assert cfg.budget_of("LS1.4") is route and cfg.cap_gpu_h("LS1.4") == 5.5 and phase_of("LS1.4") == "LS"
+    assert route.task_caps_total_gpu_h() == 12.8 <= route.phase_cap_gpu_h      # moves with LS1_TASK_CAP_GPU_H (section 6)
+    assert cfg.budget_of("LS1.4") is route and cfg.cap_gpu_h("LS1.4") == 6.5 and phase_of("LS1.4") == "LS"
     assert cfg.budget_of("LS1.0") is route and phase_of("LS1.6") == "LS"
     assert cfg.later_budgets[0].section == "budget_l1_l2" and cfg.later_budgets[1].section == "budget_l3_l4_l5_l6"
     assert cfg.track.phase == "L1" and cfg.budget_in_work().section == "budget_l1_l2"

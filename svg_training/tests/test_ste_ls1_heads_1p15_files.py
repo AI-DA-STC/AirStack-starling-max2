@@ -195,7 +195,7 @@ def test_the_task_is_ls14_in_the_route_budget():
     for path in NEW.values():
         g = exploit.load_gates(path)
         assert cfg.budget_of(g.run["task"]).section == "budget_ls"
-        assert cfg.cap_gpu_h(g.run["task"]) == 5.5                               # R57
+        assert cfg.cap_gpu_h(g.run["task"]) == 6.5                               # R66 (was 5.5, R57)
 
 
 def test_the_run0_mark_is_r58s_and_above_the_untrained_cell():

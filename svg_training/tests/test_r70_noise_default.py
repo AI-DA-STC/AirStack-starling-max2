@@ -277,3 +277,24 @@ def test_a_frozen_gate_file_named_by_a_new_one_is_checked_under_the_naming_rule(
         assert noise_rule.scan_gate_file(gate, ROOT) == []
         gate.write_text(f'[run]\nposition_noise = "noiseless"\n[source]\nskills_gates = "{frozen}"\n')
         assert noise_rule.scan_gate_file(gate, ROOT) == []
+
+
+# ================================================================================================ HG gate files (B2)
+HG = ROOT / "configs" / "ste_hg"
+
+
+def test_every_hg_gate_file_says_noise_on_and_plays_only_noisy_games():
+    """R70 point 5 route 1 training (spec ste_learning/drafts/TRAIN_HG_SPEC.md section 5, build item B2): every
+    ``configs/ste_hg/*_gates.toml`` says ``[run] position_noise = "on"``, lists no noiseless file, passes the scan, and
+    the route 1 driver's own check (``ste/exploit.noise_problems``) finds nothing. The folder is written by build item
+    B10; until then there is nothing to check, and once it exists it must hold gate files."""
+    from svg_training.ste import exploit
+    files = sorted(HG.glob("*_gates.toml")) if HG.is_dir() else []
+    if HG.is_dir():
+        assert files, f"{HG} holds no *_gates.toml"
+    for path in files:
+        run = _toml(path)["run"]
+        assert run.get(noise_rule.POSITION_NOISE_KEY) == noise_rule.NOISE_ON, path.name
+        assert noise_rule.NOISELESS_FILES_KEY not in run, path.name
+        assert noise_rule.scan_gate_file(path, ROOT) == [], path.name
+        assert exploit.noise_problems(exploit.load_gates(path)) == [], path.name

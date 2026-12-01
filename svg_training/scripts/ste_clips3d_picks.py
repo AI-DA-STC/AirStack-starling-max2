@@ -1,0 +1,486 @@
+#!/usr/bin/env python
+"""3-D Isaac Lab clips of a list of picked games (a pick file), with the VID-1 look: two cameras (top view, 3-D view),
+MP4 and GIF each, the overlay, legend, tag crosses and result banner of ``scripts/ste_l5_clips3d.py``, settings from
+``configs/ste_video.toml``. Visual tooling: no gate, no record, no ledger row besides the launcher's GPU-hours.
+
+    unset PYTHONPATH
+    # CPU, writes nothing: the checks, the clip names, the strides and the GPU-hour ask
+    PYTHONPATH=source <python> scripts/ste_clips3d_picks.py --picks <pick file> --out <folder> --plan-only
+    # after nvidia-smi; the script runs scripts/isaac_preflight.sh --approved-headless --allow-siblings itself before
+    # each Isaac launch; through the launcher (GPU-h logged), --run-dir = --out:
+    scripts/ste_job.py launch --task <task> --name <job> --run-dir <out> --min-s 60 --gpu-h <ask> -- \\
+        env PYTHONPATH=source <python> scripts/ste_clips3d_picks.py --picks <pick file> --out <out>
+
+**The pick file** (JSON, as an L2.10 reader writes it): ``what``, ``tick_stride`` (a whole number >= 1) and
+``trajectories``, a list of ``{size, outcome, guard, strike, game, npz}``: the size ``<guards>v<strikes>``, the outcome
+``hold`` or ``reach``, the two scripts, the game index and a ``viz/replay3d`` trajectory file (``pos_m`` (T+1, n, 3),
+``yaw_rad``, ``alive``, ``zone_centre_m``, with its ``.json`` beside it). The npz paths are relative to
+``svg_training/`` and resolved against the working folder (run from ``svg_training/``). Every game is checked before
+Isaac starts: the file and its ``.json`` exist and load, the drone count is the size's, the outcome is the pick's, and
+the trajectory's own size, scripts and game (when it records them) are the pick's. Anything else: refused, exit 2,
+nothing written.
+
+**Tick stride.** A hold runs to the game's cap (2,400 ticks = 120 s), so a hold is drawn every ``tick_stride``-th tick
+(the pick file's; ``--stride-holds N`` sets another), the last tick always kept; a reach is drawn every tick. The MP4
+plays one drawn frame per playback frame, so its speed is ``speed_x`` x the stride (0.5 x 4 = 2x real time); the
+caption says so. The GIF is time-compressed further as in ``ste_l5_clips3d.py`` (``gif_ticks`` under
+``GIF_FRAME_CAPS``, its own speed in its caption); the clock shows the game time of the drawn tick.
+
+**Drawn** with ``scripts/make_ste_3d.py``'s ``render`` in an Isaac child process (headless, cameras on; through
+``ste_l5_clips3d.render_stage``), one Isaac launch per arena (the renderer draws one arena per launch: games of
+different sizes are separate launches). The drawn frames of each game are written first as a trajectory under
+``<out>/work/frames/<stem>.npz`` (every stride-th tick; its ``end_step`` counts drawn frames, ``meta.end_tick`` and
+``meta.tick_stride`` give the game's ticks). Clips: ``<out>/<size>_<outcome>_<guard>_v_<strike>_g<game>_{top,3d}.
+{mp4,gif}``, a ``README.md`` listing them and ``clips3d_picks.json`` (the picks, the strides, the files; ``complete:
+true`` written last). Nothing is written outside ``--out`` (no bytecode cache beside the scripts either).
+
+Exit codes: 0 done (a clip that failed to encode is listed in ``clips3d_picks.json``); 2 refused (a bad pick file, a
+missing or mismatched game, a finished ``--out``); 3 the render failed or no clip at all was encoded; 11 the GPU is busy
+(the preflight's code). Observed in the training simulator; not a flight."""
+from __future__ import annotations
+
+import sys
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True           # nothing beside the scripts: no __pycache__ (the render child: env below)
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import re  # noqa: E402
+import time  # noqa: E402
+import traceback  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "source"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import numpy as np  # noqa: E402
+
+import make_ste_3d as m3  # noqa: E402
+import ste_l5_clips3d as l5  # noqa: E402
+from ste_l5_clips3d import (EXIT_DONE, EXIT_GPU_BUSY, EXIT_REFUSED, EXIT_RENDER, GIF_FRAME_CAPS,  # noqa: E402
+                            Refused, fit_gif, gif_ticks, stream_mp4)
+from svg_training.core.game_config import TICK_S  # noqa: E402
+from svg_training.core.rewards import GUARD_WIN, STRIKE_WIN  # noqa: E402
+from svg_training.viz import replay3d as r3  # noqa: E402
+
+render_stage = l5.render_stage               # preflight + Isaac child (make_ste_3d.render); tests replace it
+MANIFEST = "clips3d_picks.json"
+OUTCOMES = {"hold": GUARD_WIN, "reach": STRIKE_WIN}
+SIZE_RE = re.compile(r"^(\d+)v(\d+)$")
+ROW_KEYS = ("size", "outcome", "guard", "strike", "game", "npz")
+NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")   # script names go into file names
+CAMERAS = 2
+
+
+def say(text: str) -> None:
+    print(f"[clips3d picks] {text}", flush=True)
+
+
+# ============================================================================================ the pick file
+def load_picks(pick_file: Path, cwd: Path) -> dict:
+    """The pick file and every game it names, checked (Refused names the first problem). npz paths resolve against
+    ``cwd`` (svg_training/). Returns {"what", "tick_stride", "file", "rows": [row + {"path", "traj", "stem"}]}."""
+    try:
+        d = json.loads(Path(pick_file).read_text())
+    except (OSError, ValueError) as err:
+        raise Refused(f"pick file {pick_file}: {err}") from err
+    if not isinstance(d, dict):
+        raise Refused(f"pick file {pick_file}: not a JSON object")
+    stride = d.get("tick_stride")
+    if isinstance(stride, bool) or not isinstance(stride, int) or stride < 1:
+        raise Refused(f"pick file {pick_file}: tick_stride {stride!r} is not a whole number >= 1")
+    rows_in = d.get("trajectories")
+    if not isinstance(rows_in, list) or not rows_in:
+        raise Refused(f"pick file {pick_file}: no trajectories")
+    rows, stems = [], set()
+    for i, row in enumerate(rows_in):
+        where = f"pick {i}"
+        if not isinstance(row, dict) or any(k not in row for k in ROW_KEYS):
+            raise Refused(f"{where}: needs the keys {list(ROW_KEYS)}, has {row!r}")
+        size, outcome, guard, strike, game, npz = (row[k] for k in ROW_KEYS)
+        m = SIZE_RE.match(str(size))
+        if m is None:
+            raise Refused(f"{where}: size {size!r} is not <guards>v<strikes>")
+        if outcome not in OUTCOMES:
+            raise Refused(f"{where}: outcome {outcome!r} is not one of {list(OUTCOMES)}")
+        if isinstance(game, bool) or not isinstance(game, int) or game < 0:
+            raise Refused(f"{where}: game {game!r} is not a game index")
+        if not all(isinstance(x, str) and NAME_RE.match(x) for x in (guard, strike)):
+            raise Refused(f"{where}: script names {guard!r}, {strike!r} (letters, digits, . _ - only)")
+        path = Path(cwd) / str(npz)
+        if path.suffix != ".npz" or not path.is_file():
+            raise Refused(f"{where}: no trajectory file {npz} (resolved against {cwd})")
+        if not path.with_suffix(".json").is_file():
+            raise Refused(f"{where}: {npz} has no {path.with_suffix('.json').name} beside it")
+        try:
+            t = r3.load_trajectory(path)
+        except (OSError, ValueError, KeyError, TypeError) as err:
+            raise Refused(f"{where}: {npz} does not load: {err!r}") from err
+        guards, strikes = int(m.group(1)), int(m.group(2))
+        if (t.guards, t.strikes, t.pos_m.shape[1]) != (guards, strikes, guards + strikes):
+            raise Refused(f"{where}: size {size} is {guards + strikes} drones; {npz} holds {t.pos_m.shape[1]} "
+                          f"({t.guards} Guard, {t.strikes} Strike)")
+        if t.outcome != OUTCOMES[outcome]:
+            raise Refused(f"{where}: outcome {outcome}; {npz} ended with code {t.outcome}")
+        meta = t.meta or {}
+        for key, want in (("size", size), ("guard", guard), ("strike", strike), ("game", game)):
+            if key in meta and meta[key] != want:
+                raise Refused(f"{where}: {key} {want!r}; {npz} records {meta[key]!r}")
+        stem = f"{size}_{outcome}_{guard}_v_{strike}_g{game}"
+        if stem in stems:
+            raise Refused(f"{where}: {stem} is picked twice")
+        stems.add(stem)
+        rows.append({**{k: row[k] for k in ROW_KEYS}, "path": path, "traj": t, "stem": stem})
+    return {"what": d.get("what", ""), "tick_stride": stride, "file": str(pick_file), "rows": rows}
+
+
+# ============================================================================================ the plan
+def frame_ticks(end_tick: int, stride: int) -> list[int]:
+    """The game ticks drawn: every stride-th from 0, the last tick always kept (the result shows)."""
+    ticks = list(range(0, end_tick + 1, stride))
+    if ticks[-1] != end_tick:
+        ticks.append(end_tick)
+    return ticks
+
+
+def _ordinal(n: int) -> str:
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def caption_for(size: str, guard: str, strike: str, outcome: str, game: int, tier, speed_x: float, stride: int) -> str:
+    """The burnt-in caption (<= 400 characters)."""
+    where = f" (tier {tier})" if tier is not None else ""
+    every = f" (every {_ordinal(stride)} tick drawn)" if stride > 1 else ""
+    return (f"{size}, {guard} v {strike}, {outcome}, game {game}: observed in the training simulator{where}, drawn in "
+            f"Isaac Lab for viewing only, drones drawn level; {speed_x:g}x real time{every}; not a flight")
+
+
+def arena_key(t: r3.Trajectory) -> tuple:
+    """What make_ste_3d.render needs equal within one launch."""
+    return (t.half_m, t.zone_radius_m, tuple(float(v) for v in t.zone_centre_m), t.guards, t.strikes)
+
+
+def plan(picks: dict, stride_holds: int | None, settings_file: str) -> dict:
+    """Per game: its stem, stride, drawn frames, speed and caption; the Isaac launches (one per arena); the ask."""
+    from svg_training.viz.starling_look import load_video_settings
+
+    try:
+        pb = load_video_settings(settings_file)["playback"]
+        speed = float(pb["speed_x"])
+        hold = r3.hold_frames(float(pb["hold_s"]), r3.playback_fps(speed))
+    except (OSError, ValueError, KeyError) as err:
+        raise Refused(f"settings {settings_file}: {err!r}") from err
+    hold_stride = picks["tick_stride"] if stride_holds is None else int(stride_holds)
+    if hold_stride < 1:
+        raise Refused(f"--stride-holds {stride_holds}: must be >= 1")
+    entries, groups = [], {}
+    for row in picks["rows"]:
+        t = row["traj"]
+        stride = hold_stride if row["outcome"] == "hold" else 1
+        ticks = frame_ticks(int(t.end_step), stride)
+        tier = (t.meta or {}).get("tier")
+        e = {"stem": row["stem"], **{k: row[k] for k in ROW_KEYS}, "tier": tier, "end_tick": int(t.end_step),
+             "end_s": round(t.end_step * TICK_S, 2), "stride": stride, "frames": len(ticks), "speed_x": speed * stride,
+             "caption": caption_for(row["size"], row["guard"], row["strike"], row["outcome"], row["game"], tier,
+                                    speed * stride, stride)}
+        if len(e["caption"]) > 400:
+            raise Refused(f"{row['stem']}: caption over 400 characters")
+        entries.append(e)
+        groups.setdefault(arena_key(t), []).append(row["stem"])
+    groups = [{"size": next(e["size"] for e in entries if e["stem"] == stems[0]), "stems": stems}
+              for stems in groups.values()]
+    return {"entries": entries, "groups": groups, "hold_stride": hold_stride, "playback_speed_x": speed,
+            "hold_frames": hold, "estimate": estimate(entries, len(groups), hold)}
+
+
+def estimate(entries: list[dict], launches: int, hold_frames: int, cameras: int = CAMERAS) -> dict:
+    """Expected wall time and GPU-hour ask from ``ste_l5_clips3d``'s measured costs: per Isaac launch its fixed start
+    (preflight, Isaac, loading), per drawn frame and camera the render, per game and camera the warm renders, per frame
+    and camera the encode (MP4 and GIF); no replay batch (the games are files). x ASK_MARGIN, rounded up to 0.01 h."""
+    frames = sum(e["frames"] for e in entries)
+    games = len(entries)
+    seconds = (l5.FIXED_S * launches
+               + cameras * (l5.RENDER_S_PER_TICK_CAMERA * frames + l5.RENDER_S_PER_GAME_CAMERA * games)
+               + cameras * l5.ENCODE_S_PER_FRAME * (frames + hold_frames * games))
+    ask = float(np.ceil(l5.ASK_MARGIN * seconds / 3600 * 100) / 100)
+    return {"frames_to_render": frames, "games": games, "render_launches": launches, "expected_s": round(seconds, 1),
+            "ask_gpu_h": ask, "costs": {"fixed_s_per_launch": l5.FIXED_S,
+                                        "render_s_per_frame_camera": l5.RENDER_S_PER_TICK_CAMERA,
+                                        "render_s_per_game_camera": l5.RENDER_S_PER_GAME_CAMERA,
+                                        "encode_s_per_frame": l5.ENCODE_S_PER_FRAME, "margin": l5.ASK_MARGIN}}
+
+
+# ============================================================================================ frames, render, encode
+def write_frames(row: dict, entry: dict, dest: Path) -> Path:
+    """The drawn ticks of one game as a trajectory the renderer plays frame by frame: ``<dest>/<stem>.npz``."""
+    t = row["traj"]
+    ticks = frame_ticks(int(t.end_step), entry["stride"])
+    meta = {**(t.meta or {}), "kind": "picked", "stem": entry["stem"], "pick": {k: row[k] for k in ROW_KEYS},
+            "tick_stride": entry["stride"], "end_tick": int(t.end_step), "outcome_name": row["outcome"],
+            "caption": entry["caption"]}
+    f = r3.Trajectory(t.pos_m[ticks], t.yaw_rad[ticks], t.alive[ticks], t.guards, t.strikes, t.half_m,
+                      t.wall_margin_m, tuple(t.height_band_m), t.zone_centre_m, t.zone_radius_m, t.tag_radius_m,
+                      t.outcome, len(ticks) - 1, meta)
+    return r3.save_trajectory(dest / entry["stem"], f)
+
+
+def result_text(t: r3.Trajectory) -> str:
+    """The banner on the last frame; ``t`` = the drawn frames (meta.end_tick = the game's last tick)."""
+    end = int(t.meta["end_tick"])
+    guards_left = int(t.alive[-1, :t.guards].sum())
+    if t.outcome == GUARD_WIN and "tags" not in t.meta:      # the tags are not recorded: say who is out
+        strikes_out = int(t.strikes - t.alive[-1, t.guards:].sum())
+        return f"Guard team holds: {strikes_out} Strike and {t.guards - guards_left} Guard drones out"
+    return r3.outcome_text(t.outcome, end, int(t.meta.get("tags", 0)), guards_left)
+
+
+def _overlaid(raw: Path, t: r3.Trajectory, view: dict, res: tuple, caption: str, result: str, info: str, keep=None):
+    """(frame, image with the overlay and tag crosses) for every drawn frame, or only those in ``keep``; streamed. The
+    clock shows the game time of the drawn tick."""
+    from svg_training.bench.overlay import draw_overlay
+
+    ticks = frame_ticks(int(t.meta["end_tick"]), int(t.meta["tick_stride"]))
+    keep = None if keep is None else set(keep)
+    for k, img in enumerate(l5._raw_frames(raw)):
+        if keep is not None and k not in keep:
+            continue
+        img = m3.draw_tag_crosses(img, t, k, view["eye"], view["lookat"], res)
+        yield k, draw_overlay(img, caption, m3.LEGEND_3D, 0.0, result if k == t.end_step else None, info,
+                              clock=f"t = {ticks[k] * TICK_S:4.2f} s")
+
+
+def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> dict:
+    """From ``<work>/render_meta.json`` and the raw frames: per game and camera an MP4 of every drawn frame (streamed)
+    and a GIF under the frame caps (time-compressed further, its speed in its caption), into ``<out>``. A clip that
+    fails is recorded (``mp4_error`` / ``gif_error``) and the rest go on. Returns {stem: {"files", "result", ...}}."""
+    from svg_training.viz.starling_look import load_video_settings
+
+    pb = load_video_settings(settings_file)["playback"]
+    meta = json.loads((work / "render_meta.json").read_text())
+    res = tuple(meta["resolution"])
+    speed = float(pb["speed_x"])
+    fps = r3.playback_fps(speed)
+    hold = r3.hold_frames(float(pb["hold_s"]), fps)
+    done = {}
+    for rec in meta["replays"]:
+        stem_dir = work / "render" / rec["stem"]
+        e = entries[rec["stem"]]
+        got = {"files": {}}
+        try:
+            t = r3.load_trajectory(rec["trajectory_path"])
+            result = result_text(t)
+            got["result"] = result
+        except Exception as err:                 # noqa: BLE001  (recorded; the other games go on)
+            got["error"] = repr(err)
+            done[rec["stem"]] = got
+            continue
+        for cam in m3.CAMERAS:
+            info = (r3.info_line(e["size"], t.guards, t.strikes, e["guard"], e["strike"], int(e["game"]),
+                                 2 * t.half_m) + f" | {m3.CAMERA_NAMES[cam]}")
+            view, raw = rec["cameras"][cam], stem_dir / f"raw_{cam}.mp4"
+            files = got["files"].setdefault(cam, {})
+            stem = f"{rec['stem']}_{cam}"
+            try:
+                n_raw = sum(1 for _ in l5._raw_frames(raw))
+                if n_raw != rec["frames"]:
+                    raise RuntimeError(f"{n_raw} raw frames, expected {rec['frames']}")
+                mp4 = out / f"{stem}.mp4"
+                crf = stream_mp4(lambda: _overlaid(raw, t, view, res, e["caption"], result, info), mp4, fps, hold,
+                                 float(pb["mp4_max_mb"]))
+                files.update({"mp4": mp4.name, "mp4_mb": round(mp4.stat().st_size / 1e6, 2), "crf": crf,
+                              "mp4_speed_x": e["speed_x"], "mp4_frames": n_raw + hold})
+            except Exception as err:             # noqa: BLE001  (recorded; the GIF and the other clips go on)
+                traceback.print_exc()
+                files["mp4_error"] = repr(err)
+                say(f"{stem}.mp4 FAILED: {err!r}")
+            try:
+                gif, tried = out / f"{stem}.gif", []
+                for cap in GIF_FRAME_CAPS:
+                    step, keep = gif_ticks(int(rec["frames"]), hold, cap)
+                    gcap = caption_for(e["size"], e["guard"], e["strike"], e["outcome"], e["game"], e["tier"],
+                                       e["speed_x"] * step, e["stride"] * step)
+                    frames = [f for _, f in _overlaid(raw, t, view, res, gcap, result, info, keep)]
+                    if len(frames) != len(keep):
+                        raise RuntimeError(f"{len(frames)} GIF frames, expected {len(keep)}")
+                    frames += [frames[-1]] * hold
+                    gi = fit_gif(frames, gif, fps, float(pb["gif_max_mb"]))
+                    tried.append({"frame_cap": cap, "step": step, "fits": gi is not None})
+                    if gi is not None:
+                        files["gif"] = gi | {"file": gif.name, "mb": round(gif.stat().st_size / 1e6, 2),
+                                             "frames": len(frames), "frame_step": step,
+                                             "speed_x": e["speed_x"] * step, "caption": gcap}
+                        break
+                else:
+                    raise RuntimeError(f"no GIF fits {pb['gif_max_mb']} MB at {fps} frames/s: {tried}")
+            except Exception as err:             # noqa: BLE001  (recorded; the MP4 and the other clips stay)
+                files["gif_error"] = repr(err)
+                say(f"{stem}.gif FAILED: {err!r}")
+        done[rec["stem"]] = got
+        say(f"encoded {rec['stem']}: " + ", ".join(
+            f"{c} mp4 {f.get('mp4_mb', 'FAILED')} MB, gif {f['gif']['mb'] if 'gif' in f else 'FAILED'} MB"
+            + (f" at {f['gif']['speed_x']:g}x" if "gif" in f else "") for c, f in got["files"].items()))
+    return done
+
+
+def write_readme(out: Path, report: dict) -> None:
+    lines = ["# 3-D clips of picked games", "",
+             f"{report['what']}".strip() or "Picked games.", "",
+             "Observed in the training simulator: each game is a recorded trajectory (positions, yaw and who is in the "
+             "game at every 0.05 s tick) drawn in Isaac Lab with the Starling asset of the AirStack simulator, from "
+             "two cameras. Drawing only: no physics runs in the drawing, the drones are drawn level (the file has no "
+             "roll or pitch), a tagged drone disappears and a cross stays where it went out. Not a flight.", "",
+             f"A hold runs to the game's cap, so it is drawn every {_ordinal(report['hold_stride'])} tick (the last "
+             f"tick kept); a reach is drawn every tick. MP4s play at {report['playback_speed_x']:g}x real time times "
+             "the stride; GIFs keep at most "
+             f"{GIF_FRAME_CAPS[0]} frames and are time-compressed further; each clip states its own speed.", "",
+             "| Size | Guard v Strike | Outcome | Game | Top view | 3-D view | Caption |",
+             "|---|---|---|---|---|---|---|"]
+    for e in report["entries"]:
+        cells = []
+        for cam in m3.CAMERAS:
+            f = e.get("files", {}).get(cam, {})
+            gif = f"![]({f['gif']['file']}) " if "gif" in f else "(GIF failed) "
+            mp4 = f"[MP4]({f['mp4']})" if "mp4" in f else "(MP4 failed)"
+            cells.append(gif + mp4 + (f" (GIF {f['gif']['speed_x']:g}x)" if "gif" in f else ""))
+        lines.append(f"| {e['size']} | {e['guard']} v {e['strike']} | {e['outcome']} | {e['game']} | {cells[0]} | "
+                     f"{cells[1]} | {e['caption']} |")
+    lines += ["", "Files:", ""]
+    for e in report["entries"]:
+        for cam in m3.CAMERAS:
+            f = e.get("files", {}).get(cam, {})
+            for kind in ("mp4", "gif"):
+                name = f"{e['stem']}_{cam}.{kind}"
+                lines.append(f"- `{name}`" + ("" if (kind == "mp4" and "mp4" in f) or (kind == "gif" and "gif" in f)
+                                                 else " (not made: see clips3d_picks.json)"))
+    lines += ["", "Sources (relative to svg_training/): " + ", ".join(f"`{e['npz']}`" for e in report["entries"]) + ".",
+              "", f"Made by `scripts/ste_clips3d_picks.py` at commit {report['commit']} from the pick file "
+              f"`{report['picks']}`.", ""]
+    (out / "README.md").write_text("\n".join(lines))
+
+
+# ============================================================================================ main
+def parse(argv):
+    ap = argparse.ArgumentParser(prog="ste_clips3d_picks.py", description=__doc__.split("\n\n")[0])
+    ap.add_argument("--picks", type=Path, required=True, help="the pick file (JSON)")
+    ap.add_argument("--out", type=Path, required=True, help="the clips' folder (nothing is written outside it)")
+    ap.add_argument("--settings", default=None, help="the video settings (default configs/ste_video.toml)")
+    ap.add_argument("--plan-only", action="store_true", help="the checks, the names and the ask only; writes nothing")
+    ap.add_argument("--stride-holds", type=int, default=None,
+                    help="draw a hold every N-th tick (default: the pick file's tick_stride)")
+    return ap.parse_args(argv)
+
+
+def write_manifest(out: Path, report: dict) -> None:
+    from svg_training.ste import atomic
+    atomic.write_text(out / MANIFEST, json.dumps(report, indent=1))
+
+
+def _shown(path: Path, cwd: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(cwd))
+    except ValueError:
+        return str(path)
+
+
+def main(argv=None) -> int:
+    a = parse(argv)
+    from svg_training.viz.starling_look import SETTINGS_FILE
+
+    settings = a.settings or str(SETTINGS_FILE)
+    cwd = Path.cwd().resolve()
+    out = (cwd / a.out).resolve()
+    pick_file = (cwd / a.picks).resolve()
+    try:
+        if a.stride_holds is not None and a.stride_holds < 1:
+            raise Refused(f"--stride-holds {a.stride_holds}: must be >= 1")
+        if out == cwd or out in cwd.parents:
+            raise Refused(f"--out {out} is the working folder or holds it: give a folder of its own")
+        picks = load_picks(pick_file, cwd)
+        p = plan(picks, a.stride_holds, settings)
+    except Refused as err:
+        say(f"refused: {err}")
+        return EXIT_REFUSED
+    say(f"{_shown(pick_file, cwd)}: {len(p['entries'])} games, holds every {_ordinal(p['hold_stride'])} tick, "
+        f"settings {Path(settings).name} ({p['playback_speed_x']:g}x real time per drawn tick)")
+    for e in p["entries"]:
+        say(f"  {e['stem']}: end tick {e['end_tick']} ({e['end_s']:.1f} s), stride {e['stride']}, {e['frames']} "
+            f"frames, MP4 {e['speed_x']:g}x real time; {e['npz']}")
+        say(f"    caption: {e['caption']}")
+    for i, g in enumerate(p["groups"]):
+        say(f"  Isaac launch {i} ({g['size']} arena): {', '.join(g['stems'])}")
+    est = p["estimate"]
+    say(f"to render: {est['frames_to_render']} frames x {CAMERAS} cameras in {est['render_launches']} Isaac launches; "
+        f"expected {est['expected_s']:.0f} s; ask --gpu-h {est['ask_gpu_h']:.2f}")
+    say("clips -> " + _shown(out, cwd))
+    if a.plan_only:
+        return EXIT_DONE
+    if (out / MANIFEST).is_file():
+        try:
+            finished = json.loads((out / MANIFEST).read_text()).get("complete") is True
+        except ValueError:
+            finished = False
+        if finished:
+            say(f"refused: {out / MANIFEST} is complete already: new clips need a new folder")
+            return EXIT_REFUSED
+    out.mkdir(parents=True, exist_ok=True)
+    (out / MANIFEST).unlink(missing_ok=True)
+    rows = {r["stem"]: r for r in picks["rows"]}
+    entries = {e["stem"]: e for e in p["entries"]}
+    report = {"what": picks["what"], "picks": _shown(pick_file, cwd), "commit": l5.git_commit(),
+              "settings": Path(settings).name, "hold_stride": p["hold_stride"],
+              "playback_speed_x": p["playback_speed_x"], "estimate": p["estimate"], "groups": p["groups"],
+              "entries": p["entries"], "render": [], "complete": False}
+    frames_dir = out / "work" / "frames"
+    for stale in list(frames_dir.glob("*")) if frames_dir.is_dir() else []:
+        stale.unlink()                           # never draw an earlier launch's frames
+    for e in p["entries"]:
+        e["frames_file"] = str(write_frames(rows[e["stem"]], e, frames_dir).relative_to(out))
+    write_manifest(out, report)                  # complete: false until the clips are made
+    started = time.time()
+    for i, g in enumerate(p["groups"]):
+        work = out / "work" / f"launch{i}"
+        t0 = time.time()
+        rc = render_stage(out, work, [out / entries[s]["frames_file"] for s in g["stems"]], settings)
+        report["render"].append({"launch": i, "stems": g["stems"], "exit": rc, "seconds": round(time.time() - t0, 1)})
+        if rc != 0:
+            say(f"render launch {i} failed (exit {rc}); stopping")
+            write_manifest(out, report)
+            return EXIT_GPU_BUSY if rc == EXIT_GPU_BUSY else EXIT_RENDER
+        try:
+            enc = encode_group(out, work, settings, entries)
+        except Exception as err:                 # noqa: BLE001  (recorded, exit 3)
+            traceback.print_exc()
+            report["encode_error"] = repr(err)
+            write_manifest(out, report)
+            return EXIT_RENDER
+        for s, got in enc.items():
+            entries[s].update(got)
+        rm = json.loads((work / "render_meta.json").read_text())
+        report["render"][-1].update({k: rm.get(k) for k in ("isaac", "starling_usd", "starling_usd_sha256",
+                                                            "settings_sha256", "working_tree", "resolution")})
+        write_manifest(out, report)
+    failures, made = [], 0
+    for e in p["entries"]:
+        if "error" in e:
+            failures.append(f"{e['stem']}: {e['error']}")
+        for cam, f in e.get("files", {}).items():
+            made += ("mp4" in f) + ("gif" in f)
+            failures += [f"{e['stem']} {cam} {kind}: {f[kind]}" for kind in ("mp4_error", "gif_error") if kind in f]
+    report.update({"clip_failures": failures, "clips_made": made, "wall_s": round(time.time() - started, 1)})
+    write_readme(out, report)
+    code = EXIT_DONE
+    if made == 0:
+        code = EXIT_RENDER
+        say("no clip at all was encoded")
+    report["complete"] = True                    # written last
+    write_manifest(out, report)
+    say(f"{MANIFEST} written ({len(p['entries'])} games, {made} clips, {len(failures)} failed); exit {code}")
+    return code
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")    # the render child (ste_l5_clips3d --render-child)
+    sys.exit(main())

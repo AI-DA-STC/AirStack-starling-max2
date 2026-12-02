@@ -5,7 +5,9 @@ VID-1 renderer with the stand-in Isaac of ``tests/test_make_ste_3d.py``; the enc
 Checked: the key-game rule (worst cell without z_up_info, a won and a lost game, the opponent met most in training
 from the pool counters), the replay equals the record before a game is drawn (both routes), a game that differs is
 recorded and not drawn (exit 1), MP4 + GIF per camera, clips3d.json complete last, nothing written in the run folder
-but videos3d/, the refusals (exit 2). CPU only."""
+but videos3d/, the refusals (exit 2). Owner ruling R73(b): per camera a real-time MP4 of the full game (every tick
+one frame at 20 frames/s, the caption says "real time (1x)"), listed by --plan-only, its encode in the ask; [realtime]
+on = false leaves today's clips. CPU only."""
 import argparse
 import hashlib
 import json
@@ -86,8 +88,12 @@ def test_both_routes_draw_the_recorded_key_games_into_videos3d_only(pooled_runs,
             assert (out / f"{p['stem']}_{cam}.mp4").stat().st_size > 0
             assert (out / f"{p['stem']}_{cam}.gif").stat().st_size > 0
             assert p["files"][cam]["gif"]["file"] == f"{p['stem']}_{cam}.gif"
+            rt = p["files"][cam]["realtime"]
+            assert rt["file"] == f"{p['stem']}_{cam}_realtime.mp4" and (out / rt["file"]).stat().st_size > 0
+            assert rt["frames"] == t.end_step + 1 and rt["fps"] == 20 and "real time (1x)" in rt["caption"]
         assert "not a flight" in p["caption"] and f"the {rep['task']} run's evaluation" in p["caption"]
     assert len(fake_render) == 1 and len(fake_render[0]) == len(rep["picks"])
+    assert rep["realtime_made"] == 2 * len(rep["picks"]) and rep["realtime"]["on"] is True
 
 
 def test_the_launchers_files_in_videos3d_do_not_disturb_the_clips(pooled_runs, tmp_path, fake_render,  # noqa: F811
@@ -252,6 +258,31 @@ def test_the_ask_scales_with_the_ticks_to_render(pooled_runs):  # noqa: F811
     assert e2["ticks_to_render"] == e["ticks_to_render"] + 2000 * len(longer) and e2["ask_gpu_h"] > e["ask_gpu_h"]
 
 
+
+def test_the_ask_grows_by_the_realtime_encode_and_plan_only_lists_the_files(pooled_runs, tmp_path, capsys):  # noqa: F811
+    d = cli.load_run(pooled_runs["guard"][1])
+    p = cli.plan(d)
+    on, off = cli.estimate(d, p["picks"]), cli.estimate(d, p["picks"], realtime=False)
+    ticks = on["ticks_to_render"]
+    assert on["realtime_frames_to_encode"] == ticks and off["realtime_frames_to_encode"] == 0
+    assert on["ticks_to_render"] == off["ticks_to_render"]                 # every tick is drawn already: no new render
+    assert on["expected_s"] == pytest.approx(off["expected_s"] + 2 * cli.ENCODE_S_PER_FRAME * ticks, abs=0.2)
+    assert on["ask_gpu_h"] >= off["ask_gpu_h"] and p["estimate"] == on
+    off_file = tmp_path / "off.toml"
+    off_file.write_text(SETTINGS_FILE.read_text().replace("\non = true ", "\non = false "))
+    assert cli.plan(d, str(off_file))["estimate"] == off
+    run = _copy(pooled_runs["guard"][1], tmp_path)
+    before = _tree(run)
+    assert cli.main(["--run-dir", str(run), "--plan-only"]) == 0 and _tree(run) == before
+    text = capsys.readouterr().out
+    side, variant = d["side"], d["variant"]
+    for x in p["picks"]:
+        stem = cli.pick_stem(variant, side, x)
+        for cam in ("top", "3d"):
+            assert f"{stem}_{cam}_realtime.mp4" in text
+    assert "real time (1x)" in text and "20 frames/s" in text
+
+
 def _long_traj(tmp_path, end=400):
     from svg_training.core.rewards import STRIKE_WIN
     t = end + 1
@@ -290,6 +321,30 @@ def test_a_long_game_keeps_every_tick_in_the_mp4_and_a_time_compressed_gif(tmp_p
         assert g["speed_x"] == 0.5 * step and f"{0.5 * step:g}x real time" in g["caption"]
         assert sum(1 for _ in imageio.get_reader(str(out / g["file"]))) == g["frames"]
         assert g["mb"] <= 5.0
+        rt = f["realtime"]
+        r = imageio.get_reader(str(out / rt["file"]))
+        meta, n = r.get_meta_data(), sum(1 for _ in r)
+        r.close()
+        assert rt["file"] == f"long_{cam}_realtime.mp4" and n == rt["frames"] == 401        # every tick, no hold
+        assert meta["fps"] == 20 == rt["fps"] and abs(meta["duration"] - 400 * 0.05) <= 1 / 20 + 1e-6
+        assert rt["duration_s"] == pytest.approx(401 / 20) and rt["speed_x"] == 1.0
+        assert "real time (1x)" in rt["caption"] and "x real time" not in rt["caption"]
+        assert "not a flight" in rt["caption"] and len(rt["caption"]) <= 400
+
+
+def test_realtime_off_encodes_todays_clips_only(tmp_path, small_settings):
+    p = _long_traj(tmp_path, end=60)
+    work = tmp_path / "work"
+    a = argparse.Namespace(work=str(work), settings=small_settings, stills=False, replay=[str(p)], arena_frame=None,
+                           encode=False, smoke=False)
+    assert m3.render(a, FakeIsaac()) == 0
+    off = tmp_path / "off.toml"
+    off.write_text(open(small_settings).read().replace("\non = true ", "\non = false "))
+    out = tmp_path / "out"
+    out.mkdir()
+    enc = cli.encode_clips(out, work, str(off))["long"]
+    assert sorted(x.name for x in out.iterdir()) == sorted(f"long_{c}.{k}" for c in ("top", "3d") for k in ("mp4", "gif"))
+    assert all("realtime" not in f and "realtime_error" not in f for f in enc["files"].values())
 
 
 def test_a_gif_that_fails_keeps_the_mp4_and_the_other_clips(pooled_runs, tmp_path, fake_render, small_settings,  # noqa: F811

@@ -5,7 +5,9 @@ stand-in Isaac of ``tests/test_make_ste_3d.py``; the encode is real (ffmpeg), on
 Checked: the clip names, the tick stride of the holds (the pick file's, or --stride-holds), the captions (size, Guard
 script v Strike script, outcome, game, "observed in the training simulator", the playback speed), one render launch per
 arena, MP4 + GIF per camera and the README, the refusals before Isaac starts (exit 2), --plan-only writes nothing, and
-nothing is written outside --out. CPU only."""
+nothing is written outside --out. Owner ruling R73(b): per camera a real-time MP4 of the full game (every tick one
+frame at 20 frames/s, the caption says "real time (1x)"), listed by --plan-only, its frames in the ask; [realtime] on =
+false leaves today's clips. --only draws named games of a pick file. CPU only."""
 import argparse
 import hashlib
 import json
@@ -33,6 +35,19 @@ def small_settings(tmp_path_factory):
     text = SETTINGS_FILE.read_text()
     assert "resolution = [1280, 720]" in text
     p.write_text(text.replace("resolution = [1280, 720]", "resolution = [320, 180]"))
+    return str(p)
+
+
+def _realtime_off(text: str) -> str:
+    assert text.count("\non = true ") == 1
+    return text.replace("\non = true ", "\non = false ")
+
+
+@pytest.fixture(scope="module")
+def off_settings(tmp_path_factory, small_settings):
+    """small_settings with [realtime] on = false (today's clips only)."""
+    p = tmp_path_factory.mktemp("video_off") / "ste_video.toml"
+    p.write_text(_realtime_off(open(small_settings).read()))
     return str(p)
 
 
@@ -133,9 +148,10 @@ def test_plan_only_names_strides_captions_and_writes_nothing(tmp_path, monkeypat
     assert p2["entries"][1]["stride"] == 1                             # --stride-holds leaves the reaches alone
 
 
-def test_estimate_scales_with_frames_and_launches(tmp_path):
+def test_estimate_scales_with_frames_and_launches(tmp_path, off_settings):
+    """[realtime] off: today's ask (every stride-th tick of a hold drawn, no real-time encode)."""
     pick = _picks(tmp_path)
-    p = cli.plan(cli.load_picks(pick, tmp_path), None, str(SETTINGS_FILE))
+    p = cli.plan(cli.load_picks(pick, tmp_path), None, off_settings)
     e = p["estimate"]
     frames = sum(x["frames"] for x in p["entries"])
     hold = r3.hold_frames(2.0, r3.playback_fps(0.5))
@@ -144,7 +160,8 @@ def test_estimate_scales_with_frames_and_launches(tmp_path):
     assert e["frames_to_render"] == frames and e["render_launches"] == 2
     assert e["expected_s"] == pytest.approx(want, abs=0.1)
     assert e["ask_gpu_h"] == float(np.ceil(l5.ASK_MARGIN * want / 3600 * 100) / 100)
-    longer = cli.plan(cli.load_picks(_picks(tmp_path, hold_end=400), tmp_path), None, str(SETTINGS_FILE))
+    assert e["realtime_frames_to_encode"] == 0 and all("realtime" not in x for x in p["entries"])
+    longer = cli.plan(cli.load_picks(_picks(tmp_path, hold_end=400), tmp_path), None, off_settings)
     assert longer["estimate"]["frames_to_render"] > frames and longer["estimate"]["ask_gpu_h"] >= e["ask_gpu_h"]
 
 
@@ -216,7 +233,8 @@ def test_clips_named_encoded_and_listed_inside_out_only(tmp_path, monkeypatch, f
             assert f"{f['gif']['speed_x']:g}x real time" in f["gif"]["caption"]
     hold = rep["entries"][0]
     t = r3.load_trajectory(out / hold["frames_file"])
-    assert t.end_step == hold["frames"] - 1 == 10 and t.meta["tick_stride"] == 4 and t.meta["end_tick"] == 40
+    assert hold["frames"] == 11 and hold["render_frames"] == 41                # the 2x MP4 keeps every 4th tick
+    assert t.end_step == 40 and t.meta["tick_stride"] == 1 and t.meta["end_tick"] == 40   # Isaac draws every tick
     assert "observed in the training simulator" in readme and "2x real time" in readme
     # a finished --out is not drawn over
     assert cli.main(["--picks", "runs/read/pick3d.json", "--out", "clips", "--settings", small_settings]) == 2
@@ -230,3 +248,127 @@ def test_a_failed_render_stops_with_its_code_and_leaves_the_manifest_incomplete(
     assert cli.main(["--picks", str(pick), "--out", "clips", "--settings", small_settings]) == cli.EXIT_GPU_BUSY
     rep = json.loads((tmp_path / "clips" / cli.MANIFEST).read_text())
     assert rep["complete"] is False and rep["render"][0]["exit"] == cli.EXIT_GPU_BUSY
+
+
+# ========================================================================================= real time (R73(b))
+def _meta(path):
+    import imageio.v2 as imageio
+    r = imageio.get_reader(str(path))
+    try:
+        return r.get_meta_data(), sum(1 for _ in r)
+    finally:
+        r.close()
+
+
+def test_plan_lists_the_realtime_files_and_draws_every_tick(tmp_path, monkeypatch, capsys, fake_render):
+    pick = _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    before = _tree(tmp_path)
+    assert cli.main(["--picks", str(pick), "--out", "clips", "--plan-only"]) == 0
+    assert _tree(tmp_path) == before and fake_render == []
+    text = capsys.readouterr().out
+    p = cli.plan(cli.load_picks(pick, tmp_path), None, str(SETTINGS_FILE))
+    assert p["realtime"] == {"on": True, "fps": 20, "max_mb": 45.0, "speed_x": 1.0}
+    for e in p["entries"]:
+        rt = e["realtime"]
+        assert rt["files"] == {cam: f"{e['stem']}_{cam}_realtime.mp4" for cam in ("top", "3d")}
+        for name in rt["files"].values():
+            assert name in text
+        assert rt["frames"] == e["end_tick"] + 1 == e["render_frames"] and e["render_stride"] == 1
+        assert rt["fps"] == 20 and abs(rt["duration_s"] - e["end_tick"] * 0.05) <= 1 / 20
+        assert "real time (1x)" in rt["caption"] and "not a flight" in rt["caption"] and len(rt["caption"]) <= 400
+        assert "observed in the training simulator" in rt["caption"]
+        assert "real time (1x)" not in e["caption"]                       # today's MP4 keeps its own speed
+    hold = p["entries"][0]
+    assert (hold["stride"], hold["frames"], hold["speed_x"]) == (4, 11, 2.0)  # today's 2x MP4 unchanged
+    assert "real time (1x)" in text and "20 frames/s" in text
+
+
+def test_the_ask_grows_by_the_extra_ticks_and_the_realtime_encode(tmp_path, off_settings):
+    from svg_training.viz.starling_look import SETTINGS_FILE as S
+    picks = cli.load_picks(_picks(tmp_path, hold_end=400), tmp_path)
+    on, off = cli.plan(picks, None, str(S)), cli.plan(picks, None, off_settings)
+    eo, ef = on["estimate"], off["estimate"]
+    ticks = sum(x["end_tick"] + 1 for x in on["entries"])
+    assert eo["frames_to_render"] == ticks > ef["frames_to_render"] == sum(x["frames"] for x in off["entries"])
+    assert eo["realtime_frames_to_encode"] == ticks and ef["realtime_frames_to_encode"] == 0
+    extra = 2 * (l5.RENDER_S_PER_TICK_CAMERA * (ticks - ef["frames_to_render"]) + l5.ENCODE_S_PER_FRAME * ticks)
+    assert eo["expected_s"] == pytest.approx(ef["expected_s"] + extra, abs=0.2)
+    assert eo["ask_gpu_h"] > ef["ask_gpu_h"]
+    assert [x["caption"] for x in on["entries"]] == [x["caption"] for x in off["entries"]]
+    assert [(x["stride"], x["frames"], x["speed_x"]) for x in on["entries"]] == \
+        [(x["stride"], x["frames"], x["speed_x"]) for x in off["entries"]]
+
+
+def test_realtime_mp4_every_tick_at_real_time_beside_todays_clips(tmp_path, monkeypatch, fake_render, small_settings):
+    import imageio.v2 as imageio
+    _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "clips"
+    assert cli.main(["--picks", "runs/read/pick3d.json", "--out", "clips", "--settings", small_settings]) == 0
+    rep = json.loads((out / cli.MANIFEST).read_text())
+    assert rep["complete"] and rep["clip_failures"] == [] and rep["clips_made"] == 12 and rep["realtime_made"] == 6
+    readme = (out / "README.md").read_text()
+    hold_frames = r3.hold_frames(2.0, r3.playback_fps(0.5))
+    for e in rep["entries"]:
+        for cam in ("top", "3d"):
+            f = e["files"][cam]
+            rt = f["realtime"]
+            assert rt["file"] == f"{e['stem']}_{cam}_realtime.mp4" and rt["file"] in readme
+            meta, n = _meta(out / rt["file"])
+            assert n == rt["frames"] == e["end_tick"] + 1                   # every tick, first to last, no hold
+            assert meta["fps"] == 20 == rt["fps"]
+            assert abs(meta["duration"] - e["end_tick"] * 0.05) <= 1 / 20 + 1e-6
+            assert rt["speed_x"] == 1.0 and "real time (1x)" in rt["caption"] and rt["mb"] <= 45.0
+            # today's MP4 and GIF: the same frames and speeds as before
+            assert sum(1 for _ in imageio.get_reader(str(out / f["mp4"]))) == e["frames"] + hold_frames
+            assert f["mp4_speed_x"] == e["speed_x"] and f["mp4_frames"] == e["frames"] + hold_frames
+    hold = rep["entries"][0]
+    assert hold["files"]["top"]["gif"]["speed_x"] == 2.0                      # the 2x MP4's ticks, all in the GIF
+    assert "real time (1x)" in readme and rep["realtime"]["on"] is True
+
+
+def test_realtime_off_draws_and_encodes_todays_clips_only(tmp_path, monkeypatch, fake_render, off_settings):
+    _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "clips"
+    assert cli.main(["--picks", "runs/read/pick3d.json", "--out", "clips", "--settings", off_settings]) == 0
+    rep = json.loads((out / cli.MANIFEST).read_text())
+    assert rep["complete"] and rep["clips_made"] == 12 and rep["realtime_made"] == 0
+    assert not list(out.glob("*_realtime.mp4")) and "realtime" not in (out / "README.md").read_text()
+    hold = rep["entries"][0]
+    t = r3.load_trajectory(out / hold["frames_file"])
+    assert t.end_step == hold["frames"] - 1 == 10 and t.meta["tick_stride"] == 4      # every 4th tick drawn, as today
+    raws = json.loads((out / "work" / "launch0" / "render_meta.json").read_text())["replays"]
+    assert [r["frames"] for r in raws] == [11, 10]
+    for e in rep["entries"]:
+        assert all("realtime" not in f for f in e["files"].values())
+
+
+def test_only_draws_the_named_games_and_refuses_an_unknown_one(tmp_path, monkeypatch, capsys, fake_render,
+                                                               small_settings):
+    pick = _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["--picks", str(pick), "--out", "clips", "--plan-only", "--only", STEMS[2],
+                     "--only", STEMS[0]]) == 0
+    text = capsys.readouterr().out
+    assert STEMS[0] in text and STEMS[2] in text and STEMS[1] not in text and "2 games" in text
+    assert cli.main(["--picks", str(pick), "--out", "clips", "--only", "2v1_hold_nobody_g9"]) == cli.EXIT_REFUSED
+    assert not (tmp_path / "clips").exists() and fake_render == []
+    assert cli.main(["--picks", str(pick), "--out", "clips", "--only", STEMS[1], "--settings", small_settings]) == 0
+    rep = json.loads((tmp_path / "clips" / cli.MANIFEST).read_text())
+    assert [e["stem"] for e in rep["entries"]] == [STEMS[1]] and rep["only"] == [STEMS[1]]
+    assert len(fake_render) == 1
+
+
+def test_a_realtime_mp4_that_fails_keeps_todays_clips(tmp_path, monkeypatch, fake_render, small_settings):
+    _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    def boom(*a, **k):
+        raise RuntimeError("encoder down")
+    monkeypatch.setattr(l5, "encode_realtime", boom)
+    assert cli.main(["--picks", "runs/read/pick3d.json", "--out", "clips", "--settings", small_settings]) == 0
+    rep = json.loads((tmp_path / "clips" / cli.MANIFEST).read_text())
+    assert rep["clips_made"] == 12 and rep["realtime_made"] == 0 and len(rep["clip_failures"]) == 6
+    assert all("realtime_error" in f for e in rep["entries"] for f in e["files"].values())

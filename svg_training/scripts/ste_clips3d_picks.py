@@ -6,6 +6,8 @@ MP4 and GIF each, the overlay, legend, tag crosses and result banner of ``script
     unset PYTHONPATH
     # CPU, writes nothing: the checks, the clip names, the strides and the GPU-hour ask
     PYTHONPATH=source <python> scripts/ste_clips3d_picks.py --picks <pick file> --out <folder> --plan-only
+    # only some games of a pick file (repeat --only; the stems --plan-only prints):
+    ... scripts/ste_clips3d_picks.py --picks <pick file> --out <folder> --only <stem> --only <stem>
     # after nvidia-smi; the script runs scripts/isaac_preflight.sh --approved-headless --allow-siblings itself before
     # each Isaac launch; through the launcher (GPU-h logged), --run-dir = --out:
     scripts/ste_job.py launch --task <task> --name <job> --run-dir <out> --min-s 60 --gpu-h <ask> -- \\
@@ -18,20 +20,28 @@ MP4 and GIF each, the overlay, legend, tag crosses and result banner of ``script
 ``svg_training/`` and resolved against the working folder (run from ``svg_training/``). Every game is checked before
 Isaac starts: the file and its ``.json`` exist and load, the drone count is the size's, the outcome is the pick's, and
 the trajectory's own size, scripts and game (when it records them) are the pick's. Anything else: refused, exit 2,
-nothing written.
+nothing written. ``--only <stem>`` (repeatable) keeps the named games of the file (a stem not in it: refused).
 
-**Tick stride.** A hold runs to the game's cap (2,400 ticks = 120 s), so a hold is drawn every ``tick_stride``-th tick
-(the pick file's; ``--stride-holds N`` sets another), the last tick always kept; a reach is drawn every tick. The MP4
-plays one drawn frame per playback frame, so its speed is ``speed_x`` x the stride (0.5 x 4 = 2x real time); the
-caption says so. The GIF is time-compressed further as in ``ste_l5_clips3d.py`` (``gif_ticks`` under
-``GIF_FRAME_CAPS``, its own speed in its caption); the clock shows the game time of the drawn tick.
+**Tick stride.** A hold runs to the game's cap (2,400 ticks = 120 s), so the MP4 of a hold keeps every
+``tick_stride``-th tick (the pick file's; ``--stride-holds N`` sets another), the last tick always kept; a reach keeps
+every tick. The MP4 plays one kept frame per playback frame, so its speed is ``speed_x`` x the stride (0.5 x 4 = 2x real
+time); the caption says so. The GIF is time-compressed further as in ``ste_l5_clips3d.py`` (``gif_ticks`` under
+``GIF_FRAME_CAPS`` over the MP4's ticks, its own speed in its caption); the clock shows the game time of the tick.
+
+**Real time** (owner ruling R73(b), 2 Dec 2026; ``configs/ste_video.toml [realtime]``, on by default): per game and
+camera also ``<stem>_<camera>_realtime.mp4``, the full game at 1x: every 0.05 s tick one frame at 20 frames/s, from the
+first tick to the game's end (a hold runs the full 120 s, 2,401 frames), no held end frame, so its length is the game's
+time within one frame; its caption says "real time (1x)". With it on, Isaac draws every tick of every game (a hold four
+times the frames of stride 4: the ask grows), and the MP4 and GIF above are made from the stride's ticks of those
+frames, as before. ``[realtime] on = false``: today's clips only, a hold drawn every stride-th tick.
 
 **Drawn** with ``scripts/make_ste_3d.py``'s ``render`` in an Isaac child process (headless, cameras on; through
 ``ste_l5_clips3d.render_stage``), one Isaac launch per arena (the renderer draws one arena per launch: games of
 different sizes are separate launches). The drawn frames of each game are written first as a trajectory under
-``<out>/work/frames/<stem>.npz`` (every stride-th tick; its ``end_step`` counts drawn frames, ``meta.end_tick`` and
-``meta.tick_stride`` give the game's ticks). Clips: ``<out>/<size>_<outcome>_<guard>_v_<strike>_g<game>_{top,3d}.
-{mp4,gif}``, a ``README.md`` listing them and ``clips3d_picks.json`` (the picks, the strides, the files; ``complete:
+``<out>/work/frames/<stem>.npz`` (every tick with real time on, else every stride-th tick; its ``end_step`` counts drawn
+frames, ``meta.end_tick`` and ``meta.tick_stride`` give the game's ticks). Clips:
+``<out>/<size>_<outcome>_<guard>_v_<strike>_g<game>_{top,3d}.{mp4,gif}`` and ``..._{top,3d}_realtime.mp4``, a
+``README.md`` listing them and ``clips3d_picks.json`` (the picks, the strides, the files; ``complete:
 true`` written last). Nothing is written outside ``--out`` (no bytecode cache beside the scripts either).
 
 Exit codes: 0 done (a clip that failed to encode is listed in ``clips3d_picks.json``); 2 refused (a bad pick file, a
@@ -150,12 +160,15 @@ def _ordinal(n: int) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
-def caption_for(size: str, guard: str, strike: str, outcome: str, game: int, tier, speed_x: float, stride: int) -> str:
-    """The burnt-in caption (<= 400 characters)."""
+def caption_for(size: str, guard: str, strike: str, outcome: str, game: int, tier, speed_x: float, stride: int,
+                realtime: bool = False) -> str:
+    """The burnt-in caption (<= 400 characters); ``realtime``: the real-time MP4's ("real time (1x), every 0.05 s tick
+    drawn"; speed_x and stride not used)."""
     where = f" (tier {tier})" if tier is not None else ""
     every = f" (every {_ordinal(stride)} tick drawn)" if stride > 1 else ""
+    speed = l5.REALTIME_SPEED_TEXT if realtime else f"{speed_x:g}x real time{every}"
     return (f"{size}, {guard} v {strike}, {outcome}, game {game}: observed in the training simulator{where}, drawn in "
-            f"Isaac Lab for viewing only, drones drawn level; {speed_x:g}x real time{every}; not a flight")
+            f"Isaac Lab for viewing only, drones drawn level; {speed}; not a flight")
 
 
 def arena_key(t: r3.Trajectory) -> tuple:
@@ -164,13 +177,16 @@ def arena_key(t: r3.Trajectory) -> tuple:
 
 
 def plan(picks: dict, stride_holds: int | None, settings_file: str) -> dict:
-    """Per game: its stem, stride, drawn frames, speed and caption; the Isaac launches (one per arena); the ask."""
+    """Per game: its stem, the MP4's stride, frames, speed and caption, the ticks Isaac draws (``render_stride``,
+    ``render_frames``: every tick with real time on) and the real-time MP4s (``realtime``: files, frames, fps,
+    duration, caption); the Isaac launches (one per arena); the ask."""
     from svg_training.viz.starling_look import load_video_settings
 
     try:
         pb = load_video_settings(settings_file)["playback"]
         speed = float(pb["speed_x"])
         hold = r3.hold_frames(float(pb["hold_s"]), r3.playback_fps(speed))
+        rt = l5.realtime_settings(settings_file)
     except (OSError, ValueError, KeyError) as err:
         raise Refused(f"settings {settings_file}: {err!r}") from err
     hold_stride = picks["tick_stride"] if stride_holds is None else int(stride_holds)
@@ -186,27 +202,40 @@ def plan(picks: dict, stride_holds: int | None, settings_file: str) -> dict:
              "end_s": round(t.end_step * TICK_S, 2), "stride": stride, "frames": len(ticks), "speed_x": speed * stride,
              "caption": caption_for(row["size"], row["guard"], row["strike"], row["outcome"], row["game"], tier,
                                     speed * stride, stride)}
-        if len(e["caption"]) > 400:
+        e["render_stride"] = 1 if rt["on"] else stride
+        e["render_frames"] = len(frame_ticks(int(t.end_step), e["render_stride"]))
+        if rt["on"]:
+            ticks_all = int(t.end_step) + 1
+            e["realtime"] = {"files": {cam: l5.realtime_name(row["stem"], cam) for cam in m3.CAMERAS},
+                             "frames": ticks_all, "fps": rt["fps"], "duration_s": round(ticks_all / rt["fps"], 2),
+                             "caption": caption_for(row["size"], row["guard"], row["strike"], row["outcome"],
+                                                    row["game"], tier, 1.0, 1, realtime=True)}
+        if len(e["caption"]) > 400 or len(e.get("realtime", {}).get("caption", "")) > 400:
             raise Refused(f"{row['stem']}: caption over 400 characters")
         entries.append(e)
         groups.setdefault(arena_key(t), []).append(row["stem"])
     groups = [{"size": next(e["size"] for e in entries if e["stem"] == stems[0]), "stems": stems}
               for stems in groups.values()]
     return {"entries": entries, "groups": groups, "hold_stride": hold_stride, "playback_speed_x": speed,
-            "hold_frames": hold, "estimate": estimate(entries, len(groups), hold)}
+            "hold_frames": hold, "realtime": rt, "estimate": estimate(entries, len(groups), hold)}
 
 
 def estimate(entries: list[dict], launches: int, hold_frames: int, cameras: int = CAMERAS) -> dict:
     """Expected wall time and GPU-hour ask from ``ste_l5_clips3d``'s measured costs: per Isaac launch its fixed start
-    (preflight, Isaac, loading), per drawn frame and camera the render, per game and camera the warm renders, per frame
-    and camera the encode (MP4 and GIF); no replay batch (the games are files). x ASK_MARGIN, rounded up to 0.01 h."""
+    (preflight, Isaac, loading), per drawn frame and camera the render (``render_frames``: every tick with real time
+    on), per game and camera the warm renders, per frame and camera the encode (MP4 and GIF, and the real-time MP4's
+    every tick); no replay batch (the games are files). x ASK_MARGIN, rounded up to 0.01 h."""
     frames = sum(e["frames"] for e in entries)
+    drawn = sum(e.get("render_frames", e["frames"]) for e in entries)
+    rt_frames = sum(e["realtime"]["frames"] for e in entries if "realtime" in e)
     games = len(entries)
     seconds = (l5.FIXED_S * launches
-               + cameras * (l5.RENDER_S_PER_TICK_CAMERA * frames + l5.RENDER_S_PER_GAME_CAMERA * games)
-               + cameras * l5.ENCODE_S_PER_FRAME * (frames + hold_frames * games))
+               + cameras * (l5.RENDER_S_PER_TICK_CAMERA * drawn + l5.RENDER_S_PER_GAME_CAMERA * games)
+               + cameras * l5.ENCODE_S_PER_FRAME * (frames + hold_frames * games)
+               + cameras * l5.ENCODE_S_PER_FRAME * rt_frames)
     ask = float(np.ceil(l5.ASK_MARGIN * seconds / 3600 * 100) / 100)
-    return {"frames_to_render": frames, "games": games, "render_launches": launches, "expected_s": round(seconds, 1),
+    return {"frames_to_render": drawn, "realtime_frames_to_encode": rt_frames, "games": games,
+            "render_launches": launches, "expected_s": round(seconds, 1),
             "ask_gpu_h": ask, "costs": {"fixed_s_per_launch": l5.FIXED_S,
                                         "render_s_per_frame_camera": l5.RENDER_S_PER_TICK_CAMERA,
                                         "render_s_per_game_camera": l5.RENDER_S_PER_GAME_CAMERA,
@@ -215,11 +244,12 @@ def estimate(entries: list[dict], launches: int, hold_frames: int, cameras: int 
 
 # ============================================================================================ frames, render, encode
 def write_frames(row: dict, entry: dict, dest: Path) -> Path:
-    """The drawn ticks of one game as a trajectory the renderer plays frame by frame: ``<dest>/<stem>.npz``."""
+    """The ticks Isaac draws of one game (every ``render_stride``-th) as a trajectory the renderer plays frame by frame:
+    ``<dest>/<stem>.npz``."""
     t = row["traj"]
-    ticks = frame_ticks(int(t.end_step), entry["stride"])
+    ticks = frame_ticks(int(t.end_step), entry["render_stride"])
     meta = {**(t.meta or {}), "kind": "picked", "stem": entry["stem"], "pick": {k: row[k] for k in ROW_KEYS},
-            "tick_stride": entry["stride"], "end_tick": int(t.end_step), "outcome_name": row["outcome"],
+            "tick_stride": entry["render_stride"], "end_tick": int(t.end_step), "outcome_name": row["outcome"],
             "caption": entry["caption"]}
     f = r3.Trajectory(t.pos_m[ticks], t.yaw_rad[ticks], t.alive[ticks], t.guards, t.strikes, t.half_m,
                       t.wall_margin_m, tuple(t.height_band_m), t.zone_centre_m, t.zone_radius_m, t.tag_radius_m,
@@ -252,13 +282,21 @@ def _overlaid(raw: Path, t: r3.Trajectory, view: dict, res: tuple, caption: str,
                               clock=f"t = {ticks[k] * TICK_S:4.2f} s")
 
 
+def mp4_frames_of(entry: dict) -> list[int]:
+    """The raw (drawn) frame indices of the MP4's ticks: every ``stride``-th tick of the ``render_stride`` drawing."""
+    drawn = {tick: k for k, tick in enumerate(frame_ticks(int(entry["end_tick"]), int(entry["render_stride"])))}
+    return [drawn[tick] for tick in frame_ticks(int(entry["end_tick"]), int(entry["stride"]))]
+
+
 def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> dict:
-    """From ``<work>/render_meta.json`` and the raw frames: per game and camera an MP4 of every drawn frame (streamed)
-    and a GIF under the frame caps (time-compressed further, its speed in its caption), into ``<out>``. A clip that
-    fails is recorded (``mp4_error`` / ``gif_error``) and the rest go on. Returns {stem: {"files", "result", ...}}."""
+    """From ``<work>/render_meta.json`` and the raw frames: per game and camera an MP4 of the stride's ticks (streamed)
+    and a GIF under the frame caps (time-compressed further, its speed in its caption), and with real time on the
+    real-time MP4 of every tick (``ste_l5_clips3d.encode_realtime``), into ``<out>``. A clip that fails is recorded
+    (``mp4_error`` / ``gif_error`` / ``realtime_error``) and the rest go on. Returns {stem: {"files", "result", ...}}."""
     from svg_training.viz.starling_look import load_video_settings
 
     pb = load_video_settings(settings_file)["playback"]
+    rt = l5.realtime_settings(settings_file)
     meta = json.loads((work / "render_meta.json").read_text())
     res = tuple(meta["resolution"])
     speed = float(pb["speed_x"])
@@ -277,6 +315,7 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
             got["error"] = repr(err)
             done[rec["stem"]] = got
             continue
+        sub = mp4_frames_of(e)                  # the MP4's ticks among the drawn frames (all of them, real time off)
         for cam in m3.CAMERAS:
             info = (r3.info_line(e["size"], t.guards, t.strikes, e["guard"], e["strike"], int(e["game"]),
                                  2 * t.half_m) + f" | {m3.CAMERA_NAMES[cam]}")
@@ -288,10 +327,10 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
                 if n_raw != rec["frames"]:
                     raise RuntimeError(f"{n_raw} raw frames, expected {rec['frames']}")
                 mp4 = out / f"{stem}.mp4"
-                crf = stream_mp4(lambda: _overlaid(raw, t, view, res, e["caption"], result, info), mp4, fps, hold,
-                                 float(pb["mp4_max_mb"]))
+                crf = stream_mp4(lambda: _overlaid(raw, t, view, res, e["caption"], result, info, sub), mp4, fps,
+                                 hold, float(pb["mp4_max_mb"]))
                 files.update({"mp4": mp4.name, "mp4_mb": round(mp4.stat().st_size / 1e6, 2), "crf": crf,
-                              "mp4_speed_x": e["speed_x"], "mp4_frames": n_raw + hold})
+                              "mp4_speed_x": e["speed_x"], "mp4_frames": len(sub) + hold})
             except Exception as err:             # noqa: BLE001  (recorded; the GIF and the other clips go on)
                 traceback.print_exc()
                 files["mp4_error"] = repr(err)
@@ -299,7 +338,8 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
             try:
                 gif, tried = out / f"{stem}.gif", []
                 for cap in GIF_FRAME_CAPS:
-                    step, keep = gif_ticks(int(rec["frames"]), hold, cap)
+                    step, keep = gif_ticks(len(sub), hold, cap)
+                    keep = [sub[i] for i in keep]
                     gcap = caption_for(e["size"], e["guard"], e["strike"], e["outcome"], e["game"], e["tier"],
                                        e["speed_x"] * step, e["stride"] * step)
                     frames = [f for _, f in _overlaid(raw, t, view, res, gcap, result, info, keep)]
@@ -318,10 +358,24 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
             except Exception as err:             # noqa: BLE001  (recorded; the MP4 and the other clips stay)
                 files["gif_error"] = repr(err)
                 say(f"{stem}.gif FAILED: {err!r}")
+            if "realtime" in e:
+                try:
+                    if not rt["on"] or int(e["render_stride"]) != 1:
+                        raise RuntimeError("real time needs every tick drawn: plan and settings disagree")
+                    rcap = e["realtime"]["caption"]
+                    files["realtime"] = l5.encode_realtime(
+                        lambda: _overlaid(raw, t, view, res, rcap, result, info), out / e["realtime"]["files"][cam],
+                        rt, int(e["realtime"]["frames"]), rcap)
+                except Exception as err:         # noqa: BLE001  (recorded; the other clips stay)
+                    traceback.print_exc()
+                    files["realtime_error"] = repr(err)
+                    say(f"{e['realtime']['files'][cam]} FAILED: {err!r}")
         done[rec["stem"]] = got
         say(f"encoded {rec['stem']}: " + ", ".join(
             f"{c} mp4 {f.get('mp4_mb', 'FAILED')} MB, gif {f['gif']['mb'] if 'gif' in f else 'FAILED'} MB"
-            + (f" at {f['gif']['speed_x']:g}x" if "gif" in f else "") for c, f in got["files"].items()))
+            + (f" at {f['gif']['speed_x']:g}x" if "gif" in f else "")
+            + (f", real time {f['realtime']['mb'] if 'realtime' in f else 'FAILED'} MB" if "realtime" in e else "")
+            for c, f in got["files"].items()))
     return done
 
 
@@ -332,10 +386,13 @@ def write_readme(out: Path, report: dict) -> None:
              "game at every 0.05 s tick) drawn in Isaac Lab with the Starling asset of the AirStack simulator, from "
              "two cameras. Drawing only: no physics runs in the drawing, the drones are drawn level (the file has no "
              "roll or pitch), a tagged drone disappears and a cross stays where it went out. Not a flight.", "",
-             f"A hold runs to the game's cap, so it is drawn every {_ordinal(report['hold_stride'])} tick (the last "
-             f"tick kept); a reach is drawn every tick. MP4s play at {report['playback_speed_x']:g}x real time times "
+             f"A hold runs to the game's cap, so its MP4 keeps every {_ordinal(report['hold_stride'])} tick (the last "
+             f"tick kept); a reach keeps every tick. MP4s play at {report['playback_speed_x']:g}x real time times "
              "the stride; GIFs keep at most "
              f"{GIF_FRAME_CAPS[0]} frames and are time-compressed further; each clip states its own speed.", "",
+             *([f"Each game also has a real-time MP4 per camera (`*_realtime.mp4`): the full game at real time (1x), "
+                f"every 0.05 s tick drawn at {report['realtime']['fps']} frames/s, from the first tick to the end (a "
+                "hold runs the full 120 s), no time compression.", ""] if report["realtime"]["on"] else []),
              "| Size | Guard v Strike | Outcome | Game | Top view | 3-D view | Caption |",
              "|---|---|---|---|---|---|---|"]
     for e in report["entries"]:
@@ -344,6 +401,9 @@ def write_readme(out: Path, report: dict) -> None:
             f = e.get("files", {}).get(cam, {})
             gif = f"![]({f['gif']['file']}) " if "gif" in f else "(GIF failed) "
             mp4 = f"[MP4]({f['mp4']})" if "mp4" in f else "(MP4 failed)"
+            if "realtime" in e:
+                mp4 += (f" [real-time MP4]({f['realtime']['file']})" if "realtime" in f
+                        else " (real-time MP4 failed)")
             cells.append(gif + mp4 + (f" (GIF {f['gif']['speed_x']:g}x)" if "gif" in f else ""))
         lines.append(f"| {e['size']} | {e['guard']} v {e['strike']} | {e['outcome']} | {e['game']} | {cells[0]} | "
                      f"{cells[1]} | {e['caption']} |")
@@ -355,6 +415,10 @@ def write_readme(out: Path, report: dict) -> None:
                 name = f"{e['stem']}_{cam}.{kind}"
                 lines.append(f"- `{name}`" + ("" if (kind == "mp4" and "mp4" in f) or (kind == "gif" and "gif" in f)
                                                  else " (not made: see clips3d_picks.json)"))
+            if "realtime" in e:
+                lines.append(f"- `{e['realtime']['files'][cam]}`" + (
+                    f" (real time (1x), {e['realtime']['frames']} frames, {e['realtime']['duration_s']:g} s)"
+                    if "realtime" in f else " (not made: see clips3d_picks.json)"))
     lines += ["", "Sources (relative to svg_training/): " + ", ".join(f"`{e['npz']}`" for e in report["entries"]) + ".",
               "", f"Made by `scripts/ste_clips3d_picks.py` at commit {report['commit']} from the pick file "
               f"`{report['picks']}`.", ""]
@@ -369,7 +433,9 @@ def parse(argv):
     ap.add_argument("--settings", default=None, help="the video settings (default configs/ste_video.toml)")
     ap.add_argument("--plan-only", action="store_true", help="the checks, the names and the ask only; writes nothing")
     ap.add_argument("--stride-holds", type=int, default=None,
-                    help="draw a hold every N-th tick (default: the pick file's tick_stride)")
+                    help="a hold's MP4 keeps every N-th tick (default: the pick file's tick_stride)")
+    ap.add_argument("--only", action="append", default=None, metavar="STEM",
+                    help="draw only this game of the pick file (repeatable; the stems --plan-only prints)")
     return ap.parse_args(argv)
 
 
@@ -399,6 +465,11 @@ def main(argv=None) -> int:
         if out == cwd or out in cwd.parents:
             raise Refused(f"--out {out} is the working folder or holds it: give a folder of its own")
         picks = load_picks(pick_file, cwd)
+        if a.only:
+            unknown = sorted(set(a.only) - {r["stem"] for r in picks["rows"]})
+            if unknown:
+                raise Refused(f"--only {unknown}: not in {pick_file.name} ({[r['stem'] for r in picks['rows']]})")
+            picks["rows"] = [r for r in picks["rows"] if r["stem"] in set(a.only)]
         p = plan(picks, a.stride_holds, settings)
     except Refused as err:
         say(f"refused: {err}")
@@ -407,13 +478,18 @@ def main(argv=None) -> int:
         f"settings {Path(settings).name} ({p['playback_speed_x']:g}x real time per drawn tick)")
     for e in p["entries"]:
         say(f"  {e['stem']}: end tick {e['end_tick']} ({e['end_s']:.1f} s), stride {e['stride']}, {e['frames']} "
-            f"frames, MP4 {e['speed_x']:g}x real time; {e['npz']}")
+            f"frames, MP4 {e['speed_x']:g}x real time; Isaac draws {e['render_frames']} ticks; {e['npz']}")
         say(f"    caption: {e['caption']}")
+        if "realtime" in e:
+            r = e["realtime"]
+            say(f"    real time (1x): {', '.join(r['files'].values())}: {r['frames']} frames at {r['fps']} frames/s "
+                f"= {r['duration_s']:.2f} s, every tick drawn")
     for i, g in enumerate(p["groups"]):
         say(f"  Isaac launch {i} ({g['size']} arena): {', '.join(g['stems'])}")
     est = p["estimate"]
     say(f"to render: {est['frames_to_render']} frames x {CAMERAS} cameras in {est['render_launches']} Isaac launches; "
-        f"expected {est['expected_s']:.0f} s; ask --gpu-h {est['ask_gpu_h']:.2f}")
+        f"real-time MP4s: {est['realtime_frames_to_encode']} frames x {CAMERAS} cameras; expected "
+        f"{est['expected_s']:.0f} s; ask --gpu-h {est['ask_gpu_h']:.2f}")
     say("clips -> " + _shown(out, cwd))
     if a.plan_only:
         return EXIT_DONE
@@ -431,8 +507,9 @@ def main(argv=None) -> int:
     entries = {e["stem"]: e for e in p["entries"]}
     report = {"what": picks["what"], "picks": _shown(pick_file, cwd), "commit": l5.git_commit(),
               "settings": Path(settings).name, "hold_stride": p["hold_stride"],
-              "playback_speed_x": p["playback_speed_x"], "estimate": p["estimate"], "groups": p["groups"],
-              "entries": p["entries"], "render": [], "complete": False}
+              "playback_speed_x": p["playback_speed_x"], "realtime": p["realtime"], "only": a.only,
+              "estimate": p["estimate"], "groups": p["groups"], "entries": p["entries"], "render": [],
+              "complete": False}
     frames_dir = out / "work" / "frames"
     for stale in list(frames_dir.glob("*")) if frames_dir.is_dir() else []:
         stale.unlink()                           # never draw an earlier launch's frames
@@ -462,22 +539,26 @@ def main(argv=None) -> int:
         report["render"][-1].update({k: rm.get(k) for k in ("isaac", "starling_usd", "starling_usd_sha256",
                                                             "settings_sha256", "working_tree", "resolution")})
         write_manifest(out, report)
-    failures, made = [], 0
+    failures, made, rt_made = [], 0, 0
     for e in p["entries"]:
         if "error" in e:
             failures.append(f"{e['stem']}: {e['error']}")
         for cam, f in e.get("files", {}).items():
             made += ("mp4" in f) + ("gif" in f)
-            failures += [f"{e['stem']} {cam} {kind}: {f[kind]}" for kind in ("mp4_error", "gif_error") if kind in f]
-    report.update({"clip_failures": failures, "clips_made": made, "wall_s": round(time.time() - started, 1)})
+            rt_made += "realtime" in f
+            failures += [f"{e['stem']} {cam} {kind}: {f[kind]}" for kind in ("mp4_error", "gif_error", "realtime_error")
+                         if kind in f]
+    report.update({"clip_failures": failures, "clips_made": made, "realtime_made": rt_made,
+                   "wall_s": round(time.time() - started, 1)})
     write_readme(out, report)
     code = EXIT_DONE
-    if made == 0:
+    if made + rt_made == 0:
         code = EXIT_RENDER
         say("no clip at all was encoded")
     report["complete"] = True                    # written last
     write_manifest(out, report)
-    say(f"{MANIFEST} written ({len(p['entries'])} games, {made} clips, {len(failures)} failed); exit {code}")
+    say(f"{MANIFEST} written ({len(p['entries'])} games, {made} clips, {rt_made} real-time MP4s, {len(failures)} "
+        f"failed); exit {code}")
     return code
 
 

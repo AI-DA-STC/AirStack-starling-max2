@@ -360,11 +360,13 @@ def cell_counts(outcome_cell: np.ndarray) -> dict:
     return {"games": int(o.size), "holds": int((o == GUARD_WIN).sum()), "reaches": int((o == STRIKE_WIN).sum())}
 
 
-def caption(variant: str, speed_x: float, source: str = "the L0.11 screen") -> str:
+def caption(variant: str, speed_x: float, source: str = "the L0.11 screen", speed_text: str | None = None) -> str:
     """The burnt-in caption (<= 400 characters). source: where the game comes from ("the L0.11 screen", "the L0.12
-    evaluation, trained Strike team")."""
+    evaluation, trained Strike team"). speed_text: said instead of "<speed_x>x real time" (the real-time MP4s of owner
+    ruling R73(b): "real time (1x), every 0.05 s tick drawn"); None = as before."""
+    speed = f"{speed_x:g}x real time" if speed_text is None else speed_text
     return (f"Training simulator: a tier-1 game of {source} ({variant}) replayed in Isaac Lab for drawing only, "
-            f"drones drawn level; {speed_x:g}x real time; not a flight")
+            f"drones drawn level; {speed}; not a flight")
 
 
 def _short(spec: str) -> str:

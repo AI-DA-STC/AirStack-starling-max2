@@ -190,6 +190,8 @@ def test_outcome_and_caption_text():
     cap = r3.caption("tag_1p2", 0.5)
     assert len(cap) <= 400 and "training simulator" in cap.lower() and "not a flight" in cap
     assert "0.5x real time" in cap
+    assert r3.caption("tag_1p2", 0.5, speed_text="real time (1x), every 0.05 s tick drawn") == cap.replace(
+        "0.5x real time", "real time (1x), every 0.05 s tick drawn")
     info = r3.info_line("base", 3, 3, "guard_mark_edge", "strike_straight", 17, 6.5)
     assert "mark edge" in info and "game 17" in info and "6.5 m" in info
 

@@ -73,6 +73,9 @@ COMMIT_PREFIX = 12                                   # freeze note 1: replay3d.j
 EMPTY_DIFF_SHA256 = hashlib.sha256(b"").hexdigest()  # code.json's diff_sha256 of a clean tree
 MONO_SUSPECT_SHARE = 0.01                            # PROPOSED (spec C-mono): more than 10 of 1,000 games in a cell
 DWELL_MOST_SHARE = 0.5                               # builder's number for the spec's "most": more than half
+DWELL_SWEEP_SHARE = 0.01                             # R76 (owner, 3 Dec 2026): C-dwell's sweep clause allows this share of
+#   a cell's games won at both N with the N tick < the N = 1 tick + N - 1 (as C-mono): paired games drift apart at the
+#   float level through the filter's early stop (its working batch follows the batch-mates); the reach fires stay exact
 H2_INFO_CELL_SHARE = 0.1                             # spec H2 INFO: a parked cell at 100 of 1,000 or more
 PASS, FAIL, NOT_RUN = "PASS", "FAIL", "not run"
 READING_1 = "all"
@@ -261,7 +264,9 @@ def check_mono(base_dir: Path, run_dir: Path, gates: sweep.Gates, names: list[st
 
 
 def check_dwell(base: tuple[Path, sweep.Gates], other: tuple[Path, sweep.Gates], n_ticks: int) -> dict:
-    """C-dwell: the reach-fires games (pairing checked first) and every sweep game won at both N = 1 and N."""
+    """C-dwell: the reach-fires games (pairing checked first; every delay >= N - 1, most exactly) and the sweep games won at
+    both N = 1 and N: per cell at most DWELL_SWEEP_SHARE of the games early (R76, owner 3 Dec 2026; the frozen spec's
+    clause was "every game", kept in ``original_clause``)."""
     (bdir, bg), (odir, og) = base, other
     bad, delays = [], []
     for name in REACH_FIRES:
@@ -285,22 +290,31 @@ def check_dwell(base: tuple[Path, sweep.Gates], other: tuple[Path, sweep.Gates],
     if d.size and not exact > DWELL_MOST_SHARE:
         bad.append(f"reach fires: {exact:.0%} of the games won exactly N - 1 ticks later (needs more than "
                    f"{DWELL_MOST_SHARE:.0%})")
-    early, both_n = 0, 0
+    early, both_n, over, n_games = 0, 0, [], int(og.run["games_per_cell"])
     for name, p in sweep_groups(og).items():
-        for i in range(len(p.batches)):
+        for i, batch in enumerate(p.batches):
             bid = p.batch_id(i)
             x, y = batch_arrays(bdir, bid), batch_arrays(odir, bid)
             both = (x["outcome"] == STRIKE_WIN) & (y["outcome"] == STRIKE_WIN)
             both_n += int(both.sum())
-            early += int(np.sum(both & (y["end_step"] < x["end_step"] + n_ticks - 1)))
-    if early:
-        bad.append(f"sweep: {early} game(s) won at both N with the N tick < the N = 1 tick + N - 1")
+            soon = both & (y["end_step"] < x["end_step"] + n_ticks - 1)
+            early += int(soon.sum())
+            for j, cell in enumerate(batch):                    # R76: per cell, as C-mono
+                k = int(soon[j * n_games:(j + 1) * n_games].sum())
+                if k > DWELL_SWEEP_SHARE * n_games:
+                    over.append(f"{name} {cell[0]} v {cell[1]}: {k} of {n_games}")
+    if over:
+        bad.append(f"sweep: cells over {DWELL_SWEEP_SHARE:.0%} of games won at both N with the N tick < the N = 1 tick "
+                   f"+ N - 1 (R76): {over}")
     return {"status": FAIL if bad else PASS, "reach_fires_games": int(d.size), "exact_share": exact,
             "delay_min": int(d.min()) if d.size else None, "sweep_games_won_at_both": both_n, "sweep_early": early,
+            "sweep_cells_over": over, "sweep_limit_share": DWELL_SWEEP_SHARE,
+            "original_clause": FAIL if early else PASS,          # the frozen spec's "every game" clause, kept for the record
             "most_share": DWELL_MOST_SHARE, "problems": bad,
             "detail": "; ".join(bad) if bad else (f"reach fires: {d.size} games, every delay >= {n_ticks - 1}, "
                                                   f"{exact:.0%} exactly {n_ticks - 1}; sweep: {both_n} games won at "
-                                                  f"both, none early")}
+                                                  f"both, {early} early (none of the cells over "
+                                                  f"{DWELL_SWEEP_SHARE:.0%}; R76)")}
 
 
 # ================================================================================================ H2

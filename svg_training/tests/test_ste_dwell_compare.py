@@ -271,6 +271,35 @@ def test_c_dwell_fails_when_a_reach_fires_win_comes_too_soon(case):
     assert report(case)["checks"]["C-dwell N=40"]["status"] == "FAIL"
 
 
+def _early_sweep_game(case, game: int = 3) -> None:
+    """One sweep game of r4v3/b00 won at both N, its N = 40 win 5 ticks after N = 1's (< N - 1 = 39): a paired game that
+    drifted (the filter's early stop, ruling R76), not a dwell fault."""
+    _, npz = _batch(case["runs"][40], "r4v3/b00")
+    _, npz1 = _batch(case["runs"][1], "r4v3/b00")
+    at = lambda v, x: (lambda o: np.where(np.arange(o.size) == game, x, o).astype(o.dtype))  # noqa: E731
+    _edit_npz(npz1, outcome=at(None, STRIKE_WIN), end_step=at(None, 10))
+    _edit_npz(npz, outcome=at(None, STRIKE_WIN), end_step=at(None, 15))
+
+
+def test_c_dwell_r76_a_drifted_sweep_game_within_the_cell_limit_passes_and_is_counted(case, monkeypatch):
+    """R76 (owner, 3 Dec 2026): the sweep clause allows up to DWELL_SWEEP_SHARE of a cell's games; the fixture plays 2
+    games per cell, so the limit is widened here to let one drifted game sit inside it."""
+    monkeypatch.setattr(cmp, "DWELL_SWEEP_SHARE", 0.5)
+    _early_sweep_game(case)
+    assert run(case) == cmp.EXIT_DONE
+    d = report(case)["checks"]["C-dwell N=40"]
+    assert d["status"] == "PASS" and d["sweep_early"] == 1 and d["sweep_cells_over"] == []
+    assert d["original_clause"] == "FAIL" and d["sweep_limit_share"] == 0.5
+
+
+def test_c_dwell_r76_a_cell_over_the_limit_fails(case):
+    assert cmp.DWELL_SWEEP_SHARE == 0.01                                          # R76: as C-mono's limit
+    _early_sweep_game(case)                                                       # 1 of 2 games: over 1 %
+    assert run(case) == cmp.EXIT_CHECK_FAILED
+    d = report(case)["checks"]["C-dwell N=40"]
+    assert d["status"] == "FAIL" and d["sweep_early"] == 1 and len(d["sweep_cells_over"]) == 1
+
+
 # ================================================================================================ H2
 def _readings(k_centre: int, k_ring_late: int = 0, cell_k: int = 0) -> dict:
     def per(k):

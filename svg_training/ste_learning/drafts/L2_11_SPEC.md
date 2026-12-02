@@ -293,3 +293,6 @@ application check found five small points, settled here:
    `tests/test_ste_config.py` (the exact set of section names, about line 121; the `later_budgets` tuple, about lines
    144-145 and 657), and any other test that pins the budget section list (the builder greps for `budget_hg`).
 5. **All three N run** (N = 40, then 20, then 10). The option to skip N = 10 and N = 20 after N = 40 is **not taken**.
+
+## Amendment R76 (owner, 3 Dec 2026; after the N = 40 run, before N = 20)
+The N = 40 run failed C-dwell's sweep clause (14 of 794,118 games, early through the filter's early-stop drift; [DISCUSSION R76](../DISCUSSION_2026-11-19_20.md)). The owner accepted the run and amended the clause for the runs not yet played: per cell, at most 1 % of the games won at both N may come earlier than the N = 1 tick + N - 1 (as C-mono); the reach-fires clause stays exact. N = 40 keeps its FAIL against the frozen clause in the record. The text above is not edited.

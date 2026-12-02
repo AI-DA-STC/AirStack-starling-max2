@@ -4,7 +4,7 @@
 
     ste_hg_held_line.py --gates configs/ste_hg/route1_<size>_gates.toml --run-dir runs/<date>_ste_hg_b12_<size>
                         --cap-h <H> [--device cuda|cpu] [--games <n>] [--hold <ticks>] [--expect-gates-sha256 <hex>]
-                        [--allow-code-change]
+                        [--allow-code-change] [--matrix]
 
 Why: the trained Guard team decides every 12 ticks (0.6 s) and holds its command; the scripts behind the run 0 marks
 and the no-drop line react every tick. This line plays those scripts with their command held 12 ticks, so a mark the
@@ -41,7 +41,21 @@ paired, and the cell's roles; the marks D1 would give with this file as the held
 the noise on and every control PASS;
 ``complete`` last); results.md; per_game.npz (per cell, outcome and end step at hold 1 and held). The lead commits
 results.json of the run of record byte for byte as ``[hg] held_line``'s file and pins its sha256 (section 21).
-Training simulator, tier 1: "observed in the training simulator"."""
+Training simulator, tier 1: "observed in the training simulator".
+
+**Matrix mode** (``--matrix``; HG-I build step B12x, spec ste_learning/drafts/TRAIN_HG_IMIT_SPEC.md sections 2, 5 and 7
+step 1; task HG-I.0). The same two batches, the same hold-1 band control, run contract, exit codes and folder files, on
+other cells: every teacher candidate of the size (``ste/hg_matrix.reference_inclusion``: the three height scripts, then
+each parent script within 50 games of the closed-loop best in a gated cell of the reference) against every script of
+the gated set, candidate-major. Its results.json is the matrix file (``kind`` "hg_held_matrix", the format written in
+``ste/hg_matrix``'s docstring): the cells as above (roles: the candidate's kind and why), the candidates and the
+inclusion rule's numbers, and the teachers picked by code from the held counts (``hg_matrix.pick_teachers``: S / C the
+maximin, M per cell); no ``marks_preview``. ``of_record`` as above. The lead commits the run of record's results.json
+byte for byte as ``configs/ste_hg_imit/held12_matrix_<size>.json`` and pins its sha256 in the HG-I gate files. It reads
+the frozen ``configs/ste_hg/route1_<size>_gates.toml`` (spec section 5), launched through
+``scripts/ste_job.py launch --task HG-I.0 ... --gpu-h H -- ... --matrix --cap-h H``. A matrix folder is another run than
+a held-line folder (``run.json`` ``mode``): either command on the other's folder is refused (exit 2). Scripts only, a
+measurement, not a training run: no clips (spec section 6); its record says so."""
 from __future__ import annotations
 
 import argparse
@@ -61,7 +75,7 @@ import torch  # noqa: E402
 import ste_exploit_l012 as driver  # noqa: E402  (the HG preflight parts: noise, reference, simulator label)
 import ste_sweep_l011 as l011  # noqa: E402  (code pinning, JSON writing)
 from svg_training.opponents.scripted import make_strategy  # noqa: E402
-from svg_training.ste import atomic, exploit, noise_rule, scoring, sweep  # noqa: E402
+from svg_training.ste import atomic, exploit, hg_matrix, noise_rule, scoring, sweep  # noqa: E402
 from svg_training.ste.run_contract import (EXIT_CONTROL_FAILED, EXIT_DONE, EXIT_FOR_STOP, EXIT_NONFINITE,  # noqa: E402
                                            EXIT_REFUSED, STOP_CAP, RunBusyError, RunGuard)
 
@@ -94,6 +108,8 @@ def parse(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--expect-gates-sha256", help="refuse unless the gate file has this sha256")
     ap.add_argument("--allow-code-change", action="store_true",
                     help="resume although the code differs from the first launch's (recorded in code.json)")
+    ap.add_argument("--matrix", action="store_true",
+                    help="HG-I B12x: every teacher candidate against the gated set (the held-12 matrix file)")
     return ap.parse_args(argv)
 
 
@@ -126,6 +142,8 @@ def problem_of(args: argparse.Namespace, gates) -> str | None:
     ref = exploit.load_reference(exploit.ROOT / gates.reference["file"])
     if not 1 <= args.games <= ref.games:
         return f"--games must be 1..{ref.games} (the reference's starts), got {args.games}"
+    if args.matrix and str(gates.run["size"]) not in hg_matrix.ARMS:
+        return f"--matrix: size {gates.run['size']} has no HG-I arm (sizes {sorted(hg_matrix.ARMS)})"
     if args.hold < 2:
         return f"--hold must be at least 2 ticks (1 is the control, played anyway), got {args.hold}"
     if not (math.isfinite(args.cap_h) and args.cap_h > 0):
@@ -150,15 +168,19 @@ def problem_of(args: argparse.Namespace, gates) -> str | None:
     run_file = args.run_dir / RUN_FILE
     if run_file.is_file():
         was, now = json.loads(run_file.read_text()), run_block(args, gates)
-        differ = [f"{k} {was.get(k)!r} (this command: {v!r})" for k, v in now.items() if was.get(k) != v]
+        keys = list(dict.fromkeys([*now, *was]))            # B12x: a key of either side (the matrix's "mode")
+        differ = [f"{k} {was.get(k)!r} (this command: {now.get(k)!r})" for k in keys if was.get(k) != now.get(k)]
         if differ:
             return f"{run_file} was started as another run: {'; '.join(differ)}; resume it with its own command"
     return None
 
 
 def run_block(args: argparse.Namespace, gates) -> dict:
-    return {"gates_sha256": gates.sha256, "size": gates.run["size"], "games": int(args.games), "hold": int(args.hold),
-            "device": str(args.device)}
+    block = {"gates_sha256": gates.sha256, "size": gates.run["size"], "games": int(args.games), "hold": int(args.hold),
+             "device": str(args.device)}
+    if args.matrix:                                      # B12x; a held-line folder keeps its run.json as before
+        block["mode"] = "matrix"
+    return block
 
 
 def play(gates, ref, cells: list, n: int, hold: int, device: str, should_stop) -> dict:
@@ -210,9 +232,9 @@ def _wins(outcome) -> np.ndarray:
     return np.asarray(outcome) == exploit.GUARD_WIN
 
 
-def cell_rows(gates, ref, cells: list, n: int, hold1: dict, held: dict, bands: list) -> list:
+def cell_rows(gates, ref, cells: list, n: int, hold1: dict, held: dict, bands: list, roles: dict | None = None) -> list:
     rv = exploit.ref_variant(gates, gates.run0["variant"])
-    roles = cell_roles(gates)
+    roles = cell_roles(gates) if roles is None else roles
     rows = []
     for k, (g, s) in enumerate(cells):
         base = {key: v[:n] for key, v in ref.cell(rv, g, s).items()}
@@ -287,7 +309,10 @@ def main(argv: list[str] | None = None) -> int:
 
 def run(gates, args: argparse.Namespace, guard: RunGuard) -> int:
     ref = exploit.load_reference(exploit.ROOT / gates.reference["file"])
-    cells, n, device = exploit.held_line_cells(gates), int(args.games), str(args.device)
+    n, device = int(args.games), str(args.device)
+    inc = hg_matrix.reference_inclusion(gates, ref) if args.matrix else None
+    cells = (hg_matrix.matrix_cells([c["guard"] for c in inc["candidates"]], exploit.hg_gated_set(gates))
+             if args.matrix else exploit.held_line_cells(gates))
     resumed = guard.load_latest()
     state = resumed.state if resumed is not None else {"phase": "hold1"}
     if state["phase"] == "done":
@@ -308,8 +333,8 @@ def run(gates, args: argparse.Namespace, guard: RunGuard) -> int:
         say(f"stopped ({reason}) in phase {state['phase']}; the same command resumes")
         return EXIT_FOR_STOP.get(reason, EXIT_NONFINITE)
 
-    say(f"{gates.run['size']}: {len(cells)} cells x {n} games, hold 1 then {args.hold}, device {device}, phase "
-        f"{state['phase']}; gate sha256 {gates.sha256[:12]}")
+    say(f"{gates.run['size']}{' matrix' if args.matrix else ''}: {len(cells)} cells x {n} games, hold 1 then "
+        f"{args.hold}, device {device}, phase {state['phase']}; gate sha256 {gates.sha256[:12]}")
     if state["phase"] == "hold1":
         try:
             pg = play(gates, ref, cells, n, 1, device, should_stop)
@@ -344,6 +369,14 @@ def run(gates, args: argparse.Namespace, guard: RunGuard) -> int:
     controls = json.loads((args.run_dir / CONTROLS_FILE).read_text())
     game = gates.games[exploit.train_game(gates, gates.run0["variant"])]
     noise = exploit.position_noise(gates)
+    if args.matrix:
+        result = matrix_result(gates, ref, args, guard, inc, cells, n, device, controls, state, game, noise)
+        l011.write_json(args.run_dir / RESULTS, result)
+        atomic.write_text(args.run_dir / RESULTS_MD, render_matrix(result))
+        state["phase"] = "done"
+        guard.save(PHASES.index("done"), state)
+        say(f"done: {args.run_dir / RESULTS_MD}")
+        return EXIT_DONE
     result = {
         "kind": exploit.HELD_LINE_KIND,
         "what": (f"HG B12, the held-script line (spec ste_learning/drafts/TRAIN_HG_SPEC.md sections 5, 12, 18 row 10, 21 "
@@ -373,6 +406,69 @@ def run(gates, args: argparse.Namespace, guard: RunGuard) -> int:
     guard.save(PHASES.index("done"), state)
     say(f"done: {args.run_dir / RESULTS_MD}")
     return EXIT_DONE
+
+
+def matrix_result(gates, ref, args: argparse.Namespace, guard: RunGuard, inc: dict, cells: list, n: int, device: str,
+                  controls: dict, state: dict, game, noise: str) -> dict:
+    """B12x: the matrix file (``ste/hg_matrix``'s docstring), ``complete`` last."""
+    roles = {(c["guard"], s): [hg_matrix.role_of(c)] for c in inc["candidates"] for s in exploit.hg_gated_set(gates)}
+    result = {
+        "kind": hg_matrix.MATRIX_KIND, "format": hg_matrix.FORMAT,
+        "what": (f"HG-I B12x, the held-12 matrix (spec ste_learning/drafts/TRAIN_HG_IMIT_SPEC.md sections 2, 5 and 7 "
+                 f"step 1; scripts/ste_hg_held_line.py --matrix): every teacher candidate against the gated set, the "
+                 f"Guard command held {args.hold} ticks and at hold 1, against the closed-loop reference cell; the "
+                 f"teachers picked by code; scripts only (a measurement, no training, no clips); observed in the "
+                 f"training simulator"),
+        "synthetic": False,
+        "simulator": driver.simulator_of(gates), "size": gates.run["size"], "games": n, "hold_ticks": int(args.hold),
+        "device": device, "position_noise": noise, "noise_label": exploit.noise_label(gates),
+        "gates_sha256": gates.sha256, "gate_file": str(args.gates),
+        "reference_sha256": gates.reference["sha256"], "start_sha256": gates.reference["start_sha256"],
+        "reference_label": exploit.reference_label(gates), "game": {"file": game.file, "sha256": game.sha256},
+        "ticks_cap": int(gates.run["ticks_cap"]), "gated_set": exploit.hg_gated_set(gates),
+        "inclusion": inc["inclusion"], "candidates": inc["candidates"],
+        "controls": controls,
+        "cells": cell_rows(gates, ref, cells, n, state["hold1"], state["held"], state["bands"], roles=roles),
+        "machine": driver.machine(), "code": json.loads((args.run_dir / l011.CODE_FILE).read_text()),
+        "effective_s": guard.effective_s(), "cap_h": args.cap_h,
+    }
+    result["teachers"] = hg_matrix.teachers_of_doc(result)
+    result["of_record"] = bool(n == int(gates.run["eval_games"]) == ref.games
+                               and int(args.hold) == int(gates.trainer["decision_ticks"])
+                               and noise == noise_rule.NOISE_ON and all(v["status"] == PASS for v in controls.values()))
+    result["complete"] = True                     # written last
+    return result
+
+
+def render_matrix(result: dict) -> str:
+    t = result["teachers"]
+    lines = [f"Simulator: {result['simulator']}", "",
+             f"# HG-I B12x held-12 matrix, {result['size']}: every teacher candidate, the Guard command held "
+             f"{result['hold_ticks']} ticks", "",
+             f"{result['games']} games a cell on {result['reference_label']}'s starts, device {result['device']}, "
+             f"position noise {result['position_noise']}"
+             + (f" ({result['noise_label']})" if result.get("noise_label") else "")
+             + f"; of record: {result['of_record']}. Control: {result['controls']['ctl_hold1_band']['status']} "
+               f"(hold 1 in the band around the reference cell). Wilson 95 % intervals. Scripts only: no clips "
+               f"(spec section 6).", "", "## Candidates (spec section 2, the inclusion rule)", ""]
+    lines += [f"{i + 1}. {c['guard']} ({c['kind']}): {c['why']}" for i, c in enumerate(result["candidates"])]
+    lines += ["", "| Guard script | Strike script | Closed loop (reference) | Hold 1 (band) | Held | Held - closed |",
+              "|---|---|---|---|---|---|"]
+    for c in result["cells"]:
+        lines.append(f"| {c['guard']} | {c['strike']} | {_cell_text(c['closed'])} | {_cell_text(c['hold1'])} (+/- "
+                     f"{c['hold1']['band']}, {c['hold1']['status']}) | {_cell_text(c['held'])} | "
+                     f"{c['held_minus_closed']:+.3f} |")
+    m = t["maximin"]
+    lines += ["", "## Teachers (computed by code from the held counts; spec section 2)", "",
+              f"- Maximin (S rule): {m['guard']}, worst {m['worst_k']}/{m['n']} v {m['worst_strike']}.",
+              "- Per cell (M rule): " + "; ".join(f"{s} {c['guard']} {c['k']}/{c['n']}"
+                                                   for s, c in t["per_cell"].items()) + ".",
+              f"- M is S: {t['m_is_s']}.", "- Arms: " + "; ".join(
+                  f"{arm} {v if not isinstance(v, dict) else ', '.join(f'{s} {g}' for s, g in v.items())}"
+                  if v is not None else f"{arm} none (M is S: M does not run)" for arm, v in t["arms"].items()) + ".",
+              "- Worst held cell of each candidate (INFO): " + "; ".join(
+                  f"{g} {w['k']}/{w['n']} v {w['strike']}" for g, w in t["worst_of"].items()) + "."]
+    return "\n".join(lines) + "\n"
 
 
 def _cell_text(r: dict) -> str:

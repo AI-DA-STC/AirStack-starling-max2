@@ -1,0 +1,1038 @@
+{
+ "kind": "hg_held_matrix",
+ "format": 1,
+ "what": "SYNTHETIC test fixture of the HG-I B12x held-12 matrix (4v3): the format of configs/ste_hg_imit/held12_matrix_4v3.json with invented held counts; not a measurement",
+ "synthetic": true,
+ "simulator": "none: synthetic test fixture",
+ "size": "4v3",
+ "games": 1000,
+ "hold_ticks": 12,
+ "device": "cpu",
+ "position_noise": "on",
+ "noise_label": null,
+ "gates_sha256": "b75c46539f07631c73213ffa82d092a72e3a57f422e4da5f23c00daaba7a8b00",
+ "gate_file": "configs/ste_hg/route1_4v3_gates.toml",
+ "reference_sha256": "d59ccfa138432e257ded2a4f58b3ed9d79ae04ed6d8ca0257aa7f0685bc1c68f",
+ "start_sha256": "07642c5e52325bb348542f1663a1beed03df608f3a8d151ab334a2ec43b1dc45",
+ "reference_label": "L2.9 (T123)",
+ "game": {
+  "file": "configs/ste_l2/blocking_1p15_noise.toml",
+  "sha256": "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf"
+ },
+ "ticks_cap": 2400,
+ "gated_set": [
+  "strike_straight",
+  "strike_flank",
+  "strike_high",
+  "strike_low",
+  "strike_sacrifice",
+  "strike_converge"
+ ],
+ "inclusion": {
+  "within_games": 50,
+  "rule": "a height script is always a candidate; a parent script is one when, in any gated cell, its closed-loop hold count is the best of every Guard script or within 50 games of it (spec section 2)",
+  "closed_best": {
+   "strike_straight": {
+    "k": 394,
+    "n": 1000,
+    "guards": [
+     "guard_field_z"
+    ]
+   },
+   "strike_flank": {
+    "k": 809,
+    "n": 1000,
+    "guards": [
+     "guard_field_z"
+    ]
+   },
+   "strike_high": {
+    "k": 434,
+    "n": 1000,
+    "guards": [
+     "guard_field_z"
+    ]
+   },
+   "strike_low": {
+    "k": 434,
+    "n": 1000,
+    "guards": [
+     "guard_field_z"
+    ]
+   },
+   "strike_sacrifice": {
+    "k": 510,
+    "n": 1000,
+    "guards": [
+     "guard_mark_edge_z"
+    ]
+   },
+   "strike_converge": {
+    "k": 940,
+    "n": 1000,
+    "guards": [
+     "guard_field_z"
+    ]
+   }
+  },
+  "parents": {
+   "guard_mirror": {
+    "admitted": false,
+    "cells": []
+   },
+   "guard_mark_edge": {
+    "admitted": false,
+    "cells": []
+   },
+   "guard_field": {
+    "admitted": false,
+    "cells": []
+   },
+   "guard_mark_inside": {
+    "admitted": false,
+    "cells": []
+   },
+   "guard_parked_centre": {
+    "admitted": false,
+    "cells": []
+   },
+   "guard_parked_ring": {
+    "admitted": false,
+    "cells": []
+   }
+  }
+ },
+ "candidates": [
+  {
+   "guard": "guard_mirror_z",
+   "kind": "height",
+   "why": "height script (always a candidate)"
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "kind": "height",
+   "why": "height script (always a candidate)"
+  },
+  {
+   "guard": "guard_field_z",
+   "kind": "height",
+   "why": "height script (always a candidate)"
+  }
+ ],
+ "controls": {
+  "ctl_hold1_band": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "synthetic (tests)"
+  }
+ },
+ "cells": [
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 170,
+    "n": 1000,
+    "rate": 0.17,
+    "ci": [
+     0.14799121463156065,
+     0.19453453843545718
+    ]
+   },
+   "hold1": {
+    "k": 170,
+    "n": 1000,
+    "rate": 0.17,
+    "ci": [
+     0.14799121463156065,
+     0.19453453843545718
+    ],
+    "band": 59,
+    "k_ref": 170,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 150,
+    "n": 1000,
+    "rate": 0.15,
+    "ci": [
+     0.1292097149821607,
+     0.1734691140283127
+    ]
+   },
+   "held_minus_closed": -0.02,
+   "held_v_hold1": {
+    "both": 150,
+    "held_only": 0,
+    "hold1_only": 20,
+    "neither": 830,
+    "differ": 20,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 414,
+    "n": 1000,
+    "rate": 0.414,
+    "ci": [
+     0.38385733584089365,
+     0.4448008907159655
+    ]
+   },
+   "hold1": {
+    "k": 414,
+    "n": 1000,
+    "rate": 0.414,
+    "ci": [
+     0.38385733584089365,
+     0.4448008907159655
+    ],
+    "band": 78,
+    "k_ref": 414,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 350,
+    "n": 1000,
+    "rate": 0.35,
+    "ci": [
+     0.32106219065138136,
+     0.3800858789245359
+    ]
+   },
+   "held_minus_closed": -0.064,
+   "held_v_hold1": {
+    "both": 350,
+    "held_only": 0,
+    "hold1_only": 64,
+    "neither": 586,
+    "differ": 64,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 280,
+    "n": 1000,
+    "rate": 0.28,
+    "ci": [
+     0.2530532224981304,
+     0.3086306128798815
+    ]
+   },
+   "hold1": {
+    "k": 280,
+    "n": 1000,
+    "rate": 0.28,
+    "ci": [
+     0.2530532224981304,
+     0.3086306128798815
+    ],
+    "band": 71,
+    "k_ref": 280,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 240,
+    "n": 1000,
+    "rate": 0.24,
+    "ci": [
+     0.21455607696618587,
+     0.26743391029873725
+    ]
+   },
+   "held_minus_closed": -0.04,
+   "held_v_hold1": {
+    "both": 240,
+    "held_only": 0,
+    "hold1_only": 40,
+    "neither": 720,
+    "differ": 40,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 266,
+    "n": 1000,
+    "rate": 0.266,
+    "ci": [
+     0.2395462548357791,
+     0.29424473370265175
+    ]
+   },
+   "hold1": {
+    "k": 266,
+    "n": 1000,
+    "rate": 0.266,
+    "ci": [
+     0.2395462548357791,
+     0.29424473370265175
+    ],
+    "band": 70,
+    "k_ref": 266,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 230,
+    "n": 1000,
+    "rate": 0.23,
+    "ci": [
+     0.20497925388093172,
+     0.25708727135571924
+    ]
+   },
+   "held_minus_closed": -0.036,
+   "held_v_hold1": {
+    "both": 230,
+    "held_only": 0,
+    "hold1_only": 36,
+    "neither": 734,
+    "differ": 36,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_sacrifice",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 52,
+    "n": 1000,
+    "rate": 0.052,
+    "ci": [
+     0.039872841792417534,
+     0.06755605934098838
+    ]
+   },
+   "hold1": {
+    "k": 52,
+    "n": 1000,
+    "rate": 0.052,
+    "ci": [
+     0.039872841792417534,
+     0.06755605934098838
+    ],
+    "band": 35,
+    "k_ref": 52,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 40,
+    "n": 1000,
+    "rate": 0.04,
+    "ci": [
+     0.02951080927390945,
+     0.05400993742556984
+    ]
+   },
+   "held_minus_closed": -0.012,
+   "held_v_hold1": {
+    "both": 40,
+    "held_only": 0,
+    "hold1_only": 12,
+    "neither": 948,
+    "differ": 12,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_converge",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 864,
+    "n": 1000,
+    "rate": 0.864,
+    "ci": [
+     0.84135574270147,
+     0.8838582751276378
+    ]
+   },
+   "hold1": {
+    "k": 864,
+    "n": 1000,
+    "rate": 0.864,
+    "ci": [
+     0.84135574270147,
+     0.8838582751276378
+    ],
+    "band": 54,
+    "k_ref": 864,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 800,
+    "n": 1000,
+    "rate": 0.8,
+    "ci": [
+     0.7740805389094014,
+     0.8236233219387643
+    ]
+   },
+   "held_minus_closed": -0.064,
+   "held_v_hold1": {
+    "both": 800,
+    "held_only": 0,
+    "hold1_only": 64,
+    "neither": 136,
+    "differ": 64,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 128,
+    "n": 1000,
+    "rate": 0.128,
+    "ci": [
+     0.10870719327761863,
+     0.15014001927065596
+    ]
+   },
+   "hold1": {
+    "k": 128,
+    "n": 1000,
+    "rate": 0.128,
+    "ci": [
+     0.10870719327761863,
+     0.15014001927065596
+    ],
+    "band": 53,
+    "k_ref": 128,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 122,
+    "n": 1000,
+    "rate": 0.122,
+    "ci": [
+     0.10314842422860387,
+     0.1437447111027074
+    ]
+   },
+   "held_minus_closed": -0.006,
+   "held_v_hold1": {
+    "both": 122,
+    "held_only": 0,
+    "hold1_only": 6,
+    "neither": 872,
+    "differ": 6,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 516,
+    "n": 1000,
+    "rate": 0.516,
+    "ci": [
+     0.48502358387647304,
+     0.5468539553687625
+    ]
+   },
+   "hold1": {
+    "k": 516,
+    "n": 1000,
+    "rate": 0.516,
+    "ci": [
+     0.48502358387647304,
+     0.5468539553687625
+    ],
+    "band": 79,
+    "k_ref": 516,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 514,
+    "n": 1000,
+    "rate": 0.514,
+    "ci": [
+     0.48302753849609636,
+     0.5448653083434848
+    ]
+   },
+   "held_minus_closed": -0.002,
+   "held_v_hold1": {
+    "both": 514,
+    "held_only": 0,
+    "hold1_only": 2,
+    "neither": 484,
+    "differ": 2,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 288,
+    "n": 1000,
+    "rate": 0.288,
+    "ci": [
+     0.26078655043579313,
+     0.31683605456483643
+    ]
+   },
+   "hold1": {
+    "k": 288,
+    "n": 1000,
+    "rate": 0.288,
+    "ci": [
+     0.26078655043579313,
+     0.31683605456483643
+    ],
+    "band": 71,
+    "k_ref": 288,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 251,
+    "n": 1000,
+    "rate": 0.251,
+    "ci": [
+     0.22511335376043584,
+     0.2787924417355867
+    ]
+   },
+   "held_minus_closed": -0.037,
+   "held_v_hold1": {
+    "both": 251,
+    "held_only": 0,
+    "hold1_only": 37,
+    "neither": 712,
+    "differ": 37,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 280,
+    "n": 1000,
+    "rate": 0.28,
+    "ci": [
+     0.2530532224981304,
+     0.3086306128798815
+    ]
+   },
+   "hold1": {
+    "k": 280,
+    "n": 1000,
+    "rate": 0.28,
+    "ci": [
+     0.2530532224981304,
+     0.3086306128798815
+    ],
+    "band": 71,
+    "k_ref": 280,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 215,
+    "n": 1000,
+    "rate": 0.215,
+    "ci": [
+     0.19065300972996616,
+     0.2415283224642765
+    ]
+   },
+   "held_minus_closed": -0.065,
+   "held_v_hold1": {
+    "both": 215,
+    "held_only": 0,
+    "hold1_only": 65,
+    "neither": 720,
+    "differ": 65,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_sacrifice",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 510,
+    "n": 1000,
+    "rate": 0.51,
+    "ci": [
+     0.4790369283267418,
+     0.5408865337015304
+    ]
+   },
+   "hold1": {
+    "k": 510,
+    "n": 1000,
+    "rate": 0.51,
+    "ci": [
+     0.4790369283267418,
+     0.5408865337015304
+    ],
+    "band": 79,
+    "k_ref": 510,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 374,
+    "n": 1000,
+    "rate": 0.374,
+    "ci": [
+     0.34454556765087635,
+     0.40441881079289416
+    ]
+   },
+   "held_minus_closed": -0.136,
+   "held_v_hold1": {
+    "both": 374,
+    "held_only": 0,
+    "hold1_only": 136,
+    "neither": 490,
+    "differ": 136,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_converge",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 885,
+    "n": 1000,
+    "rate": 0.885,
+    "ci": [
+     0.8637364095483508,
+     0.9033168785401287
+    ]
+   },
+   "hold1": {
+    "k": 885,
+    "n": 1000,
+    "rate": 0.885,
+    "ci": [
+     0.8637364095483508,
+     0.9033168785401287
+    ],
+    "band": 50,
+    "k_ref": 885,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 883,
+    "n": 1000,
+    "rate": 0.883,
+    "ci": [
+     0.8615966700317587,
+     0.9014719256510663
+    ]
+   },
+   "held_minus_closed": -0.002,
+   "held_v_hold1": {
+    "both": 883,
+    "held_only": 0,
+    "hold1_only": 2,
+    "neither": 115,
+    "differ": 2,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 394,
+    "n": 1000,
+    "rate": 0.394,
+    "ci": [
+     0.3641750348651464,
+     0.42463626763516854
+    ]
+   },
+   "hold1": {
+    "k": 394,
+    "n": 1000,
+    "rate": 0.394,
+    "ci": [
+     0.3641750348651464,
+     0.42463626763516854
+    ],
+    "band": 77,
+    "k_ref": 394,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 404,
+    "n": 1000,
+    "rate": 0.404,
+    "ci": [
+     0.37400966629366145,
+     0.4347250982349257
+    ]
+   },
+   "held_minus_closed": 0.01,
+   "held_v_hold1": {
+    "both": 394,
+    "held_only": 10,
+    "hold1_only": 0,
+    "neither": 596,
+    "differ": 10,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 809,
+    "n": 1000,
+    "rate": 0.809,
+    "ci": [
+     0.7834715055777532,
+     0.8321634710958576
+    ]
+   },
+   "hold1": {
+    "k": 809,
+    "n": 1000,
+    "rate": 0.809,
+    "ci": [
+     0.7834715055777532,
+     0.8321634710958576
+    ],
+    "band": 62,
+    "k_ref": 809,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 700,
+    "n": 1000,
+    "rate": 0.7,
+    "ci": [
+     0.6708755915748548,
+     0.727593648990589
+    ]
+   },
+   "held_minus_closed": -0.109,
+   "held_v_hold1": {
+    "both": 700,
+    "held_only": 0,
+    "hold1_only": 109,
+    "neither": 191,
+    "differ": 109,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 434,
+    "n": 1000,
+    "rate": 0.434,
+    "ci": [
+     0.4035912238909395,
+     0.4649139267224641
+    ]
+   },
+   "hold1": {
+    "k": 434,
+    "n": 1000,
+    "rate": 0.434,
+    "ci": [
+     0.4035912238909395,
+     0.4649139267224641
+    ],
+    "band": 78,
+    "k_ref": 434,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 380,
+    "n": 1000,
+    "rate": 0.38,
+    "ci": [
+     0.35042877333574113,
+     0.41048968232499267
+    ]
+   },
+   "held_minus_closed": -0.054,
+   "held_v_hold1": {
+    "both": 380,
+    "held_only": 0,
+    "hold1_only": 54,
+    "neither": 566,
+    "differ": 54,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 434,
+    "n": 1000,
+    "rate": 0.434,
+    "ci": [
+     0.4035912238909395,
+     0.4649139267224641
+    ]
+   },
+   "hold1": {
+    "k": 434,
+    "n": 1000,
+    "rate": 0.434,
+    "ci": [
+     0.4035912238909395,
+     0.4649139267224641
+    ],
+    "band": 78,
+    "k_ref": 434,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 390,
+    "n": 1000,
+    "rate": 0.39,
+    "ci": [
+     0.36024486930243227,
+     0.42059704838657375
+    ]
+   },
+   "held_minus_closed": -0.044,
+   "held_v_hold1": {
+    "both": 390,
+    "held_only": 0,
+    "hold1_only": 44,
+    "neither": 566,
+    "differ": 44,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_sacrifice",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "hold1": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ],
+    "band": 10,
+    "k_ref": 0,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 0,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 1000,
+    "differ": 0,
+    "closest_differ": 0
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_converge",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 940,
+    "n": 1000,
+    "rate": 0.94,
+    "ci": [
+     0.9235285893693421,
+     0.9531037398746343
+    ]
+   },
+   "hold1": {
+    "k": 940,
+    "n": 1000,
+    "rate": 0.94,
+    "ci": [
+     0.9235285893693421,
+     0.9531037398746343
+    ],
+    "band": 38,
+    "k_ref": 940,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 900,
+    "n": 1000,
+    "rate": 0.9,
+    "ci": [
+     0.8798476375941197,
+     0.9170908435367681
+    ]
+   },
+   "held_minus_closed": -0.04,
+   "held_v_hold1": {
+    "both": 900,
+    "held_only": 0,
+    "hold1_only": 40,
+    "neither": 60,
+    "differ": 40,
+    "closest_differ": 0
+   }
+  }
+ ],
+ "teachers": {
+  "rule": "S/C: the maximin of the worst held-12 hold over the gated set (sweep._maximin: ties to the higher worst Wilson lower bound, then candidate order); M: per gated cell the highest held-12 hold (ties: candidate order); M is S when it gives the S teacher in every cell (spec section 2)",
+  "maximin": {
+   "guard": "guard_mark_edge_z",
+   "worst_strike": "strike_straight",
+   "worst_k": 122,
+   "n": 1000,
+   "worst_ci_low": 0.10314842422860387
+  },
+  "per_cell": {
+   "strike_straight": {
+    "guard": "guard_field_z",
+    "k": 404,
+    "n": 1000
+   },
+   "strike_flank": {
+    "guard": "guard_field_z",
+    "k": 700,
+    "n": 1000
+   },
+   "strike_high": {
+    "guard": "guard_field_z",
+    "k": 380,
+    "n": 1000
+   },
+   "strike_low": {
+    "guard": "guard_field_z",
+    "k": 390,
+    "n": 1000
+   },
+   "strike_sacrifice": {
+    "guard": "guard_mark_edge_z",
+    "k": 374,
+    "n": 1000
+   },
+   "strike_converge": {
+    "guard": "guard_field_z",
+    "k": 900,
+    "n": 1000
+   }
+  },
+  "m_is_s": false,
+  "worst_of": {
+   "guard_mirror_z": {
+    "strike": "strike_sacrifice",
+    "k": 40,
+    "n": 1000
+   },
+   "guard_mark_edge_z": {
+    "strike": "strike_straight",
+    "k": 122,
+    "n": 1000
+   },
+   "guard_field_z": {
+    "strike": "strike_sacrifice",
+    "k": 0,
+    "n": 1000
+   }
+  },
+  "arms": {
+   "s4v3": "guard_mark_edge_z",
+   "m4v3": {
+    "strike_straight": "guard_field_z",
+    "strike_flank": "guard_field_z",
+    "strike_high": "guard_field_z",
+    "strike_low": "guard_field_z",
+    "strike_sacrifice": "guard_mark_edge_z",
+    "strike_converge": "guard_field_z"
+   }
+  }
+ },
+ "machine": {
+  "host": "synthetic"
+ },
+ "code": null,
+ "effective_s": 0.0,
+ "cap_h": 0.0,
+ "of_record": false,
+ "complete": true
+}

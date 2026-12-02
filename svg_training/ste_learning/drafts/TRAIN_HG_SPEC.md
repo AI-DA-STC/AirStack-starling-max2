@@ -581,6 +581,13 @@ with the post-FILL sha (D4).
   `exploit.hg_no_drop_line` gives the C-2v1 line (for B5); "its worst gated cell" is read as the lowest held-12 share of
   `BEST_2V1` over the gated set (ties to the earlier gated script), the same minimum `W` is taken over.
 
+**The lead's two confirmations after B12's QC (2 Dec 2026, before B12's run of record).**
+- D1's "worst gated cell" for the C-2v1 line is the lowest held-12 share of `BEST_2V1` over the gated set, as the code
+  does: the held-12 counterpart of `BAR_2V1`, which is itself the lowest closed-loop share of `BEST_2V1` over that set.
+- Under D1 the mark used is at most the held-12 share − 0.05, so §8's row "Arm FAIL, and the held script holds < the mark"
+  is read against the closed-loop mark (INFO): a FAIL there is reported with the held and closed-loop shares beside it,
+  never as "learner or decision rate, not separated" against the mark used.
+
 ## Review round 1 (2 Dec 2026; one reviewer; each finding checked against the code and records before acting)
 
 | # | Finding | Answer | Where |

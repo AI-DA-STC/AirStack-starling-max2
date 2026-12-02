@@ -430,9 +430,11 @@ def capture(d: dict, picks: list[dict], out: Path, commit: str) -> tuple[list[di
 
 
 # ============================================================================================ render and encode
-def render_stage(out: Path, work: Path, trajectories: list[Path], settings: str) -> int:
+def render_stage(out: Path, work: Path, trajectories: list[Path], settings: str,
+                 cameras: tuple[str, ...] | None = None) -> int:
     """The preflight (--approved-headless --allow-siblings), then ``make_ste_3d.render`` in an Isaac child process
-    (headless, cameras on). Returns 0, the preflight's 11, or the child's code."""
+    (headless, cameras on). ``cameras``: the renderer's ``--cameras`` (None = its default, top and 3d). Returns 0, the
+    preflight's 11, or the child's code."""
     pre = subprocess.run(["bash", str(ROOT / "scripts" / "isaac_preflight.sh"), "--approved-headless",
                           "--allow-siblings"], capture_output=True, text=True)
     work.mkdir(parents=True, exist_ok=True)
@@ -443,6 +445,8 @@ def render_stage(out: Path, work: Path, trajectories: list[Path], settings: str)
         return EXIT_GPU_BUSY if pre.returncode == 11 else EXIT_RENDER
     cmd = [sys.executable, str(Path(__file__).resolve()), "--render-child", "--work", str(work), "--settings",
            settings, "--replay", *[str(p) for p in trajectories], "--headless"]
+    if cameras is not None:
+        cmd += ["--cameras", ",".join(cameras)]
     return subprocess.run(cmd, cwd=str(ROOT)).returncode
 
 

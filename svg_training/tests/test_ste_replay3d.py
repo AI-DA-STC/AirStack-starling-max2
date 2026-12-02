@@ -216,3 +216,79 @@ def test_tagged_marks_from_the_tick_out():
 def test_cell_counts():
     out = np.array([GUARD_WIN] * 7 + [STRIKE_WIN] * 3, dtype=np.int8)
     assert r3.cell_counts(out) == {"games": 10, "holds": 7, "reaches": 3}
+
+
+# ------------------------------------------------------------------------------- the side camera (height clips, 2 Dec)
+SIDE_CAMS = {"resolution": [1280, 720], "top_tilt_deg": 2.0, "perspective_view": "wide", "side_elevation_deg": 3.0,
+             "side_guides_m": [0.5, 1.0, 1.5]}
+
+
+def _band_points(half, margin, band, n=7):
+    """Points over the box the drones fly in: x, y within the walls, z over the height band."""
+    lim = half - margin
+    g = np.linspace(-lim, lim, n)
+    return np.array([[x, y, z] for x in g for y in g for z in np.linspace(band[0], band[1], n)])
+
+
+def test_the_side_camera_looks_across_the_arena_from_the_south_and_sees_the_whole_height_band():
+    half, margin, band = 3.25, 0.25, (0.5, 1.8)
+    eye, look = r3.side_view_pose(half, band, 3.0, wall_margin_m=margin)
+    v = np.asarray(look) - np.asarray(eye)
+    elevation = np.degrees(np.arctan2(-v[2], np.hypot(v[0], v[1])))
+    assert 0.0 <= elevation <= 5.0 + 1e-9                         # horizontal view, about 3 deg down
+    assert eye[1] < -half and abs(eye[0]) < 1e-9                   # outside the arena, south of it
+    assert 0.5 <= eye[2] <= 2.5                                    # at the band's height, not above the arena
+    assert _inside(project(_band_points(half, margin, band), eye, look))      # every place a drone can be
+    assert _inside(project(r3.side_band_box_m(half, band, margin), eye, look))  # with a drone's size around it
+    east = project(np.array([[2.0, 0.0, 1.0], [-2.0, 0.0, 1.0]]), eye, look)
+    assert east[0, 0] > 0 > east[1, 0]                              # east on the right, as in the top view
+    # a climb reads: up is up, and a 0.5 m climb at the centre moves a drone in the picture at least about as far as
+    # flying across the whole arena (south wall to north wall) at the band's middle height; in the 3-D view (32 deg up)
+    # the crossing moves it over five times as far, so height cannot be told from depth there
+    def climb_and_cross(e, lk):
+        c = project(np.array([[0.0, 0.0, 1.0], [0.0, 0.0, 1.5]]), e, lk)
+        x = project(np.array([[0.0, -3.0, 1.15], [0.0, 3.0, 1.15]]), e, lk)
+        return c[1, 1] - c[0, 1], abs(x[1, 1] - x[0, 1])
+    climb, cross = climb_and_cross(eye, look)
+    assert climb > 0 and climb >= 0.9 * cross
+    c3, x3 = climb_and_cross(*r3.camera_poses(half, band[1], 2.0, "wide", wall_margin_m=margin)[1])
+    assert c3 < 0.25 * x3
+    p = project(np.array([[0.0, 0.0, band[0]], [0.0, 0.0, band[1]]]), eye, look)
+    assert p[1, 1] - p[0, 1] > c3 / 0.5 * 1.3                     # the band is taller in the picture than in 3-D view
+    # tight: 10 % closer and the band no longer fits
+    e2 = tuple(np.asarray(look) + 0.9 * (np.asarray(eye) - np.asarray(look)))
+    assert not _inside(project(r3.side_band_box_m(half, band, margin), e2, look))
+
+
+def test_the_side_camera_refuses_a_view_that_is_not_across_the_arena():
+    for el in (-1.0, 30.0):
+        with pytest.raises(ValueError):
+            r3.side_view_pose(3.25, (0.5, 1.8), el)
+
+
+def test_view_poses_keep_the_top_and_3d_cameras_and_add_the_side_one(small):
+    t = small[3].trajectories[0]
+    base = r3.camera_poses(t.half_m, t.height_band_m[1], 2.0, "wide", wall_margin_m=t.wall_margin_m)
+    assert r3.view_poses(("top", "3d"), t.half_m, t.height_band_m, SIDE_CAMS, wall_margin_m=t.wall_margin_m) == base
+    three = r3.view_poses(("top", "3d", "side"), t.half_m, t.height_band_m, SIDE_CAMS, wall_margin_m=t.wall_margin_m)
+    assert three[:2] == base
+    assert three[2] == r3.side_view_pose(t.half_m, t.height_band_m, 3.0, t.wall_margin_m)
+    assert _inside(project(t.pos_m[t.alive], *three[2]))           # a real game stays in the side frame
+    with pytest.raises(ValueError):
+        r3.view_poses(("front",), t.half_m, t.height_band_m, SIDE_CAMS)
+
+
+def test_height_guides_are_level_lines_drawn_in_the_side_frame():
+    half, margin = 3.25, 0.25
+    eye, look = r3.side_view_pose(half, (0.5, 1.8), 3.0, wall_margin_m=margin)
+    segs = r3.height_guide_segments_m(half, [0.5, 1.0, 1.5], margin)
+    assert [z for z, _ in segs] == [0.5, 1.0, 1.5]
+    for z, s in segs:
+        assert s.shape == (3, 2, 3) and np.all(s[..., 2] == z)
+        far = project(s[0], eye, look)                              # the far wall's line: level in the image
+        assert _inside(far) and abs(far[0, 1] - far[1, 1]) < 1e-9
+    ys = [project(s[0][:1], eye, look)[0, 1] for _, s in segs]
+    assert ys[0] < ys[1] < ys[2]                                    # higher guide, higher in the image
+    img = np.zeros((180, 320, 3), np.uint8)
+    out = r3.draw_height_guides(img, half, [0.5, 1.0, 1.5], eye, look, (320, 180), margin)
+    assert out.shape == img.shape and out.dtype == np.uint8 and out.any() and not img.any()

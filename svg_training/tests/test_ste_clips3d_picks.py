@@ -8,7 +8,10 @@ arena, MP4 + GIF per camera and the README, the refusals before Isaac starts (ex
 nothing is written outside --out. Owner ruling R73(b): per camera a real-time MP4 of the full game (every tick one
 distinct frame at 20 frames/s, then the result's last frame held [realtime] end_hold_s, the caption says "real time
 (1x)" and the hold), listed by --plan-only, its frames in the ask; [realtime] on = false leaves today's clips. --only
-draws named games of a pick file. The ask of scripts/ste_l29_clips.py counts the real-time MP4s. CPU only."""
+draws named games of a pick file. The ask of scripts/ste_l29_clips.py counts the real-time MP4s. The side camera (owner
+request, 2 Dec 2026: clips that show height): the default cameras and files are unchanged (top and 3d, the render
+called as before); ``--cameras top,3d,side`` adds the side view's MP4, GIF and real-time MP4 per game (height guides
+burnt in), --plan-only lists them, the ask grows by a third; an unknown camera is refused. CPU only."""
 import argparse
 import hashlib
 import json
@@ -52,16 +55,25 @@ def off_settings(tmp_path_factory, small_settings):
     return str(p)
 
 
+class _Calls(list):
+    """The render calls (lists of trajectories); ``.render.kwargs``: the keyword arguments of each call."""
+
+
 @pytest.fixture
 def fake_render(monkeypatch):
     """The render stage on the VID-1 renderer with the stand-in Isaac (no preflight, no child process)."""
-    calls = []
+    calls = _Calls()
 
-    def render(out, work, trajectories, settings):
+    def render(out, work, trajectories, settings, **kw):
         calls.append([str(p) for p in trajectories])
+        cams = kw.get("cameras")
         a = argparse.Namespace(work=str(work), settings=settings, stills=False, replay=[str(p) for p in trajectories],
-                               arena_frame=None, encode=False, smoke=False)
+                               arena_frame=None, encode=False, smoke=False,
+                               **({"cameras": ",".join(cams)} if cams is not None else {}))
+        render.kwargs.append(kw)
         return m3.render(a, FakeIsaac())
+    render.kwargs = []
+    calls.render = render
     monkeypatch.setattr(cli, "render_stage", render)
     return calls
 
@@ -431,3 +443,93 @@ def test_the_l29_ask_counts_the_realtime_mp4s():
     assert [x["frames"] for x in ents] == [601, 301, 601]                      # today's MP4 strides
     hold = r3.hold_frames(2.0, r3.playback_fps(0.5))
     assert est == cli.estimate(ents, 2, hold)
+
+
+# ========================================================================================= the side camera (2 Dec 2026)
+def test_default_cameras_are_unchanged_and_the_render_is_called_as_before(tmp_path, monkeypatch, fake_render,
+                                                                          off_settings):
+    _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "clips"
+    assert cli.main(["--picks", "runs/read/pick3d.json", "--out", "clips", "--settings", off_settings,
+                     "--only", STEMS[1]]) == 0
+    assert fake_render.render.kwargs == [{}]                       # no cameras argument: the child's command as today
+    assert sorted(p.name for p in out.glob("*.mp4")) == [f"{STEMS[1]}_3d.mp4", f"{STEMS[1]}_top.mp4"]
+    rep = json.loads((out / cli.MANIFEST).read_text())
+    assert "cameras" not in rep and sorted(rep["entries"][0]["files"]) == ["3d", "top"]
+    meta = json.loads((out / "work" / "launch0" / "render_meta.json").read_text())
+    assert "camera_names" not in meta and sorted(meta["replays"][0]["cameras"]) == ["3d", "top"]
+    readme = (out / "README.md").read_text()
+    assert "from two cameras. Drawing only" in readme and "| Top view | 3-D view | Caption |" in readme
+    assert "side" not in readme
+    p = cli.plan(cli.load_picks(tmp_path / "runs/read/pick3d.json", tmp_path), None, off_settings)
+    assert p["cameras"] == ["top", "3d"]
+    assert p["estimate"] == cli.estimate(p["entries"], len(p["groups"]), p["hold_frames"])     # 2 cameras, as before
+
+
+def test_cameras_side_adds_the_side_clips_with_height_guides(tmp_path, monkeypatch, fake_render, small_settings):
+    import imageio.v2 as imageio
+    _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "clips"
+    guides = []
+    real = r3.draw_height_guides
+
+    def spy(img, half_m, heights_m, *a, **k):
+        guides.append(list(heights_m))
+        return real(img, half_m, heights_m, *a, **k)
+    monkeypatch.setattr(r3, "draw_height_guides", spy)
+    assert cli.main(["--picks", "runs/read/pick3d.json", "--out", "clips", "--settings", small_settings,
+                     "--only", STEMS[1], "--cameras", "top,3d,side"]) == 0
+    assert fake_render.render.kwargs == [{"cameras": ("top", "3d", "side")}]
+    stem = STEMS[1]
+    for cam in ("top", "3d", "side"):
+        for name in (f"{stem}_{cam}.mp4", f"{stem}_{cam}.gif", f"{stem}_{cam}_realtime.mp4"):
+            assert (out / name).is_file(), name
+    rep = json.loads((out / cli.MANIFEST).read_text())
+    e = rep["entries"][0]
+    assert rep["cameras"] == ["top", "3d", "side"] and rep["side_guides_m"] == [0.5, 1.0, 1.5]
+    assert rep["clips_made"] == 6 and rep["realtime_made"] == 3 and rep["clip_failures"] == []
+    hold_frames = r3.hold_frames(2.0, r3.playback_fps(0.5))
+    assert sum(1 for _ in imageio.get_reader(str(out / e["files"]["side"]["mp4"]))) == e["frames"] + hold_frames
+    meta = json.loads((out / "work" / "launch0" / "render_meta.json").read_text())
+    side = meta["replays"][0]["cameras"]["side"]
+    t = r3.load_trajectory(out / e["frames_file"])
+    assert (tuple(side["eye"]), tuple(side["lookat"])) == r3.side_view_pose(t.half_m, t.height_band_m, 3.0,
+                                                                             t.wall_margin_m)
+    assert meta["camera_names"] == ["top", "3d", "side"]
+    assert guides and all(g == [0.5, 1.0, 1.5] for g in guides)  # the side clips only: MP4, GIF and real time frames
+    assert len(guides) >= 2 * (e["end_tick"] + 1)
+    readme = (out / "README.md").read_text()
+    assert "| Top view | 3-D view | Side view | Caption |" in readme and f"{stem}_side_realtime.mp4" in readme
+    assert "three cameras (top view, 3-D view, side view)" in readme and "0.5, 1, 1.5 m" in readme
+
+
+def test_plan_only_lists_the_side_files_and_the_ask_grows(tmp_path, monkeypatch, capsys, fake_render):
+    pick = _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    before = _tree(tmp_path)
+    assert cli.main(["--picks", str(pick), "--out", "clips", "--plan-only", "--cameras", "top,3d,side"]) == 0
+    assert _tree(tmp_path) == before and fake_render == []
+    text = capsys.readouterr().out
+    for stem in STEMS:
+        assert f"{stem}_side_realtime.mp4" in text
+    assert "cameras: top, 3d, side" in text and "x 3 cameras" in text
+    picks = cli.load_picks(pick, tmp_path)
+    two, three = cli.plan(picks, None, str(SETTINGS_FILE)), cli.plan(picks, None, str(SETTINGS_FILE),
+                                                                     ("top", "3d", "side"))
+    assert [x["realtime"]["files"] for x in three["entries"]] == [
+        {**x["realtime"]["files"], "side": f"{x['stem']}_side_realtime.mp4"} for x in two["entries"]]
+    e2, e3 = two["estimate"], three["estimate"]
+    per_camera = e2["expected_s"] - l5.FIXED_S * e2["render_launches"]
+    assert e3["expected_s"] == pytest.approx(e2["expected_s"] + per_camera / 2, abs=0.2)   # a third camera: +50 %
+    assert e3["ask_gpu_h"] > e2["ask_gpu_h"]
+    assert e3 == cli.estimate(three["entries"], len(three["groups"]), three["hold_frames"], 3)
+
+
+@pytest.mark.parametrize("bad", ["top,front", "side,side", ","])
+def test_an_unknown_or_repeated_camera_is_refused_before_isaac(tmp_path, monkeypatch, fake_render, bad):
+    pick = _picks(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["--picks", str(pick), "--out", "clips", "--cameras", bad]) == cli.EXIT_REFUSED
+    assert not (tmp_path / "clips").exists() and fake_render == []

@@ -35,7 +35,7 @@ _KEYS = {
     "look.own_dot": {"diameter_m", "thickness_m", "z_m"},
     "look.tag_circle": {"minor_radius_m", "segments", "tube_segments", "lighten"},
     "arena": {"zone_segments"},
-    "cameras": {"resolution", "top_tilt_deg", "perspective_view"},
+    "cameras": {"resolution", "top_tilt_deg", "perspective_view", "side_elevation_deg", "side_guides_m"},
     "playback": {"speed_x", "hold_s", "gif_max_mb", "mp4_max_mb", "warm_frames", "settle_frames"},
     "realtime": {"on", "max_mb", "end_hold_s"},
     "key_games": {"record", "run_folder", "gates_sha256", "variants", "outcomes"},

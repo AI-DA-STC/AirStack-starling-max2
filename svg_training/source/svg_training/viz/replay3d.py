@@ -318,6 +318,111 @@ def camera_poses(half_m: float, top_m: float, tilt_deg: float, perspective_view:
             camera_pose(half_m, origin_m, view=perspective_view, top_m=top_m)]
 
 
+SIDE_AZIMUTH_DEG = -90.0     # the side camera stands south of the arena (east on the right, as in the top view)
+SIDE_PAD_XY_M = 0.3          # the drone's ring (0.25 m radius, configs/ste_video.toml) stays in frame at the walls
+SIDE_PAD_Z_M = 0.15          # and above / below the band (body and ring height)
+
+
+def side_band_box_m(half_m: float, band_m, wall_margin_m: float = 0.0, origin_m=(0.0, 0.0, 0.0)) -> np.ndarray:
+    """[8, 3] corners of the box the drones fly in, padded by a drone's size: x and y within the walls
+    (+-(half_m - wall_margin_m) + SIDE_PAD_XY_M), z over the height band band_m (lo, hi) +- SIDE_PAD_Z_M."""
+    lim = half_m - wall_margin_m + SIDE_PAD_XY_M
+    lo, hi = float(band_m[0]) - SIDE_PAD_Z_M, float(band_m[1]) + SIDE_PAD_Z_M
+    return np.array([[sx * lim, sy * lim, z] for sx in (-1, 1) for sy in (-1, 1) for z in (lo, hi)]) + np.asarray(
+        origin_m, float)
+
+
+def side_view_pose(half_m: float, band_m, elevation_deg: float, wall_margin_m: float = 0.0,
+                   origin_m=(0.0, 0.0, 0.0), azimuth_deg: float = SIDE_AZIMUTH_DEG) -> tuple[tuple, tuple]:
+    """Side camera (owner request, 2 Dec 2026: clips that show height): it stands outside the arena at azimuth_deg
+    (from +x, counter-clockwise; -90 = from the south) and looks across it elevation_deg (0 to 10) below the horizontal,
+    as close as it can while the box the drones fly in (:func:`side_band_box_m`: the height band band_m, the walls)
+    stays inside FRAME_BOX; the aim point (at the band's middle height) may move up or down by up to a quarter of the
+    band and towards the camera by up to 0.8 half sides, to the place that lets the camera come closest. The band then
+    fills most of the image height, so a climb or a dive shows as a move up or down the picture."""
+    if not 0.0 <= elevation_deg <= 10.0:
+        raise ValueError(f"elevation_deg {elevation_deg}: a side view looks across the arena (0 to 10 deg)")
+    el, az = np.radians(elevation_deg), np.radians(azimuth_deg)
+    back = np.array([np.cos(az) * np.cos(el), np.sin(az) * np.cos(el), np.sin(el)])
+    ground_back = np.array([np.cos(az), np.sin(az), 0.0])
+    pts = side_band_box_m(half_m, band_m, wall_margin_m, origin_m)
+    mid, span = 0.5 * (float(band_m[0]) + float(band_m[1])), float(band_m[1]) - float(band_m[0])
+    o = np.asarray(origin_m, float)
+
+    def closest(look: np.ndarray) -> float:
+        lo, hi = 0.5, 400.0
+        for _ in range(60):
+            d = 0.5 * (lo + hi)
+            lo, hi = (lo, d) if _fits(pts, look + d * back, look) else (d, hi)
+        return hi
+
+    looks = [o + np.array([0.0, 0.0, mid + dz]) + k * half_m * ground_back
+             for k in np.linspace(0.0, 0.8, 9) for dz in np.linspace(-0.25 * span, 0.25 * span, 11)]
+    dists = [closest(lk) for lk in looks]
+    i = int(np.argmin(dists))
+    eye = looks[i] + dists[i] * back
+    return tuple(float(v) for v in eye), tuple(float(v) for v in looks[i])
+
+
+def view_poses(cameras, half_m: float, band_m, cam_settings: dict, origin_m=(0.0, 0.0, 0.0),
+               wall_margin_m: float = 0.0) -> list[tuple[tuple, tuple]]:
+    """(eye, lookat) per camera name in ``cameras`` (order kept): "top" and "3d" as :func:`camera_poses` (unchanged),
+    "side" :func:`side_view_pose` at ``cam_settings["side_elevation_deg"]``. cam_settings: configs/ste_video.toml
+    [cameras]."""
+    top_m = float(band_m[1])
+    base = None
+    out = []
+    for cam in cameras:
+        if cam in ("top", "3d"):
+            if base is None:
+                base = camera_poses(half_m, top_m, float(cam_settings["top_tilt_deg"]),
+                                    cam_settings["perspective_view"], origin_m, wall_margin_m)
+            out.append(base[0 if cam == "top" else 1])
+        elif cam == "side":
+            out.append(side_view_pose(half_m, band_m, float(cam_settings["side_elevation_deg"]), wall_margin_m,
+                                      origin_m))
+        else:
+            raise ValueError(f"unknown camera {cam!r} (top, 3d, side)")
+    return out
+
+
+def height_guide_segments_m(half_m: float, heights_m, wall_margin_m: float = 0.0) -> list[tuple[float, np.ndarray]]:
+    """[(height, [3, 2, 3] world segments)] per guide height: along the far wall (north, y = +lim) and the two side
+    walls (x = +-lim, from the south wall to the north wall), lim = half_m - wall_margin_m: a U the side camera sees
+    across the arena, so a drone's height can be read against it."""
+    lim = half_m - wall_margin_m
+    out = []
+    for z in heights_m:
+        z = float(z)
+        segs = np.array([[[-lim, lim, z], [lim, lim, z]],
+                         [[-lim, -lim, z], [-lim, lim, z]],
+                         [[lim, -lim, z], [lim, lim, z]]])
+        out.append((z, segs))
+    return out
+
+
+def draw_height_guides(img: np.ndarray, half_m: float, heights_m, eye, look, res: tuple,
+                       wall_margin_m: float = 0.0, colour=(225, 225, 225)) -> np.ndarray:
+    """A copy of img [H, W, 3] uint8 RGB with thin height guide lines (:func:`height_guide_segments_m`) and their labels
+    ("1.0 m", at the far wall's west end) burnt in: drawing only, in the side camera's clips."""
+    import cv2
+
+    out = np.ascontiguousarray(img[..., :3].copy())
+    h = out.shape[0]
+    th, fs = max(1, int(round(h / 720))), 0.5 * h / 720
+    for z, segs in height_guide_segments_m(half_m, heights_m, wall_margin_m):
+        for a, b in segs:
+            px = to_pixels(np.stack((a, b)), eye, look, res)
+            if not np.isfinite(px).all():
+                continue
+            (x0, y0), (x1, y1) = np.round(px).astype(int)
+            cv2.line(out, (int(x0), int(y0)), (int(x1), int(y1)), colour, th, cv2.LINE_AA)
+        x, y = np.round(to_pixels(segs[0][:1], eye, look, res)[0]).astype(int)
+        cv2.putText(out, f"{z:.1f} m", (int(x) + 4, int(y) - 4), cv2.FONT_HERSHEY_SIMPLEX, fs, colour, th,
+                    cv2.LINE_AA)
+    return out
+
+
 def to_pixels(points_m: np.ndarray, eye, look, resolution: tuple[int, int], hfov_deg: float = HFOV_DEG) -> np.ndarray:
     """World points [P, 3] to pixel coordinates [P, 2] (x right, y down) in an image of resolution (width, height)."""
     w, h = resolution

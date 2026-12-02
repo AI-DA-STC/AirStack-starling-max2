@@ -44,6 +44,12 @@ resolution = [1280, 720]          # FIXED (S2b Task 6 clips: configs/s2b.toml [v
 top_tilt_deg = 2.0                # PROPOSED (VID-1): the top camera leans this far off vertical (straight down is
                                   # degenerate for a z-up look-at), north (+y) at the top of the image
 perspective_view = "wide"         # FIXED (S2b Task 6): bench/overlay.camera_pose "wide", 32 deg above the horizon
+# The side camera (owner request, 2 Dec 2026: the 3-D clips looked flat; clips that show height). Drawn only when a
+# tool is asked for it (scripts/ste_clips3d_picks.py --cameras top,3d,side); the default cameras stay top and 3d.
+# It stands south of the arena and looks across it (viz/replay3d.side_view_pose), framing the game's height band
+# (0.5-1.8 m) so climbs and dives read as moves up and down the picture.
+side_elevation_deg = 3.0          # PROPOSED (HG height clips): the camera looks this far below the horizontal (0-10)
+side_guides_m = [0.5, 1.0, 1.5]   # PROPOSED (HG height clips): height guide lines burnt into the side clips (m)
 
 [playback]
 speed_x = 0.5                     # PROPOSED (VID-1): played at half real time (one frame per 0.05 s game tick at

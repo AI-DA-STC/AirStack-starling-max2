@@ -59,8 +59,9 @@ ZONE_RGB = (0, 158, 115)
 LEGEND = {"Guard team": GUARD_RGB, "Strike team": STRIKE_RGB, "Zone": ZONE_RGB}
 LEGEND_3D = {**LEGEND, "x tagged out": (190, 190, 190)}      # replay clips: a cross where a drone was tagged out
 GIF_WIDTHS = (800, 720, 640, 560, 480)                          # narrower first, before fewer frames per second
-CAMERAS = ("top", "3d")
-CAMERA_NAMES = {"top": "top view", "3d": "3-D view"}
+CAMERAS = ("top", "3d")                       # the default cameras (every tool, unless asked for others)
+ALL_CAMERAS = ("top", "3d", "side")           # "side": on request only (owner, 2 Dec 2026: clips that show height)
+CAMERA_NAMES = {"top": "top view", "3d": "3-D view", "side": "side view"}
 MEDIA = ROOT / "docs" / "media"   # <media>/ste_l011/3d (replays), <media>/ste_l04 and <media>/ste_l05 (stills)
 CLIP_SIDE_M = 6.5                  # the S2b painted ball's radius follows the arena: 0.03 + 0.0094 x side (S2b Task 6)
 ROW_Z_M = 1.0                      # stills: drones in the air at this height
@@ -68,6 +69,18 @@ ROW_GAP_M = 0.75
 ROW_Y_M = (30.0, 40.0)             # the two still rows stand far from the arena (out of every arena view)
 STILLS_CAPTION = ("Render in Isaac Lab of the Starling 2 Max asset of the AirStack simulator (same file, our renderer, "
                   "our lights); not a photo, not the AirStack simulator's own window")
+
+
+def parse_cameras(text: str | None) -> tuple[str, ...]:
+    """The cameras of ``--cameras`` ("top,3d,side"), in ALL_CAMERAS order; None or "" = CAMERAS (the default).
+    ValueError on an unknown or repeated name."""
+    if not text:
+        return CAMERAS
+    names = [c.strip() for c in str(text).split(",") if c.strip()]
+    bad = [c for c in names if c not in ALL_CAMERAS]
+    if bad or len(set(names)) != len(names) or not names:
+        raise ValueError(f"cameras {text!r}: give distinct names of {', '.join(ALL_CAMERAS)}")
+    return tuple(c for c in ALL_CAMERAS if c in names)
 
 
 def team_rgb(team: str) -> tuple:
@@ -147,6 +160,9 @@ def make_parser() -> argparse.ArgumentParser:
     ap.add_argument("--arena-frame", default=None, help="a trajectory whose middle tick the arena stills show")
     ap.add_argument("--encode", action="store_true", help="encode from <work> only, no Isaac")
     ap.add_argument("--smoke", action="store_true", help="render a few frames only (PNG checks)")
+    ap.add_argument("--cameras", default=",".join(CAMERAS),
+                    help=f"replay: the cameras, comma-separated, of {', '.join(ALL_CAMERAS)} (default "
+                         f"{','.join(CAMERAS)})")
     ap.add_argument("--media", default=str(MEDIA), help="media root (tests point it at a temporary folder)")
     ap.add_argument("--clip-dir", default="ste_l011/3d",
                     help="encode: the clips' folder under --media (VID-1b trained games: ste_l012/3d)")
@@ -215,8 +231,11 @@ def render(args, isaac, frame_factory=None) -> int:
                 paths.append(p)
             rows[name] = (spec, pos, paths)
     isaac.display_play(sim)
-    cams = (r3.camera_poses(ref.half_m, float(ref.height_band_m[1]), float(settings["cameras"]["top_tilt_deg"]),
-                            settings["cameras"]["perspective_view"], wall_margin_m=ref.wall_margin_m)
+    cam_names = parse_cameras(getattr(args, "cameras", None))
+    if args.stills and cam_names != CAMERAS:
+        raise ValueError("--stills draws the default cameras only")
+    cams = (r3.view_poses(cam_names, ref.half_m, tuple(float(v) for v in ref.height_band_m), settings["cameras"],
+                          wall_margin_m=ref.wall_margin_m)
             if ref is not None else None)
     first_view = cams[0] if cams else row_views(4, ROW_Y_M[0])["close"]
     frame = (frame_factory or isaac.make_recorder)(sim, first_view[0], first_view[1], res)
@@ -243,6 +262,8 @@ def render(args, isaac, frame_factory=None) -> int:
             "starling_usd_sha256": _sha256(STARLING_USD), "resolution": list(res), "isaac": getattr(
                 isaac, "ISAAC_WORLD_LABEL", "stand-in"), "settings_file": Path(args.settings).name,
             "settings_sha256": _sha256(Path(args.settings)), "stills": [], "replays": []}
+    if cam_names != CAMERAS:
+        meta["camera_names"] = list(cam_names)        # asked for other cameras (the default meta stays as it was)
     stills_dir = work / "stills_raw"
     if args.stills:
         stills_dir.mkdir(exist_ok=True)
@@ -260,7 +281,7 @@ def render(args, isaac, frame_factory=None) -> int:
             for lk in arena_looks:
                 show_set((lk, None))
                 place(sets[(lk, None)], ref, k)
-                for cam, view in zip(CAMERAS, cams):
+                for cam, view in zip(cam_names, cams):
                     img = settle(view, int(pb["warm_frames"]))
                     f = stills_dir / f"arena_{lk}_{cam}.png"
                     imageio.imwrite(str(f), img)
@@ -274,7 +295,7 @@ def render(args, isaac, frame_factory=None) -> int:
         rec = {"trajectory": Path(path).name, "trajectory_path": str(Path(path).resolve()), "stem": stem,
                "tag_circles": key[1] is not None, "zone_segments": int(settings["arena"]["zone_segments"]), "frames": int(t.end_step + 1), "cameras": {}}
         last = 3 if args.smoke else t.end_step
-        for cam, view in zip(CAMERAS, cams):
+        for cam, view in zip(cam_names, cams):
             out = work / "render" / stem
             out.mkdir(parents=True, exist_ok=True)
             place(sets[key], t, 0)
@@ -294,7 +315,7 @@ def render(args, isaac, frame_factory=None) -> int:
             writer.close()
             rec["cameras"][cam] = {"eye": list(view[0]), "lookat": list(view[1]), "frames": last + 1}
         meta["replays"].append(rec)
-        print(f"replayed {stem}: {last + 1} frames x {len(CAMERAS)} cameras", flush=True)
+        print(f"replayed {stem}: {last + 1} frames x {len(cam_names)} cameras", flush=True)
     meta["wall_s"] = time.time() - t0
     meta["smoke"] = bool(args.smoke)
     (work / "render_meta.json").write_text(json.dumps(meta, indent=1))

@@ -36,6 +36,12 @@ result banner) held ``[realtime] end_hold_s`` (2 s, 40 frames) so the result can
 times the frames of stride 4: the ask grows), and the MP4 and GIF above are made from the stride's ticks of those
 frames, as before. ``[realtime] on = false``: today's clips only, a hold drawn every stride-th tick.
 
+**Cameras** (``--cameras``, default ``top,3d``: today's two cameras, unchanged): ``--cameras top,3d,side`` adds the
+side view (owner request, 2 Dec 2026: clips that show height; ``viz/replay3d.side_view_pose``): from the south of the
+arena, looking across it about 3 deg below the horizontal (``[cameras] side_elevation_deg``), framed on the game's
+height band (0.5-1.8 m) with thin height guide lines (``[cameras] side_guides_m``, 0.5 / 1.0 / 1.5 m) burnt in. Each
+camera gets the same files (MP4, GIF, real-time MP4); the ask grows with the cameras.
+
 **Drawn** with ``scripts/make_ste_3d.py``'s ``render`` in an Isaac child process (headless, cameras on; through
 ``ste_l5_clips3d.render_stage``), one Isaac launch per arena (the renderer draws one arena per launch: games of
 different sizes are separate launches). The drawn frames of each game are written first as a trajectory under
@@ -83,7 +89,7 @@ OUTCOMES = {"hold": GUARD_WIN, "reach": STRIKE_WIN}
 SIZE_RE = re.compile(r"^(\d+)v(\d+)$")
 ROW_KEYS = ("size", "outcome", "guard", "strike", "game", "npz")
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")   # script names go into file names
-CAMERAS = 2
+CAMERAS = 2                                  # the default cameras' count (m3.CAMERAS: top, 3d)
 
 
 def say(text: str) -> None:
@@ -190,10 +196,10 @@ def frame_plan(end_tick: int, stride: int, rt: dict) -> dict:
     return f
 
 
-def plan(picks: dict, stride_holds: int | None, settings_file: str) -> dict:
+def plan(picks: dict, stride_holds: int | None, settings_file: str, cameras: tuple[str, ...] = m3.CAMERAS) -> dict:
     """Per game: its stem, the MP4's stride, frames, speed and caption, the ticks Isaac draws (``render_stride``,
-    ``render_frames``: every tick with real time on) and the real-time MP4s (``realtime``: files, frames, fps,
-    duration, caption); the Isaac launches (one per arena); the ask."""
+    ``render_frames``: every tick with real time on) and the real-time MP4s (``realtime``: files per camera of
+    ``cameras``, frames, fps, duration, caption); the Isaac launches (one per arena); the ask (per camera)."""
     from svg_training.viz.starling_look import load_video_settings
 
     try:
@@ -219,7 +225,7 @@ def plan(picks: dict, stride_holds: int | None, settings_file: str) -> dict:
                                     speed * stride, stride),
              "render_stride": fp["render_stride"], "render_frames": fp["render_frames"]}
         if rt["on"]:
-            e["realtime"] = {"files": {cam: l5.realtime_name(row["stem"], cam) for cam in m3.CAMERAS},
+            e["realtime"] = {"files": {cam: l5.realtime_name(row["stem"], cam) for cam in cameras},
                              **fp["realtime"],
                              "caption": caption_for(row["size"], row["guard"], row["strike"], row["outcome"],
                                                     row["game"], tier, 1.0, 1, realtime=rt)}
@@ -230,7 +236,8 @@ def plan(picks: dict, stride_holds: int | None, settings_file: str) -> dict:
     groups = [{"size": next(e["size"] for e in entries if e["stem"] == stems[0]), "stems": stems}
               for stems in groups.values()]
     return {"entries": entries, "groups": groups, "hold_stride": hold_stride, "playback_speed_x": speed,
-            "hold_frames": hold, "realtime": rt, "estimate": estimate(entries, len(groups), hold)}
+            "hold_frames": hold, "realtime": rt, "cameras": list(cameras),
+            "estimate": estimate(entries, len(groups), hold, len(cameras))}
 
 
 def estimate(entries: list[dict], launches: int, hold_frames: int, cameras: int = CAMERAS) -> dict:
@@ -280,9 +287,11 @@ def result_text(t: r3.Trajectory) -> str:
     return r3.outcome_text(t.outcome, end, int(t.meta.get("tags", 0)), guards_left)
 
 
-def _overlaid(raw: Path, t: r3.Trajectory, view: dict, res: tuple, caption: str, result: str, info: str, keep=None):
+def _overlaid(raw: Path, t: r3.Trajectory, view: dict, res: tuple, caption: str, result: str, info: str, keep=None,
+              guides_m=None):
     """(frame, image with the overlay and tag crosses) for every drawn frame, or only those in ``keep``; streamed. The
-    clock shows the game time of the drawn tick."""
+    clock shows the game time of the drawn tick. ``guides_m`` (the side camera): height guide lines at these heights
+    (``viz/replay3d.draw_height_guides``), under the crosses and the overlay."""
     from svg_training.bench.overlay import draw_overlay
 
     ticks = frame_ticks(int(t.meta["end_tick"]), int(t.meta["tick_stride"]))
@@ -290,6 +299,8 @@ def _overlaid(raw: Path, t: r3.Trajectory, view: dict, res: tuple, caption: str,
     for k, img in enumerate(l5._raw_frames(raw)):
         if keep is not None and k not in keep:
             continue
+        if guides_m:
+            img = r3.draw_height_guides(img, t.half_m, guides_m, view["eye"], view["lookat"], res, t.wall_margin_m)
         img = m3.draw_tag_crosses(img, t, k, view["eye"], view["lookat"], res)
         yield k, draw_overlay(img, caption, m3.LEGEND_3D, 0.0, result if k == t.end_step else None, info,
                               clock=f"t = {ticks[k] * TICK_S:4.2f} s")
@@ -301,14 +312,17 @@ def mp4_frames_of(entry: dict) -> list[int]:
     return [drawn[tick] for tick in frame_ticks(int(entry["end_tick"]), int(entry["stride"]))]
 
 
-def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> dict:
+def encode_group(out: Path, work: Path, settings_file: str, entries: dict, cameras: tuple[str, ...] = m3.CAMERAS
+                 ) -> dict:
     """From ``<work>/render_meta.json`` and the raw frames: per game and camera an MP4 of the stride's ticks (streamed)
     and a GIF under the frame caps (time-compressed further, its speed in its caption), and with real time on the
     real-time MP4 of every tick (``ste_l5_clips3d.encode_realtime``), into ``<out>``. A clip that fails is recorded
     (``mp4_error`` / ``gif_error`` / ``realtime_error``) and the rest go on. Returns {stem: {"files", "result", ...}}."""
     from svg_training.viz.starling_look import load_video_settings
 
-    pb = load_video_settings(settings_file)["playback"]
+    vs = load_video_settings(settings_file)
+    pb = vs["playback"]
+    guides = [float(z) for z in vs["cameras"]["side_guides_m"]]
     rt = l5.realtime_settings(settings_file)
     meta = json.loads((work / "render_meta.json").read_text())
     res = tuple(meta["resolution"])
@@ -329,9 +343,10 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
             done[rec["stem"]] = got
             continue
         sub = mp4_frames_of(e)                  # the MP4's ticks among the drawn frames (all of them, real time off)
-        for cam in m3.CAMERAS:
+        for cam in cameras:
             info = (r3.info_line(e["size"], t.guards, t.strikes, e["guard"], e["strike"], int(e["game"]),
                                  2 * t.half_m) + f" | {m3.CAMERA_NAMES[cam]}")
+            gm = guides if cam == "side" else None
             view, raw = rec["cameras"][cam], stem_dir / f"raw_{cam}.mp4"
             files = got["files"].setdefault(cam, {})
             stem = f"{rec['stem']}_{cam}"
@@ -340,7 +355,7 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
                 if n_raw != rec["frames"]:
                     raise RuntimeError(f"{n_raw} raw frames, expected {rec['frames']}")
                 mp4 = out / f"{stem}.mp4"
-                crf = stream_mp4(lambda: _overlaid(raw, t, view, res, e["caption"], result, info, sub), mp4, fps,
+                crf = stream_mp4(lambda: _overlaid(raw, t, view, res, e["caption"], result, info, sub, gm), mp4, fps,
                                  hold, float(pb["mp4_max_mb"]))
                 files.update({"mp4": mp4.name, "mp4_mb": round(mp4.stat().st_size / 1e6, 2), "crf": crf,
                               "mp4_speed_x": e["speed_x"], "mp4_frames": len(sub) + hold})
@@ -355,7 +370,7 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
                     keep = [sub[i] for i in keep]
                     gcap = caption_for(e["size"], e["guard"], e["strike"], e["outcome"], e["game"], e["tier"],
                                        e["speed_x"] * step, e["stride"] * step)
-                    frames = [f for _, f in _overlaid(raw, t, view, res, gcap, result, info, keep)]
+                    frames = [f for _, f in _overlaid(raw, t, view, res, gcap, result, info, keep, gm)]
                     if len(frames) != len(keep):
                         raise RuntimeError(f"{len(frames)} GIF frames, expected {len(keep)}")
                     frames += [frames[-1]] * hold
@@ -377,7 +392,8 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
                         raise RuntimeError("real time needs every tick drawn: plan and settings disagree")
                     rcap = e["realtime"]["caption"]
                     files["realtime"] = l5.encode_realtime(
-                        lambda: _overlaid(raw, t, view, res, rcap, result, info), out / e["realtime"]["files"][cam],
+                        lambda: _overlaid(raw, t, view, res, rcap, result, info, None, gm),
+                        out / e["realtime"]["files"][cam],
                         rt, int(e["realtime"]["game_frames"]), rcap)
                 except Exception as err:         # noqa: BLE001  (recorded; the other clips stay)
                     traceback.print_exc()
@@ -392,12 +408,20 @@ def encode_group(out: Path, work: Path, settings_file: str, entries: dict) -> di
     return done
 
 
+def _count_words(n: int) -> str:
+    return {2: "two", 3: "three"}.get(n, str(n))
+
+
 def write_readme(out: Path, report: dict) -> None:
+    cams = tuple(report.get("cameras", m3.CAMERAS))
     lines = ["# 3-D clips of picked games", "",
              f"{report['what']}".strip() or "Picked games.", "",
              "Observed in the training simulator: each game is a recorded trajectory (positions, yaw and who is in the "
              "game at every 0.05 s tick) drawn in Isaac Lab with the Starling asset of the AirStack simulator, from "
-             "two cameras. Drawing only: no physics runs in the drawing, the drones are drawn level (the file has no "
+             + ("two cameras. Drawing only: no physics runs in the drawing" if cams == m3.CAMERAS else
+                f"{_count_words(len(cams))} cameras ({', '.join(m3.CAMERA_NAMES[c] for c in cams)}). Drawing only: "
+                "no physics runs in the drawing")
+             + ", the drones are drawn level (the file has no "
              "roll or pitch), a tagged drone disappears and a cross stays where it went out. Not a flight.", "",
              f"A hold runs to the game's cap, so its MP4 keeps every {_ordinal(report['hold_stride'])} tick (the last "
              f"tick kept); a reach keeps every tick. MP4s play at {report['playback_speed_x']:g}x real time times "
@@ -407,11 +431,15 @@ def write_readme(out: Path, report: dict) -> None:
                 f"every 0.05 s tick drawn at {report['realtime']['fps']} frames/s, from the first tick to the end (a "
                 f"hold runs the full 120 s), no time compression, then the last frame (the result) held "
                 f"{report['realtime']['end_hold_s']:g} s.", ""] if report["realtime"]["on"] else []),
-             "| Size | Guard v Strike | Outcome | Game | Top view | 3-D view | Caption |",
-             "|---|---|---|---|---|---|---|"]
+             *([f"The side view looks across the arena from the south, framed on the height band; the thin lines are "
+                f"heights {', '.join(f'{z:g}' for z in report['side_guides_m'])} m along the far and side walls.", ""]
+               if "side" in cams else []),
+             "| Size | Guard v Strike | Outcome | Game | " + " | ".join(
+                 m3.CAMERA_NAMES[c][0].upper() + m3.CAMERA_NAMES[c][1:] for c in cams) + " | Caption |",
+             "|" + "---|" * (5 + len(cams))]
     for e in report["entries"]:
         cells = []
-        for cam in m3.CAMERAS:
+        for cam in cams:
             f = e.get("files", {}).get(cam, {})
             gif = f"![]({f['gif']['file']}) " if "gif" in f else "(GIF failed) "
             mp4 = f"[MP4]({f['mp4']})" if "mp4" in f else "(MP4 failed)"
@@ -419,11 +447,11 @@ def write_readme(out: Path, report: dict) -> None:
                 mp4 += (f" [real-time MP4]({f['realtime']['file']})" if "realtime" in f
                         else " (real-time MP4 failed)")
             cells.append(gif + mp4 + (f" (GIF {f['gif']['speed_x']:g}x)" if "gif" in f else ""))
-        lines.append(f"| {e['size']} | {e['guard']} v {e['strike']} | {e['outcome']} | {e['game']} | {cells[0]} | "
-                     f"{cells[1]} | {e['caption']} |")
+        lines.append(f"| {e['size']} | {e['guard']} v {e['strike']} | {e['outcome']} | {e['game']} | "
+                     + "".join(f"{c} | " for c in cells) + f"{e['caption']} |")
     lines += ["", "Files:", ""]
     for e in report["entries"]:
-        for cam in m3.CAMERAS:
+        for cam in cams:
             f = e.get("files", {}).get(cam, {})
             for kind in ("mp4", "gif"):
                 name = f"{e['stem']}_{cam}.{kind}"
@@ -449,6 +477,9 @@ def parse(argv):
     ap.add_argument("--plan-only", action="store_true", help="the checks, the names and the ask only; writes nothing")
     ap.add_argument("--stride-holds", type=int, default=None,
                     help="a hold's MP4 keeps every N-th tick (default: the pick file's tick_stride)")
+    ap.add_argument("--cameras", default=None,
+                    help=f"the cameras, comma-separated, of {', '.join(m3.ALL_CAMERAS)} (default "
+                         f"{','.join(m3.CAMERAS)}: today's two; 'top,3d,side' adds the side view)")
     ap.add_argument("--only", action="append", default=None, metavar="STEM",
                     help="draw only this game of the pick file (repeatable; the stems --plan-only prints)")
     return ap.parse_args(argv)
@@ -457,6 +488,11 @@ def parse(argv):
 def write_manifest(out: Path, report: dict) -> None:
     from svg_training.ste import atomic
     atomic.write_text(out / MANIFEST, json.dumps(report, indent=1))
+
+
+def _guides(settings: str) -> list[float]:
+    from svg_training.viz.starling_look import load_video_settings
+    return [float(z) for z in load_video_settings(settings)["cameras"]["side_guides_m"]]
 
 
 def _shown(path: Path, cwd: Path) -> str:
@@ -479,13 +515,17 @@ def main(argv=None) -> int:
             raise Refused(f"--stride-holds {a.stride_holds}: must be >= 1")
         if out == cwd or out in cwd.parents:
             raise Refused(f"--out {out} is the working folder or holds it: give a folder of its own")
+        try:
+            cameras = m3.parse_cameras(a.cameras)
+        except ValueError as err:
+            raise Refused(f"--cameras: {err}") from err
         picks = load_picks(pick_file, cwd)
         if a.only:
             unknown = sorted(set(a.only) - {r["stem"] for r in picks["rows"]})
             if unknown:
                 raise Refused(f"--only {unknown}: not in {pick_file.name} ({[r['stem'] for r in picks['rows']]})")
             picks["rows"] = [r for r in picks["rows"] if r["stem"] in set(a.only)]
-        p = plan(picks, a.stride_holds, settings)
+        p = plan(picks, a.stride_holds, settings, cameras)
     except Refused as err:
         say(f"refused: {err}")
         return EXIT_REFUSED
@@ -503,8 +543,10 @@ def main(argv=None) -> int:
     for i, g in enumerate(p["groups"]):
         say(f"  Isaac launch {i} ({g['size']} arena): {', '.join(g['stems'])}")
     est = p["estimate"]
-    say(f"to render: {est['frames_to_render']} frames x {CAMERAS} cameras in {est['render_launches']} Isaac launches; "
-        f"real-time MP4s: {est['realtime_frames_to_encode']} frames x {CAMERAS} cameras; expected "
+    say(f"cameras: {', '.join(cameras)}; clips per game and camera: <stem>_<camera>.mp4, .gif"
+        + (", _realtime.mp4" if p["realtime"]["on"] else ""))
+    say(f"to render: {est['frames_to_render']} frames x {len(cameras)} cameras in {est['render_launches']} Isaac "
+        f"launches; real-time MP4s: {est['realtime_frames_to_encode']} frames x {len(cameras)} cameras; expected "
         f"{est['expected_s']:.0f} s; ask --gpu-h {est['ask_gpu_h']:.2f}")
     say("clips -> " + _shown(out, cwd))
     if a.plan_only:
@@ -524,6 +566,8 @@ def main(argv=None) -> int:
     report = {"what": picks["what"], "picks": _shown(pick_file, cwd), "commit": l5.git_commit(),
               "settings": Path(settings).name, "hold_stride": p["hold_stride"],
               "playback_speed_x": p["playback_speed_x"], "realtime": p["realtime"], "only": a.only,
+              **({"cameras": list(cameras)} if cameras != m3.CAMERAS else {}),
+              **({"side_guides_m": _guides(settings)} if "side" in cameras else {}),
               "estimate": p["estimate"], "groups": p["groups"], "entries": p["entries"], "render": [],
               "complete": False}
     frames_dir = out / "work" / "frames"
@@ -536,14 +580,16 @@ def main(argv=None) -> int:
     for i, g in enumerate(p["groups"]):
         work = out / "work" / f"launch{i}"
         t0 = time.time()
-        rc = render_stage(out, work, [out / entries[s]["frames_file"] for s in g["stems"]], settings)
+        frames_files = [out / entries[s]["frames_file"] for s in g["stems"]]
+        rc = (render_stage(out, work, frames_files, settings) if cameras == m3.CAMERAS     # the default call, as before
+              else render_stage(out, work, frames_files, settings, cameras=cameras))
         report["render"].append({"launch": i, "stems": g["stems"], "exit": rc, "seconds": round(time.time() - t0, 1)})
         if rc != 0:
             say(f"render launch {i} failed (exit {rc}); stopping")
             write_manifest(out, report)
             return EXIT_GPU_BUSY if rc == EXIT_GPU_BUSY else EXIT_RENDER
         try:
-            enc = encode_group(out, work, settings, entries)
+            enc = encode_group(out, work, settings, entries, cameras)
         except Exception as err:                 # noqa: BLE001  (recorded, exit 3)
             traceback.print_exc()
             report["encode_error"] = repr(err)

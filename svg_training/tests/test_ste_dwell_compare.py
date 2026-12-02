@@ -67,11 +67,13 @@ def _tiny(src: Path, out: Path) -> Path:
 @pytest.fixture(scope="module")
 def pair(tmp_path_factory):
     """(committed map, N = 1 run folder, N = 40 run folder), played once by the driver for the whole test session: under
-    pytest-xdist the workers share one copy through a file lock (the xdist recipe), so the 40 s play runs once."""
-    from filelock import FileLock
+    pytest-xdist the workers share one copy through a file lock (the xdist recipe, with the standard library's
+    ``fcntl.flock``: no new dependency), so the 40 s play runs once."""
+    import fcntl
 
     tmp = tmp_path_factory.getbasetemp().parent / "dwell_cmp_pair"
-    with FileLock(str(tmp) + ".lock"):
+    with open(str(tmp) + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)                                         # released when the file closes
         done = tmp / "done"
         files = {1: tmp / "ratio_noise_gates.toml", 40: tmp / "dwell_n40_gates.toml"}
         runs = {n: tmp / f"run{n}" for n in files}

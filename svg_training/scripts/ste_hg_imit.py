@@ -37,9 +37,10 @@ starts (171603); the size rule (``imitate.hidden_rule`` on gate I's cell rule on
 printed beside, not applied). It writes ``pilot.json`` with the two FILL values (never a
 gate file) and runs on a file whose [fit] and [caps] job values are FILL marks (the matrix pin must be filled).
 
-Teachers: by B12x's pick functions on the pinned matrix file (``ste_hg_held_line.teacher_s`` for the S rule,
-``teachers_m`` for M; built on branch hgi-a: the names are this branch's assumption, checked at the merge). M whose
-rule gives the S teacher in every cell is refused ("M is S": M does not run).
+Teachers: B12x's, from the pinned matrix file through one implementation, ``ste/hg_matrix``: the file read and
+checked by ``hg_matrix.load_matrix`` (the sha256 pin, ``matrix_problems`` against the base gate file, of record), the
+teacher of each gated cell by ``imitate.teachers_from_matrix`` (``hg_matrix.teacher``: S / C the maximin, M per cell).
+M whose rule gives the S teacher in every cell is refused ("M is S": M does not run).
 
 Run contract (``ste/run_contract.py``): the gate file pinned (sha256) at the first launch, the code pinned
 (``--allow-code-change`` records a change), SIGINT / SIGTERM stop with a checkpoint (exit 4), the cap is effective
@@ -70,11 +71,11 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 import ste_exploit_l012 as l012  # noqa: E402  (preflight parts: noise, reference, held line, simulator label)
-import ste_hg_held_line as held_line  # noqa: E402  (B12x: the matrix and its teacher pick functions)
 import ste_sweep_l011 as l011  # noqa: E402  (code pinning, JSON writing)
 from svg_training.opponents.scripted import make_strategy  # noqa: E402
 from svg_training.ste import atomic, distil, exploit, imitate, noise_rule, pool, scoring, sweep  # noqa: E402
 from svg_training.ste import hg_imit_verdict as verdict  # noqa: E402
+from svg_training.ste import hg_matrix  # noqa: E402  (B12x: the matrix file and its teachers)
 from svg_training.ste.run_contract import (EXIT_CONTROL_FAILED, EXIT_DONE, EXIT_FOR_STOP, EXIT_INTERRUPTED,  # noqa: E402
                                            EXIT_NONFINITE, EXIT_REFUSED, STOP_CAP, NonFiniteError, RunBusyError,
                                            RunGuard)
@@ -87,6 +88,7 @@ PASS, FAIL = verdict.PASS, verdict.FAIL
 NO_CLIPS = "no clips: [videos] games = 0 (a micro run)"
 PILOT_SIZES = ((128, 128), (256, 256))
 STOP_BEFORE_STEP: int | None = None      # tests: a stop requested before this round step (2r + phase), once
+MATRIX_OF_RECORD = True                  # tests: False admits a synthetic matrix (of_record false)
 GUARD = "guard"
 
 
@@ -123,46 +125,21 @@ def parse(argv: list[str]) -> argparse.Namespace:
 
 # ================================================================================================ the preflight
 def matrix_of(g: imitate.ImitGates) -> dict:
-    """The pinned held-12 matrix (B12x), read and checked: ValueError when its pin is a FILL mark, the file is missing,
-    has another sha256, or is not a complete matrix of this size."""
+    """The pinned held-12 matrix (B12x), read and checked by ``hg_matrix.load_matrix``: ValueError when its pin is a
+    FILL mark, the file is missing, has another sha256, is not a usable matrix (``hg_matrix.matrix_problems``: kind,
+    complete, controls PASS, every cell's held count k of the file's one n of games, the teachers the rule's) of the
+    base gate file (size, games, hold, reference, starts, game file, gated set, candidates), or is not of record."""
     t = g["teacher"]
     if imitate.is_fill(t["matrix_sha256"]):
         raise ValueError(f"[teacher] matrix_sha256 is not filled ({t['matrix_sha256']}): the HG-I.0 matrix job (B12x) "
                          f"first, then the lead commits {t['matrix']} and fills its sha256")
-    path = ROOT / t["matrix"]
-    if not path.is_file():
-        raise ValueError(f"[teacher] matrix {path} is missing")
-    if exploit.sha256_file(path) != t["matrix_sha256"]:
-        raise ValueError(f"[teacher] matrix {path} has sha256 {exploit.sha256_file(path)}, the file pins "
-                         f"{t['matrix_sha256']}")
-    doc = json.loads(path.read_text())
-    if doc.get("size") != g.size or doc.get("complete") is not True or not doc.get("cells"):
-        raise ValueError(f"[teacher] matrix {path}: not a complete {g.size} matrix (size {doc.get('size')!r}, complete "
-                         f"{doc.get('complete')!r})")
-    ns = sorted({(c.get("held") or {}).get("n") for c in doc["cells"]}, key=repr)
-    if len(ns) != 1 or not isinstance(ns[0], int) or ns[0] < 1:
-        raise ValueError(f"[teacher] matrix {path}: every cell must have the same n of games (K1-h reads one), got "
-                         f"{ns}")
-    return doc
+    return hg_matrix.load_matrix(ROOT / t["matrix"], t["matrix_sha256"], gates=g.base, of_record=MATRIX_OF_RECORD)
 
 
 def teachers_of(g: imitate.ImitGates, doc: dict) -> dict:
-    """{gated Strike script: teacher Guard script} by B12x's pick functions (S rule: one script for every cell; M rule:
-    per cell). ValueError when the functions are missing or M is S."""
-    gated = exploit.hg_gated_set(g.base)
-    try:
-        best = held_line.teacher_s(doc)
-        per = held_line.teachers_m(doc) if g["teacher"]["rule"] == "M" else None
-    except AttributeError as err:
-        raise ValueError(f"B12x's teacher pick functions are not on this branch (ste_hg_held_line.teacher_s / "
-                         f"teachers_m): {err}") from err
-    if per is None:
-        return {s: str(best) for s in gated}
-    if set(per) != set(gated):
-        raise ValueError(f"the M rule names cells {sorted(per)}, the gated set is {gated}")
-    if all(per[s] == best for s in gated):
-        raise ValueError(f"M is S: the M rule gives the S teacher {best} in every cell; M does not run (spec section 2)")
-    return {s: str(per[s]) for s in gated}
+    """{gated Strike script: teacher Guard script} of the arm (``imitate.teachers_from_matrix``, ``hg_matrix``'s
+    rules). ValueError when the matrix is of another size or gated set, or M is S."""
+    return imitate.teachers_from_matrix(doc, g.arm, exploit.hg_gated_set(g.base))
 
 
 def problem_of(args: argparse.Namespace, g: imitate.ImitGates) -> str | None:

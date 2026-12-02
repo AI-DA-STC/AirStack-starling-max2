@@ -1,10 +1,11 @@
 """HG-I B-I2: the I driver ``scripts/ste_hg_imit.py`` (spec ste_learning/drafts/TRAIN_HG_IMIT_SPEC.md sections 3, 5, 6
 and 7 row 4), CPU micro runs. Each micro run plays the real I gate file cut down (``micro``): a copy of the real game
 file with a 10 s clock (so games end inside a CPU test and the teacher's holds differ from the zero copy's), a base
-route 1 gate file naming it (otherwise the frozen file's bytes), a synthetic held-12 matrix (B12x's format as assumed
-here, ``MATRIX`` below) and the teacher pick functions of B12x stubbed (they are B12x's, built on another branch:
-``teacher_s`` and ``teachers_m`` of ``scripts/ste_hg_held_line.py``). Numbers of a micro run test the code path, never
-a result.
+route 1 gate file naming it (otherwise the frozen file's bytes) and B12x's synthetic held-12 matrix
+(``tests/ste_hg_imit_held12_matrix_<size>_synthetic.json``, ``_ste_hg_matrix_tools``) with its game entry set to the
+short game, read and checked by ``hg_matrix.load_matrix`` and its teachers picked by ``hg_matrix``'s rules (no stub);
+the driver's ``MATRIX_OF_RECORD`` is False here, as the fixtures are synthetic (not of record). Numbers of a micro run
+test the code path, never a result.
 
 Covered: a 2v1 micro run (arm C) and a 4v3 micro run (arm M, 4 slots, ``mask_absent``); resume mid-round equals an
 unbroken run; gate I arithmetic and C's no-drop line through the driver (``exploit.hg_no_drop_line`` from the pinned
@@ -24,8 +25,9 @@ from pathlib import Path
 import pytest
 import torch
 
-from svg_training.ste import exploit, hg_imit_verdict as verdict, imitate
+from svg_training.ste import exploit, hg_imit_verdict as verdict, hg_matrix, imitate
 
+import _ste_hg_matrix_tools as mt
 from _ste_tools import SCRIPTS
 
 sys.path.insert(0, str(SCRIPTS))
@@ -38,9 +40,6 @@ SHORT_TICKS = 200                    # a 10 s game: CPU micro runs end games
 READ_GAMES = 48                      # enough games that the 2v1 strike_high cell tells the zero copy from the teacher
 GATED = {"2v1": ["strike_straight", "strike_flank", "strike_high", "strike_low"],
          "4v3": ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge"]}
-CANDIDATES = {"2v1": ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z", "guard_mark_edge", "guard_mirror",
-                      "guard_field"],
-              "4v3": ["guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]}
 S_TEACHER = {"2v1": "guard_mirror_z", "4v3": "guard_mark_edge_z"}
 M_TEACHERS = {s: ("guard_mark_edge_z" if s == "strike_sacrifice" else "guard_field_z") for s in GATED["4v3"]}
 FILE_OF = {"C": "imit_c2v1_gates.toml", "S": "imit_s4v3_gates.toml", "M": "imit_m4v3_gates.toml"}
@@ -56,15 +55,13 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def matrix_doc(size: str) -> dict:
-    """The held-12 matrix as this branch assumes B12x writes it: B12's cell layout (``held`` {k, n}, read by
-    ``exploit.held_share``) for every candidate x gated cell, the candidate order, the size."""
-    held = json.loads((ROOT / "configs" / "ste_hg" / f"held12_{size}.json").read_text())
-    known = {(c["guard"], c["strike"]): c["held"]["k"] for c in held["cells"]}
-    cells = [{"guard": g, "strike": s, "held": {"k": int(known.get((g, s), 100 + 10 * i + j)), "n": 1000}}
-             for i, g in enumerate(CANDIDATES[size]) for j, s in enumerate(GATED[size])]
-    return {"kind": "hg_held_matrix", "complete": True, "size": size, "games": 1000, "hold_ticks": 12,
-            "candidates": CANDIDATES[size], "gated_set": GATED[size], "cells": cells}
+def matrix_doc(size: str, game: Path, held: dict | None = None) -> dict:
+    """B12x's synthetic held-12 matrix of ``size`` (the committed fixture, or ``mt.synthetic_matrix`` with other held
+    counts ``held``) with its game entry the micro run's short game, so ``hg_matrix.load_matrix`` checks it against
+    the micro base gate file."""
+    doc = json.loads(mt.FIXTURES[size].read_text()) if held is None else mt.synthetic_matrix(size, held)
+    doc["game"] = {"file": str(game), "sha256": _sha(game)}
+    return doc
 
 
 def set_in(text: str, section: str, key: str, value: str) -> str:
@@ -86,9 +83,10 @@ MICRO = {("run", "device"): '"cpu"', ("data", "games"): "8", ("data", "ticks"): 
          ("videos", "max_ticks"): str(SHORT_TICKS), ("caps", "job_gpu_h"): "1.0", ("caps", "pilot_gpu_h"): "1.0"}
 
 
-def micro(tmp: Path, arm: str, **edits: str) -> Path:
-    """The real I gate file of ``arm`` cut to a CPU micro run in ``tmp`` (module docstring); ``edits`` {"table.key":
-    value} set more values."""
+def micro(tmp: Path, arm: str, matrix_held: dict | None = None, **edits: str) -> Path:
+    """The real I gate file of ``arm`` cut to a CPU micro run in ``tmp`` (module docstring); ``matrix_held`` other
+    synthetic held-12 counts of the matrix ({candidate: [k per gated script]}); ``edits`` {"table.key": value} set
+    more values."""
     tmp.mkdir(parents=True, exist_ok=True)
     size = imitate.ARMS[arm][0]
     game = tmp / "short_game.toml"
@@ -103,7 +101,7 @@ def micro(tmp: Path, arm: str, **edits: str) -> Path:
     base = tmp / f"route1_{size}_base_gates.toml"
     base.write_text(text)
     mat = tmp / f"held12_matrix_{size}.json"
-    mat.write_text(json.dumps(matrix_doc(size), indent=1) + "\n")
+    mat.write_text(json.dumps(matrix_doc(size, game, matrix_held), indent=1) + "\n")
     values = {**MICRO, ("run", "base_gates"): f'"{base}"', ("run", "base_gates_sha256"): f'"{_sha(base)}"',
               ("teacher", "matrix"): f'"{mat}"', ("teacher", "matrix_sha256"): f'"{_sha(mat)}"'}
     if arm == "C":
@@ -118,15 +116,9 @@ def micro(tmp: Path, arm: str, **edits: str) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def stubs(monkeypatch):
-    """B12x's teacher pick functions, stubbed (ONLY in tests: the real ones are B12x's, branch hgi-a)."""
-    def teacher_s(doc):
-        return S_TEACHER[doc["size"]]
-
-    def teachers_m(doc):
-        return dict(M_TEACHERS)
-    monkeypatch.setattr(driver.held_line, "teacher_s", teacher_s, raising=False)
-    monkeypatch.setattr(driver.held_line, "teachers_m", teachers_m, raising=False)
+def synthetic_matrix_admitted(monkeypatch):
+    """The fixtures are synthetic (of_record false): the driver admits them in tests only."""
+    monkeypatch.setattr(driver, "MATRIX_OF_RECORD", False)
 
 
 def run(gates: Path, run_dir: Path, *extra: str) -> int:
@@ -144,7 +136,7 @@ def c_run(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("c")
     gates = micro(tmp, "C", **{"videos.games": "2", "videos.hard_cells": '["strike_high"]'})
     mp = pytest.MonkeyPatch()
-    mp.setattr(driver.held_line, "teacher_s", lambda doc: S_TEACHER[doc["size"]], raising=False)
+    mp.setattr(driver, "MATRIX_OF_RECORD", False)
     try:
         code = run(gates, tmp / "run", "--seed-digit", "0")
     finally:
@@ -236,8 +228,7 @@ def m_run(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("m")
     gates = micro(tmp, "M")
     mp = pytest.MonkeyPatch()
-    mp.setattr(driver.held_line, "teacher_s", lambda doc: S_TEACHER[doc["size"]], raising=False)
-    mp.setattr(driver.held_line, "teachers_m", lambda doc: dict(M_TEACHERS), raising=False)
+    mp.setattr(driver, "MATRIX_OF_RECORD", False)
     try:
         code = run(gates, tmp / "run", "--seed-digit", "9")
     finally:
@@ -356,18 +347,20 @@ def test_pilot_size_rule_is_the_cell_rule_only():
 
 
 def test_a_matrix_whose_cells_differ_in_n_is_refused(tmp_path):
-    """K1-h reads one committed n: every matrix cell must have the same n (else the driver refuses before any game)."""
-    doc = matrix_doc("2v1")
+    """K1-h reads one committed n: every matrix cell's held count is k of the file's games (hg_matrix.matrix_problems;
+    else the driver refuses before any game)."""
+    gates = micro(tmp_path, "C")
+    doc = json.loads(Path(imitate.load_imit_gates(gates)["teacher"]["matrix"]).read_text())
     doc["cells"][-1]["held"]["n"] = 999
     bad = tmp_path / "held12_matrix_bad.json"
     bad.write_text(json.dumps(doc, indent=1) + "\n")
     gates = micro(tmp_path, "C", **{"teacher.matrix": f'"{bad}"', "teacher.matrix_sha256": f'"{_sha(bad)}"'})
-    with pytest.raises(ValueError, match="same n"):
+    with pytest.raises(ValueError, match="held count is not k of the file's 1000 games"):
         driver.matrix_of(imitate.load_imit_gates(gates))
     assert run(gates, tmp_path / "run", "--pilot") == driver.EXIT_REFUSED
 
 
-def test_refusals(tmp_path, monkeypatch):
+def test_refusals(tmp_path):
     gates = micro(tmp_path, "C")
     assert run(gates, tmp_path / "a", "--seed-digit", "9") == driver.EXIT_REFUSED            # C has no follow-up
     assert run(gates, tmp_path / "a", "--seed-digit", "0", "--pilot") == driver.EXIT_REFUSED  # pilot names no seed
@@ -380,9 +373,10 @@ def test_refusals(tmp_path, monkeypatch):
     if not torch.cuda.is_available():
         assert driver.main(["--gates", str(gates), "--run-dir", str(tmp_path / "d"), "--cap-h", "1.0",
                             "--device", "cuda", "--seed-digit", "0"]) == driver.EXIT_REFUSED   # cuda without a GPU
-    m = micro(tmp_path / "ms", "M")
-    monkeypatch.setattr(driver.held_line, "teachers_m", lambda doc: {s: S_TEACHER["4v3"] for s in GATED["4v3"]},
-                        raising=False)
+    m = micro(tmp_path / "ms", "M", matrix_held={"guard_mirror_z": [100] * 6, "guard_mark_edge_z": [500] * 6,
+                                                 "guard_field_z": [200] * 6})    # one candidate best in every cell
+    t = hg_matrix.load_matrix(imitate.load_imit_gates(m)["teacher"]["matrix"], of_record=False)["teachers"]
+    assert t["m_is_s"] is True and t["arms"]["m4v3"] is None
     assert run(m, tmp_path / "e", "--seed-digit", "0") == driver.EXIT_REFUSED                # M is S: M does not run
     assert "M is S" in driver.problem_of(driver.parse(["--gates", str(m), "--run-dir", str(tmp_path / "e"),
                                                       "--cap-h", "1.0", "--device", "cpu", "--seed-digit", "0"]),
@@ -428,3 +422,39 @@ def test_c_no_drop_line_from_the_pinned_held_file_at_514_and_515():
     bad = verdict.gate_i(dict(teacher, strike_low=514), teacher, 1000, {}, no_drop_min_holds=515)
     assert ok["status"] == verdict.PASS and bad["status"] == verdict.FAIL
     assert imitate.load_imit_gates(IMIT / FILE_OF["C"])["hg"]["held_line"] == base.hg["held_line"]
+
+
+# ================================================================================================ the merged interface
+def test_the_teachers_come_from_hg_matrix_on_the_synthetic_fixtures():
+    """One implementation (the hgi-a / hgi-b merge): the driver's teachers are ``imitate.teachers_from_matrix`` on
+    ``hg_matrix.teacher``; on B12x's synthetic fixtures they are the expected ones (2v1 C guard_mirror_z; 4v3 S
+    guard_mark_edge_z; M per cell, guard_mark_edge_z v strike_sacrifice), and the I arm names are hg_matrix's."""
+    assert set(imitate.ARM_FILE_NAMES.values()) == {a for arms in hg_matrix.ARMS.values() for a in arms}
+    assert all(imitate.ARMS[arm][0] in hg_matrix.ARMS and name in hg_matrix.ARMS[imitate.ARMS[arm][0]]
+               for arm, name in imitate.ARM_FILE_NAMES.items())
+    docs = {size: hg_matrix.load_matrix(mt.FIXTURES[size], of_record=False) for size in ("2v1", "4v3")}
+    assert imitate.teachers_from_matrix(docs["2v1"], "C", GATED["2v1"]) == {s: S_TEACHER["2v1"] for s in GATED["2v1"]}
+    assert imitate.teachers_from_matrix(docs["4v3"], "S", GATED["4v3"]) == {s: S_TEACHER["4v3"] for s in GATED["4v3"]}
+    assert imitate.teachers_from_matrix(docs["4v3"], "M", GATED["4v3"]) == M_TEACHERS
+    with pytest.raises(ValueError, match="size"):
+        imitate.teachers_from_matrix(docs["4v3"], "C", GATED["2v1"])
+    with pytest.raises(ValueError, match="gated set"):
+        imitate.teachers_from_matrix(docs["2v1"], "C", GATED["2v1"][::-1])
+    assert not hasattr(driver, "held_line")                          # no teacher functions read from scripts/
+
+
+def test_the_driver_refuses_a_synthetic_matrix_by_default(tmp_path, monkeypatch):
+    """A run reads the matrix of record: with ``MATRIX_OF_RECORD`` at its default the synthetic fixture is refused."""
+    gates = micro(tmp_path, "C")
+    monkeypatch.setattr(driver, "MATRIX_OF_RECORD", True)
+    with pytest.raises(ValueError, match="of_record"):
+        driver.matrix_of(imitate.load_imit_gates(gates))
+
+
+def test_the_i_files_name_the_matrix_files_b12x_writes():
+    """The I gate files' [teacher] matrix is B12x's committed path, configs/ste_hg_imit/held12_matrix_<size>.json, and
+    their base gate file is the frozen route 1 file the HG-I.0 matrix job reads."""
+    for arm, name in FILE_OF.items():
+        g = imitate.load_imit_gates(IMIT / name)
+        assert g["teacher"]["matrix"] == f"configs/ste_hg_imit/held12_matrix_{g.size}.json"
+        assert g["run"]["base_gates"] == f"configs/ste_hg/route1_{g.size}_gates.toml"

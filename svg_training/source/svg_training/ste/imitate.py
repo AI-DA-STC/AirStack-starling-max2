@@ -3,8 +3,9 @@
 rules, plus the I gate file's loader and the read helpers the driver (``scripts/ste_hg_imit.py``, B-I2) plays.
 
 * The teacher (section 2): one Guard script per gated Strike script, chosen by code from the held-12 matrix (B12x;
-  the pick functions are B12x's, the driver calls them). :class:`TeacherTeam` gives each game the teacher of its pool
-  draw (S and C: one script for every draw; M: the cell's own), so M's labels follow ``info["opponent_draw"]``.
+  the rules are ``ste/hg_matrix``'s, read by :func:`teachers_from_matrix`). :class:`TeacherTeam` gives each game the
+  teacher of its pool draw (S and C: one script for every draw; M: the cell's own), so M's labels follow
+  ``info["opponent_draw"]``.
 * The collection (:func:`collect_round`): ``games`` training games (``exploit_train.TrainGame``) against the gated
   pool (``ste/pool.OpponentPool``, the held-out scripts never drawn), one decision every ``hold`` ticks through
   ``exploit_train.DecisionEnv`` (ended games restart at the decision boundary, so every game starts on a decision and
@@ -48,7 +49,7 @@ from ..core.rewards import GUARD_WIN, STRIKE_WIN
 from ..core.strategy import SplitStrategy
 from ..opponents.learned import OBS_SPACE, StandinPolicy
 from ..opponents.scripted import _V, make_strategy
-from . import atomic, distil, exploit, exploit_train, noise_rule, pool, sweep
+from . import atomic, distil, exploit, exploit_train, hg_matrix, noise_rule, pool, sweep
 
 PASS, FAIL = "PASS", "FAIL"
 MODE_TEACHER, MODE_MEAN, MODE_SAMPLED = 0, 1, 2          # who flies a game slot for the round
@@ -69,6 +70,18 @@ GUARD = "guard"
 
 
 # ================================================================================================ the teacher
+def teachers_from_matrix(doc: dict, arm: str, gated: list[str]) -> dict:
+    """{gated Strike script: teacher Guard script} of the I arm ``arm`` ("C", "S", "M") from a checked held-12 matrix
+    document (``hg_matrix.load_matrix``), by ``hg_matrix.teacher`` (S / C: the maximin, one script for every cell; M:
+    the cell's own). ValueError when the matrix is of another size or another gated set, or M is S (M does not run)."""
+    size = ARMS[arm][0]
+    if doc.get("size") != size:
+        raise ValueError(f"arm {arm} plays {size}: the matrix is of size {doc.get('size')!r}")
+    if list(doc.get("gated_set") or []) != list(gated):
+        raise ValueError(f"the matrix's gated set {doc.get('gated_set')} is not the base gate file's {list(gated)}")
+    return {s: str(hg_matrix.teacher(doc, ARM_FILE_NAMES[arm], s)) for s in gated}
+
+
 def teacher_names_by_draw(members: list[str], teachers: dict) -> list[str]:
     """The teacher of each pool index: ``teachers`` {gated Strike script: Guard script} must name exactly the pool's
     scripts (``members``, the gated set; never a held-out script). ValueError otherwise."""

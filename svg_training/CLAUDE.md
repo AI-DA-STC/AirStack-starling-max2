@@ -217,8 +217,11 @@ other stopped, from git alone.
 
 Other rows: AirStack simulator = Isaac Sim 5.1.0 + Pegasus + PX4 v1.16.1 in docker (`tools/sim.sh`); real drones run PX4
 1.14; other training machines (RTX PRO 6000, RTX 6000 Ada) later. Full test suite, either machine, from this folder:
-`unset PYTHONPATH; CUDA_VISIBLE_DEVICES="" PYTHONPATH=source ~/miniconda3/envs/env_isaaclab/bin/python -m pytest -q -p no:cacheprovider`
-(`mkdir -p runs` first on a fresh clone).
+`unset PYTHONPATH; OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES="" PYTHONPATH=source ~/miniconda3/envs/env_isaaclab/bin/python -m pytest -q -p no:cacheprovider -n 8`
+(`mkdir -p runs` first on a fresh clone). Always on 8 workers (pytest-xdist, R60): about 12-22 min against about 72 min in one
+process, same counts. Two tests can fail under that load and pass alone (re-run them alone before calling a suite red):
+`tests/test_record_steps.py::test_trap_at_each_stage[virtual_stick...HUP...]` and
+`tests/test_ste_l210.py::test_nothing_written_outside_the_run_folders`.
 
 ### What exists on the 5090 only (a laptop session must not assume it)
 

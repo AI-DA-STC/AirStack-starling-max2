@@ -35,6 +35,19 @@ def test_a_dwell_save_its_first_win_and_the_same_game_from_t123():
     assert [(p["pick"], p["run"], p["game"], p["fallback"]) for p in picks] ==         [("a", "n", 2, False), ("b", "n", 0, False), ("c", "1", 2, False)]
 
 
+def test_a_clock_clipped_save_is_not_a_dwell_save():
+    """3 Dec 2026 (R76 (c), the lead): a game won at N = 1 so late that N - 1 more ticks pass the clock is held at N by
+    the clock, not the dwell; (a) skips it. Game 1 won at tick 2382 (+ 19 > 2400): skipped; game 2 at tick 115: (a)."""
+    at_n, at_1 = np.array([R, H, H]), np.array([R, R, R])
+    end_1 = np.array([50, 2382, 115])
+    picks = clips.pick_games(at_n, at_1, end_1=end_1, n_ticks=20, ticks_cap=2400)
+    assert [(p["pick"], p["game"], p["fallback"]) for p in picks] == [("a", 2, False), ("b", 0, False), ("c", 2, False)]
+    assert "clock" in picks[0]["rule"]
+    only_clipped = clips.pick_games(np.array([R, H]), np.array([R, R]), end_1=np.array([50, 2390]), n_ticks=20,
+                                    ticks_cap=2400)
+    assert [(p["pick"], p["game"], p["fallback"]) for p in only_clipped] == [("a", 1, True), ("b", 0, False), ("c", 1, True)]
+
+
 def test_no_dwell_save_falls_back_to_the_first_hold_and_c_follows_it():
     picks = clips.pick_games(np.array([R, H, H]), np.array([R, H, H]))
     assert [(p["pick"], p["run"], p["game"], p["fallback"]) for p in picks] ==         [("a", "n", 1, True), ("b", "n", 0, False), ("c", "1", 1, True)]

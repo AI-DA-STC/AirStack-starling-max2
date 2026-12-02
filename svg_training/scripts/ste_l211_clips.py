@@ -73,16 +73,23 @@ def say(text: str) -> None:
 
 
 # ================================================================================================ the pick rule
-def pick_games(at_n: np.ndarray, at_1: np.ndarray) -> list[dict]:
+def pick_games(at_n: np.ndarray, at_1: np.ndarray, end_1: np.ndarray | None = None, n_ticks: int = 1,
+               ticks_cap: int | None = None) -> list[dict]:
     """The spec's rule on one cell's per-game outcomes at N (``at_n``) and at N = 1 (``at_1``, the same games by the
-    pairing). Returns [{pick: "a" | "b" | "c", run: "n" | "1", game, rule, fallback}] in the rule's order."""
+    pairing). Returns [{pick: "a" | "b" | "c", run: "n" | "1", game, rule, fallback}] in the rule's order.
+    With ``end_1`` (N = 1 end ticks) and ``ticks_cap``: a game won at N = 1 so late that its tick + N - 1 passes the
+    clock is held at N by the clock, not the dwell, and is not a dwell save (the lead, 3 Dec 2026, R76 (c))."""
     n, one = np.asarray(at_n), np.asarray(at_1)
-    saves = np.flatnonzero((n == GUARD_WIN) & (one == STRIKE_WIN))
+    saved = (n == GUARD_WIN) & (one == STRIKE_WIN)
+    if end_1 is not None and ticks_cap is not None:
+        saved &= np.asarray(end_1) + n_ticks - 1 <= ticks_cap
+    saves = np.flatnonzero(saved)
     holds, wins = np.flatnonzero(n == GUARD_WIN), np.flatnonzero(n == STRIKE_WIN)
     out = []
     if saves.size:
         out.append({"pick": "a", "run": "n", "game": int(saves[0]), "fallback": False,
-                    "rule": "(a) the lowest-index game held at N and won at N = 1 (a dwell save)"})
+                    "rule": "(a) the lowest-index game held at N and won at N = 1 (a dwell save; games held only "
+                            "because the clock ran out during the dwell are skipped)"})
     elif holds.size:
         out.append({"pick": "a", "run": "n", "game": int(holds[0]), "fallback": True,
                     "rule": "(a) fallback: no dwell save in the cell, its lowest-index hold at N"})
@@ -136,7 +143,8 @@ def make_plan(dwell_run: Path, t123: Path, n_ticks: int = DWELL_N) -> dict:
     cell = (best["guard"], best["hardest_strike"])
     pg = {k: exploit.slice_cell(g["pg"], g["cells"].index(cell), n) for k, g in (("n", gn), ("1", g1))}
     picks, batches = [], {}
-    for p in pick_games(pg["n"]["outcome"], pg["1"]["outcome"]):
+    cap = int(gates.run["ticks_cap"])
+    for p in pick_games(pg["n"]["outcome"], pg["1"]["outcome"], end_1=pg["1"]["end_step"], n_ticks=n_ticks, ticks_cap=cap):
         run_dir, d = runs[p["run"]]
         rec = pg[p["run"]]
         if not np.array_equal(pg["n"]["start_pos_m"][p["game"]], pg["1"]["start_pos_m"][p["game"]]):

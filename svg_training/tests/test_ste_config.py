@@ -63,6 +63,12 @@ L3_L6_TASK_CAP_GPU_H = {"L3.1": 0.3, "L3.2": 0.4, "L3.3": 0.6, "L3.4": 1.0, "L3.
 # (LS1_TASK_PLAN.md section 6).
 LS1_CAP_GPU_H = 200.0
 LS1_TASK_CAP_GPU_H = {"LS1.0": 1.0, "LS1.1": 3.0, "LS1.2": 2.0, "LS1.3": 0.0, "LS1.4": 6.5, "LS1.5": 0.0, "LS1.6": 0.3}
+# R70 point 5 route 1 height-guard training (spec ste_learning/drafts/TRAIN_HG_SPEC.md section 15; R71: "as in no need
+# for the cap limit , just train whatever"): one phase key "HG" and one section [budget_hg]; the task caps are the lead's
+# (PROPOSED placeholders until the pilot, "lead's cap, no owner limit (R71)"), the phase cap their sum (a number the
+# launcher needs, not a limit). A cap the lead moves changes this dict in the same commit.
+HG_TASK_CAP_GPU_H = {"HG.0": 0.3, "HG.1": 2.0, "HG.2": 6.0, "HG.3": 1.0, "HG.4": 1.0, "HG.5": 0.5}
+HG_CAP_GPU_H = 10.8
 
 GOOD = SETTINGS_FILE.read_text()
 
@@ -105,7 +111,8 @@ def test_committed_file_loads_with_the_plans_numbers():
 
 def test_l01_holds_process_settings_only():
     """No game section here (L0.8 created configs/ste_game.toml; L0.9 added [tag] there)."""
-    assert set(tomllib.loads(GOOD)) == {"track", "budget", "budget_l1_l2", "budget_l3_l4_l5_l6", "budget_ls"}
+    assert set(tomllib.loads(GOOD)) == {"track", "budget", "budget_l1_l2", "budget_l3_l4_l5_l6", "budget_ls",
+                                        "budget_hg"}
     assert [f.name for f in dataclasses.fields(SteLearningCfg)] == ["track", "budget", "later_budgets"]
 
 
@@ -129,7 +136,7 @@ def test_the_l1_and_l2_budget_of_gate_g0():
     assert cfg.budget_of("L2.1") is later and cfg.cap_gpu_h("L2.1") == 0.0 and phase_of("L2.1") == "L2"   # CPU screen
     assert cfg.budget_of("L2.7") is later and cfg.cap_gpu_h("L2.7") == 1.2 and phase_of("L2.7") == "L2"   # R68 ratio test
     assert cfg.budget_in_work() is later and cfg.budgets() == (cfg.budget, later, cfg.later_budgets[1],
-                                                               cfg.later_budgets[2])
+                                                               cfg.later_budgets[2], cfg.later_budgets[3])
     assert cfg.budget_of("L1.9") is later and cfg.budget_of("L0.12") is cfg.budget
     assert cfg.cap_gpu_h("L1.9") == 1.6 and cfg.cap_gpu_h("L1.3") == 0.0 and cfg.cap_gpu_h("L0.12") == 13.0
     assert cfg.budget.cap_gpu_h("L0.11") == 0.5                                 # L0's caps stay readable
@@ -538,7 +545,7 @@ def test_every_value_line_carries_a_status_label_and_source():
     lines = value_lines(GOOD)
     assert len(lines) == leaves(tomllib.loads(GOOD)) == (4 + len(L0_TASK_CAP_GPU_H) + 3 + len(L1_TASK_CAP_GPU_H)
                                                         + len(L2_TASK_CAP_GPU_H) + 3 + len(L3_L6_TASK_CAP_GPU_H)
-                                                        + 3 + len(LS1_TASK_CAP_GPU_H))
+                                                        + 3 + len(LS1_TASK_CAP_GPU_H) + 3 + len(HG_TASK_CAP_GPU_H))
     assert unlabelled(GOOD) == []
 
 
@@ -643,6 +650,30 @@ def test_the_route_3_budget():
     assert cfg.later_budgets[0].section == "budget_l1_l2" and cfg.later_budgets[1].section == "budget_l3_l4_l5_l6"
     assert cfg.track.phase == "L1" and cfg.budget_in_work().section == "budget_l1_l2"
     for unknown in ("LS1.7", "LS1", "LS2.0"):
+        with pytest.raises(KeyError, match=re.escape(unknown)):
+            cfg.budget_of(unknown)
+
+
+def test_the_hg_budget():
+    """[budget_hg] (spec TRAIN_HG_SPEC.md section 15, the lead's call under R71): phase key "HG" with tasks HG.0 pilot,
+    HG.1 run 0, HG.2 main and control runs, HG.3 noise brackets and held-script line, HG.4 tier 2 cross-check, HG.5 3-D
+    clips; open; the phase cap is the sum of the task caps (the loader's sum check holds exactly); appended last, so the
+    earlier later sections keep their indices. L1 stays the phase in work; an HG task takes its cap from this section,
+    and every cap line says it is the lead's cap with no owner limit (R71)."""
+    cfg, _ = load_ste_learning()
+    hg = cfg.later_budgets[3]
+    assert hg == BudgetCfg(section="budget_hg", phases=("HG",), closed=False, phase_cap_gpu_h=HG_CAP_GPU_H,
+                           task_cap_gpu_h=tuple(HG_TASK_CAP_GPU_H.items()))
+    assert TASK_IDS["HG"] == tuple(HG_TASK_CAP_GPU_H) == ("HG.0", "HG.1", "HG.2", "HG.3", "HG.4", "HG.5")
+    assert list(tomllib.loads(GOOD)["budget_hg"]["task_cap_gpu_h"]) == list(TASK_IDS["HG"])      # the file's order
+    assert hg.task_caps_total_gpu_h() == hg.phase_cap_gpu_h == 10.8
+    assert cfg.budget_of("HG.2") is hg and cfg.cap_gpu_h("HG.2") == 6.0 and phase_of("HG.1") == "HG"
+    assert [b.section for b in cfg.later_budgets[:3]] == ["budget_l1_l2", "budget_l3_l4_l5_l6", "budget_ls"]
+    assert cfg.track.phase == "L1" and cfg.budget_in_work().section == "budget_l1_l2"
+    lines = GOOD.split("[budget_hg]", 1)[1].splitlines()
+    caps = [x for x in lines if x.startswith(('"HG.', "phase_cap_gpu_h"))]
+    assert len(caps) == 7 and all("lead's cap, no owner limit (R71)" in x for x in caps), caps
+    for unknown in ("HG.6", "HG", "HG1.0"):
         with pytest.raises(KeyError, match=re.escape(unknown)):
             cfg.budget_of(unknown)
 

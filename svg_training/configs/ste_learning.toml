@@ -120,3 +120,23 @@ phase_cap_gpu_h = 200.0   # FIXED (owner, R43, 25 Nov 2026): the number the laun
 "LS1.4" = 6.5             # FIXED (owner, R66, 1 Dec 2026: "allow 6.5 hours", after the 1.15 m pilots projected about 5.6; was 5.5, R57; 4.0, R43): head training on the skill network, both arms, clips included; route 2's comparison arm redone at 1.15 m (R51)
 "LS1.5" = 0.0             # PROPOSED (workflow v3 section 5; CPU): calibration read
 "LS1.6" = 0.3             # PROPOSED (lead, 25 Nov 2026, under R39: L5's cost constants put 12 trajectories at 0.18 to 0.24 GPU-h, W4): 3-D clips of the copy beside the scripts
+
+# R70 point 5 route 1 height-guard training (spec ste_learning/drafts/TRAIN_HG_SPEC.md section 15; the lead's call under
+# R71, owner to review in the morning digest; the owner is told when the section is added, no ruling needed). R71: "as
+# in no need for the cap limit , just train whatever": no owner limit on GPU-hours. The hours above L1 + L2's 13 are
+# booked here and shown in every status. Each task cap is the lead's per-job caps of that task added up, a PROPOSED
+# placeholder until the pilot (HG.0) measures the rates (cap rule of section 15); the phase cap is the sum of the task
+# caps, a number the launcher needs and not a limit, raised with them and announced each time. Estimate 3.5-5.5 GPU-h.
+# L1 stays the phase in work; an HG launch is checked against this section.
+[budget_hg]
+phases = ["HG"]           # PROPOSED (lead's call under R71, spec section 15): one phase key for the HG task
+closed = false            # PROPOSED (lead's call under R71, spec section 15): open for the pilot, run 0 and the main runs
+phase_cap_gpu_h = 10.8    # PROPOSED (lead's cap, no owner limit (R71); spec section 15): the sum of the task caps below, a number the launcher needs, not a limit
+
+[budget_hg.task_cap_gpu_h]
+"HG.0" = 0.3              # PROPOSED (lead's cap, no owner limit (R71); spec section 15: pilot at 4v3 and 2v1, expected <= 0.1 GPU-h each): pilot
+"HG.1" = 2.0              # PROPOSED (lead's cap, no owner limit (R71); placeholder until the pilot: R0a 0.1-0.15, R0b and R0c <= 0.55-0.65 each, side by side x 1.5, follow-up seeds only if a first seed fails): run 0 (R0a, R0b, R0c and any follow-up seed)
+"HG.2" = 6.0              # PROPOSED (lead's cap, no owner limit (R71); placeholder until the pilot: T-4v3 3 seeds about 1.7-2.0, C-2v1 3 seeds about 0.3-0.45, side by side x 1.5): main and control runs (T-4v3, C-2v1)
+"HG.3" = 1.0              # PROPOSED (lead's cap, no owner limit (R71); placeholder: noise brackets 0.1-0.2, held-script line on the CPU or a short GPU job): noise brackets and held-script line
+"HG.4" = 1.0              # PROPOSED (lead's cap, no owner limit (R71); placeholder: tier 2 0.3-0.5, B9 not built): tier 2 cross-check
+"HG.5" = 0.5              # PROPOSED (lead's cap, no owner limit (R71); placeholder: 3-D clips 0.2-0.4): 3-D clips

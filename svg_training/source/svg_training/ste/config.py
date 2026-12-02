@@ -52,6 +52,11 @@ TASK_IDS: dict[str, tuple[str, ...]] = {
     # of the route and one budget section, [budget_ls] (ste_learning/drafts/LS1_TASK_PLAN.md, contract C1). The task IDs
     # stay "LS1.x"; a later stage adds its IDs here, with no rename.
     "LS": ("LS1.0", "LS1.1", "LS1.2", "LS1.3", "LS1.4", "LS1.5", "LS1.6"),
+    # R70 point 5 route 1 height-guard training (spec ste_learning/drafts/TRAIN_HG_SPEC.md section 15; the lead's call
+    # under R71): one phase key and one budget section, [budget_hg]; HG.0 pilot, HG.1 run 0 (R0a, R0b, R0c and any
+    # follow-up seed), HG.2 main and control runs (T-4v3, C-2v1), HG.3 noise brackets and held-script line, HG.4 tier 2
+    # cross-check, HG.5 3-D clips.
+    "HG": ("HG.0", "HG.1", "HG.2", "HG.3", "HG.4", "HG.5"),
 }
 BUDGET_PHASES: tuple[str, ...] = ("L0",)    # the phases [budget] covers (its first name, kept for the L0 tools)
 _FIRST_BUDGET = "budget"

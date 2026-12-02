@@ -1,0 +1,143 @@
+"""R70 point 5 route 1 height-guard training (spec ste_learning/drafts/TRAIN_HG_SPEC.md, FROZEN for the build), build
+item B10: the two gate files ``configs/ste_hg/route1_2v1_gates.toml`` (C-2v1, the control size) and
+``route1_4v3_gates.toml`` (T-4v3, the training size). Nothing is played.
+
+Both files load; L5.1's recipe is copied value for value (as tests/test_ste_l3_pipeline_gates.py pins its four files):
+``[trainer]``, ``[learner]`` and ``[controls]`` equal ``configs/ste_l3/velocity_gates.toml``'s except
+``game_steps_per_run`` (a FILL mark until the pilot), ``side_overrides`` (the Guard's {}: the Strike side is not trained),
+the game and B11's band keys; the game is L2.9's noisy blocking game (section 5) and the R70 scan passes; the seeds,
+pool, held-out scripts, run 0 arms and section 10's gate keys are the spec's (sections 3, 4, 7, 8, 10); the values the
+pilot fills are FILL marks the driver refuses until filled (section 20); the two files differ only where the sizes do.
+"""
+import tomllib
+
+import pytest
+
+from svg_training.ste import exploit, noise_rule
+from svg_training.ste.config import load_ste_learning
+
+HG = exploit.ROOT / "configs" / "ste_hg"
+FILES = {"2v1": HG / "route1_2v1_gates.toml", "4v3": HG / "route1_4v3_gates.toml"}
+L51 = exploit.ROOT / "configs" / "ste_l3" / "velocity_gates.toml"
+GAME = ("configs/ste_l2/blocking_1p15_noise.toml", "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf")
+POOL = {"2v1": ["strike_straight", "strike_flank", "strike_high", "strike_low"],
+        "4v3": ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge"]}
+LATE = ["strike_late_low", "strike_late_high"]
+GUARDS = ["guard_parked_centre", "guard_parked_ring", "guard_mark_edge", "guard_mark_inside", "guard_mirror",
+          "guard_field", "guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]          # L2.9's nine, its order
+MAIN_SEEDS = {"2v1": [170211, 170212, 170213], "4v3": [170231, 170232, 170233]}             # spec section 7
+ARMS = {"2v1": {"R0a": ("strike_high", 170301, 170311, "guard_mirror_z")},
+        "4v3": {"R0b": ("strike_straight", 170302, 170312, "guard_field_z"),
+                "R0c": ("strike_sacrifice", 170303, 170313, "guard_mark_edge_z")}}
+FILLS = ["[trainer] game_steps_per_run", "[run0] reads", "[run0] half_read"]               # spec section 20, the pilot's
+
+
+@pytest.fixture(scope="module")
+def gates():
+    return {size: exploit.load_gates(path) for size, path in FILES.items()}
+
+
+def raw(size: str) -> dict:
+    return tomllib.loads(FILES[size].read_text())
+
+
+def test_both_files_load_on_the_blocking_game_with_the_noise_on(gates):
+    for size, g in gates.items():
+        assert g.run["size"] == size and g.run["device"] == "cuda" and g.run["eval_games"] == 1000
+        assert g.run["ticks_cap"] == 2400 and exploit.game_kind(g) == exploit.GAME_BLOCKING
+        assert exploit.position_noise(g) == noise_rule.NOISE_ON and exploit.noise_problems(g) == []
+        assert noise_rule.scan_gate_file(FILES[size], exploit.ROOT) == []
+        assert list(g.games) == ["blocking"] and (g.games["blocking"].file, g.games["blocking"].sha256) == GAME
+        assert exploit.game_file_problems(g) == []
+        assert noise_rule.NOISELESS_FILES_KEY not in g.run
+
+
+def test_the_recipe_is_l51s_copied(gates):
+    """Spec section 7 and B10: the three sections equal velocity_gates.toml's except game_steps_per_run,
+    side_overrides and B11's band keys (the game is in [games], not in these sections)."""
+    l51 = tomllib.loads(L51.read_text())
+    for size in FILES:
+        d = raw(size)
+        for name in ("trainer", "learner", "controls"):
+            mine, theirs = dict(d[name]), dict(l51[name])
+            for key in ("game_steps_per_run", "side_overrides", *exploit.REPLAY_BAND_KEYS, "replay_mode"):
+                mine.pop(key, None)
+                theirs.pop(key, None)
+            assert mine == theirs, (size, name)
+        assert d["trainer"]["side_overrides"] == {"strike": {}, "guard": {}}
+        assert d["trainer"]["shaping_weight"] == 0.0 and d["learner"] == {"action": "velocity", "mask_absent": True}
+        assert d["trainer"]["decision_ticks"] == 12 and d["trainer"]["num_games"] == 16384
+
+
+def test_the_band_replay_keys_are_the_specs(gates):
+    for g in gates.values():
+        assert exploit.replay_mode(g.controls) == exploit.REPLAY_BAND
+        assert g.controls["replay_band_sd"] == 3.5 and g.controls["replay_band_floor_games"] == 10
+
+
+def test_the_pilot_values_are_fill_marks_the_driver_refuses(gates):
+    for size, g in gates.items():
+        assert exploit.unfilled(g) == FILLS, size
+        assert sorted(exploit.PILOT_FILLS) == sorted(FILLS)
+
+
+def test_players_pool_and_held_out_scripts(gates):
+    for size, g in gates.items():
+        assert g.players["guards"] == GUARDS
+        assert g.players["strikes"] == POOL[size] + LATE                 # the late scripts stay players: scored
+        assert g.pool == {"enabled": True, "seed": 170001, "held_out": LATE}
+        assert exploit.pool_held_out(g) == LATE
+        assert exploit.hg_gated_set(g) == POOL[size]                     # the gated set is the pool (spec section 3)
+
+
+def test_the_main_seeds_are_three_variants_of_one_game(gates):
+    for size, g in gates.items():
+        assert list(g.variants) == g.verdict["order"] == ["blocking_s1", "blocking_s2", "blocking_s3"]
+        assert [v["train_seed"]["guard"] for v in g.variants.values()] == MAIN_SEEDS[size]
+        assert {v["game"] for v in g.variants.values()} == {"blocking"}
+        assert {exploit.ref_variant(g, v) for v in g.variants} == {"blocking"}
+        seeds = [s for v in g.variants.values() for s in v["train_seed"].values()]
+        seeds += [g.run["curve_seed"], g.run["clip_seed"], g.pool["seed"], g.run0["read_seed"]]
+        seeds += [a[k] for a in g.run0["arms"].values() for k in ("seed", "follow_up_seed")]
+        assert len(seeds) == len(set(seeds)) and 110000 not in seeds
+        assert (g.run["curve_seed"], g.run["clip_seed"], g.run0["read_seed"]) == (170900, 170950, 170320)
+
+
+def test_the_run0_arms_are_the_specs(gates):
+    for size, g in gates.items():
+        assert exploit.run0_side(g) == exploit.RUN0_GUARD and g.run0["margin"] == 0.05
+        assert g.run0["read_games"] == 1000 and g.run0["variant"] == "blocking_s1"
+        got = {name: (a["script"], a["seed"], a["follow_up_seed"], a["mark_script"])
+               for name, a in exploit.run0_arms(g).items()}
+        assert got == ARMS[size]
+    assert exploit.run0_arm(gates["2v1"], "R0a")["zero_hold_max_games"] == 50       # K6 (spec section 11)
+    assert all("zero_hold_max_games" not in a for a in exploit.run0_arms(gates["4v3"]).values())   # INFO at 4v3
+
+
+def test_the_section_10_gate_keys(gates):
+    h2, h4 = gates["2v1"].hg, gates["4v3"].hg
+    assert h2["role"] == "control" and h2["no_drop_margin"] == 0.03 and h2["best_script"] == "guard_mirror_z"
+    assert h4["role"] == "train" and "no_drop_margin" not in h4 and h4["best_script"] == "guard_mark_edge_z"
+    for h in (h2, h4):
+        assert h["defended_ci_low_min"] == 0.5 and h["pass_seeds"] == 2
+
+
+def test_the_two_files_differ_only_where_the_sizes_do():
+    def core(size):
+        d = raw(size)
+        d["run"].pop("size")
+        d.pop("reference")
+        d["players"].pop("strikes")
+        d.pop("variants")
+        d["run0"].pop("arms")
+        d.pop("hg")
+        return d
+    assert core("2v1") == core("4v3")
+
+
+def test_each_task_of_the_launches_has_its_budget_line(gates):
+    cfg, _ = load_ste_learning()
+    for g in gates.values():
+        assert cfg.budget_of(g.run["task"]).section == "budget_hg"
+    for task in ("HG.0", "HG.1", "HG.2", "HG.3", "HG.4", "HG.5"):
+        assert cfg.budget_of(task).section == "budget_hg"

@@ -6,6 +6,10 @@ is played (the preflight and the loader only).
   "must have the study tag on") and accepted with it; with the flag a tag-on game is refused (the flag names the game);
   the flag needs ``[run] position_noise`` (a post-R70 key); every existing gate file loads as before (no flag: today's
   tag game).
+- T10 (spec section 18 step 9, CPU smoke): the real HG gate files (B10) cut to CPU micro runs through the real driver: a
+  2v1 Guard run 0 (arm R0a, 3 updates on the noise file) that stops inside a read, keeps its checkpoint and resumes;
+  a 4v3 run of record (pool of six, two held out, the absent-drone mask, 1 update) and a 4v3 run 0 (arm R0c), so the
+  first 4-Guard-slot game is played on the CPU, not first on the GPU; every control PASS, every action finite.
 - T2 (B2): ``[run] position_noise`` (optional, ``ste/noise_rule.py``'s values): "on" refuses a noiseless game file
   (exit 2, before any game; the shared rule ``noise_rule.game_noise`` and the gate-file scan ``noise_rule.scan_gate_file``),
   for a run, run 0 and the pilot alike; "noiseless" labels the results "noiseless (R70): INFO only"; absent (every gate
@@ -95,7 +99,10 @@ def test_t1_the_flag_takes_known_values_and_needs_position_noise(tmp_path):
 
 
 def test_t1_without_the_flag_every_existing_gate_file_reads_the_tag_game():
+    """Every gate file but the HG ones (configs/ste_hg/, B10: the flag on, tests/test_ste_hg_gates.py)."""
     for path in sorted((exploit.ROOT / "configs").rglob("*gates*.toml")):
+        if path.parent.name == "ste_hg":
+            continue
         try:
             gates = exploit.load_gates(path)
         except (ValueError, KeyError, TypeError):
@@ -162,3 +169,73 @@ def test_t2_the_gate_file_scan_follows_named_tomls(tmp_path):
     assert problems and QUIET in problems[0]
     gates = exploit.load_gates(gate_file(tmp_path / "ok", NOISY, blocking("on")))
     assert driver.noise_preflight(gates) is None
+
+
+# ================================================================================================ T10: CPU smoke
+from _ste_hg_tools import micro_text, scratch_shared, write  # noqa: E402
+from _ste_hg_tools import pilot_json as guard_pilot_json  # noqa: E402
+from svg_training.ste import sweep  # noqa: E402
+
+
+def _all_pass(run_dir: Path) -> dict:
+    controls = json.loads((run_dir / driver.CONTROLS_FILE).read_text())
+    assert controls and all(v["status"] == "PASS" for v in controls.values()), controls
+    return controls
+
+
+def _run0(g: Path, r: Path, arm: str) -> int:
+    return driver.main(["--run0", "--arm", arm, "--gates", str(g), "--run-dir", str(r), "--cap-h", "1", "--no-videos",
+                        "--pilot-json", str(guard_pilot_json(r.parent))])
+
+
+def test_t10_a_2v1_guard_run0_trains_checkpoints_stops_and_resumes(tmp_path, monkeypatch):
+    scratch_shared(monkeypatch, tmp_path)
+    g = write(tmp_path / "g.toml", micro_text("2v1"))
+    r = tmp_path / "r"
+
+    def stopped(*a, **k):
+        raise sweep.SweepStopped("forced by the test")
+    monkeypatch.setattr(exploit, "play_fresh", stopped)          # the first read (update 1) stops
+    assert _run0(g, r, "R0a") == 4
+    assert json.loads((r / "progress.json").read_text())["step"] == 1 and not (r / driver.RUN0_FILE).exists()
+    monkeypatch.undo()
+    scratch_shared(monkeypatch, tmp_path)
+    assert _run0(g, r, "R0a") == 0
+    out = json.loads((r / driver.RUN0_FILE).read_text())
+    assert out["complete"] and [rd["update"] for rd in out["reads"]] == [1, 2, 3] and out["updates"] == 3
+    assert out["simulator"] == driver.simulator_of(exploit.load_gates(g)) and "tag off" in out["simulator"]
+    assert out["position_noise"] == "on"
+    log = [json.loads(x) for x in (r / driver.TRAIN_LOG).read_text().splitlines()]
+    assert [x["update"] for x in log] == [1, 2, 3]
+    _all_pass(r)
+    assert (r / driver.AGENT_FINAL).is_file()
+
+
+def test_t10_a_4v3_run_of_record_plays_the_pool_and_the_held_out_scripts(tmp_path, monkeypatch):
+    scratch_shared(monkeypatch, tmp_path)
+    g = write(tmp_path / "g.toml", micro_text("4v3", updates=1, reads="[1]", half_read=1))
+    r = tmp_path / "run"
+    code = driver.main(["--gates", str(g), "--variant", "blocking_s1", "--side", "guard", "--run-dir", str(r),
+                        "--cap-h", "1", "--no-videos", "--pilot-json", str(guard_pilot_json(tmp_path))])
+    assert code == 0
+    controls = _all_pass(r)
+    assert any(k.endswith("_final") for k in controls) and any(k.endswith("_info") for k in controls)
+    res = json.loads((r / driver.RESULTS).read_text())
+    assert res["complete"] and res["side"] == "guard" and res["trained_updates"] == 1
+    assert "strike_late_low" not in res["trained_against"] and "strike_sacrifice" in res["trained_against"]
+    assert res["held_out"] == ["strike_late_low", "strike_late_high"]
+    assert len(res["info"]) == 8 and all(c["games"] + c["unfinished"] == 8 for c in res["info"].values())
+    assert res["mask"] == {"mask_absent": True, "time_limit_bootstrap": False}
+    assert res["position_noise"] == "on" and "tag off" in res["simulator"]
+    assert res["tag_shares"]["edge_m"] is None
+
+
+def test_t10_a_4v3_guard_run0_against_the_sacrifice_attack(tmp_path, monkeypatch):
+    scratch_shared(monkeypatch, tmp_path)
+    g = write(tmp_path / "g.toml", micro_text("4v3", updates=1, reads="[1]", half_read=1))
+    assert _run0(g, tmp_path / "r0c", "R0c") == 0
+    out = json.loads((tmp_path / "r0c" / driver.RUN0_FILE).read_text())
+    assert out["opponent"] == "strike_sacrifice" and out["train_seed"] == 170303
+    assert out["mark_cell"] == ["guard_mark_edge_z", "strike_sacrifice"] and out["script"]["k"] == 510
+    _all_pass(tmp_path / "r0c")
+

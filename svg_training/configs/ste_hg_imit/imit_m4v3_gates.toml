@@ -131,4 +131,4 @@ dpi = 50
 
 [caps]
 job_gpu_h = "FILL_from_HG-I.P-I"   # FILL step (2): lead's cap, no owner limit (R71), from the pilot's measured rate
-pilot_gpu_h = 0.6                  # PROPOSED (lead's cap, no owner limit (R71); the controls batch, 4 rounds, 4 fits, a 3-player read and the clips; spec section 7 says about 0.7 over the three arms without the controls and clips)
+pilot_gpu_h = 2.0                  # PROPOSED (lead's cap, no owner limit (R71)): raised from 0.6 on 2 Dec after the first 4v3 pilot hit 0.6 in its read (4v3 collection measured 230-480 s a round v 36 s for 2v1; spec section 7 assumed about 0.7 over the three arms); the controls batch, 4 rounds, 4 fits, a 3-player read and the clips

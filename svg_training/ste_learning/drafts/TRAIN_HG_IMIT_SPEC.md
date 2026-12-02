@@ -2,7 +2,11 @@ INTERNAL · spec of ruling R73 option 1 (the Guard team first copies the height 
 
 # Route 1 height guard, imitation then fine-tune (R73 option 1): spec
 
-**Status: DRAFT v3, for the lead's freeze, 2 Dec 2026.** Written on branch `hg-imit` (from `development` `2ad0d4b6`).
+**Status: FROZEN for the build by the lead's review, 2 Dec 2026 (v3 + the lead's freeze notes below).** Gate values not yet filled stay FILL keys with the rules fixed here; the gate files freeze at their own FILL commits.
+
+**Lead's freeze notes (2 Dec 2026).** (a) Confirmed: PARTIAL launches the main runs; C runs with no follow-up seed. (b) HG-I.7 re-renders the **four** 3-D clips R73 (b) names (L2.10: 2v1 hold guard_mirror_z v strike_late_low g0, 4v3 hold guard_field_z v strike_straight g1; L2.9: 4v3 hold and reach guard_mark_edge_z v strike_straight g7 and g0), not all 12 games; every new 3-D clip gets its real-time MP4 by the merged tool. It is already running on `development` (`e43c8dfe`). (c) The branch is rebased on `development` before the build. (d) B9's sub-spec is written before the tier 2 step, not before the build.
+
+~~Status: DRAFT v3, for the lead's freeze, 2 Dec 2026.~~ Written on branch `hg-imit` (from `development` `2ad0d4b6`).
 Nothing of this spec launched or run; B-V1 (the real-time 3-D MP4s) is built and merged on `development` (`e43c8dfe`,
 §6, §7). Review round 1: the advisor's read (an Opus agent briefed with the full context, not the built-in tool, R70
 session rules; verdict GO WITH CHANGES) and one Sonnet review. Review round 2 (decision-changing spec, so two

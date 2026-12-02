@@ -1,0 +1,223 @@
+# R70 point 5 route 1 height-guard training (HG), decision 6 = B (R72): the SHAPED gate file of the CONTROL size,
+# 2v1 (run 0 arm R0a under B; C-2v1 under B).
+#
+# DECISION 6 = B (owner, R72, 2 Dec 2026: "go with B if they fail"; draft ste_learning/drafts/HG_DECISION6.md, "How run 0
+# would be re-run under B"; spec TRAIN_HG_SPEC.md sections 6, 20 and 22). This file is a copy of the frozen win-only
+# file configs/ste_hg/route1_2v1_gates.toml (which stays byte for byte, D4) with exactly two changes, pinned key for
+# key by tests/test_ste_hg_shaped_gates.py:
+#   1. [trainer] side_overrides.guard = { shaping_weight = 1.0 }: every tick the Guard team earns 1.0 x the change in the
+#      nearest live attacker's horizontal distance to the zone edge, over the arena half-side (core/rewards.py); the
+#      base shaping_weight stays 0.0 (the game file's value, which the preflight requires). w = 1.0 is the Strike
+#      side's precedent, fixed before any shaped run, never tuned on a read.
+#   2. Every training seed moved to unused blocks (grep): run 0 to 1704xx, the main and control variants and their
+#      Strike seeds to 1705xx. Run 0 here: R0a 170401, follow-up 170411.
+# TRAINING AND THE GATE NOW MEASURE DIFFERENT THINGS: training adds the distance reward; holds are still scored
+# win-only (+1 hold, -1 reach). Unchanged from the frozen file: the marks (exploit.run0_mark), reads, half read, the read
+# starts (read_seed 170320), the held line pin, the pool, the game, the evaluation and section 10's gates. Bias (the
+# draft, appendix C): the code's term (phi' - phi, not gamma phi' - phi) pays about (1 - gamma) w phi a decision for
+# keeping the nearest attacker far, about 0.26 over a 120 s game against the hold's discounted 0.13. Pre-registered
+# (R72): an arm that fails B on both seeds goes to A (no third reward). Frozen at its commit, before the first shaped
+# run; its sha256 in TRAIN_HG_SPEC.md section 20. The frozen file's header follows, changed only where it named the
+# win-only training reward or the old seeds.
+#
+# Spec, written and frozen before any run: ste_learning/drafts/TRAIN_HG_SPEC.md (FROZEN for the build by the lead's
+# review, 2 Dec 2026); its section 18 is the build list, section 20 the filled values. Driver: scripts/ste_exploit_l012.py
+# (logic ste/exploit.py). Written before any of its runs (STANDARDS section 7); never edited after a result.
+#
+# One gate file per size (the format carries one [run] size; spec section 3). The two files configs/ste_hg/
+# route1_{2v1,4v3}_gates.toml are one template (tests/test_ste_hg_gates.py): they differ only in [run] size, [reference],
+# [players] strikes, [variants] (g*, s*, roles, seeds), [run0] arms and [hg].
+#
+# Game (spec section 5, FIXED): L2.9's main game, configs/ste_l2/blocking_1p15_noise.toml: the blocking game, tag off
+# ([run] game = "blocking"), filter 1.10 m on every pair, 120 s, the commander and its filter reading the noisy estimate
+# (sigma 0.0099 m / 0.022 m/s, EXPLORATORY); [run] position_noise = "on" (R70): no noiseless file is named here, and the
+# driver refuses one (exit 2). The policy and the scripts observe the true state (spec section 5, test T7).
+#
+# Recipe (spec section 7, FIXED): L5.1's, configs/ste_l3/velocity_gates.toml [trainer], [learner] and [controls], copied
+# value for value (a test pins the copy) except: game_steps_per_run (the pilot's), side_overrides (here the Guard's
+# { shaping_weight = 1.0 }, decision 6 = B; the Strike side is not trained here, so its {}) and B11's band replay
+# keys (spec section 11: 3.5 SD of the difference of two independent draws, floor 10 games; counts only). Holds are
+# scored win-only (+1 hold, -1 reach); the base shaping_weight is 0, the Guard trains shaped (B).
+#
+# FILL STEP (spec section 19 step 5, amended by section 21 before the FILL, 2 Dec 2026): the pilot (HG.0, --pilot on
+# this file; it runs with these marks and reads no gate) measures the rates; the lead then fills [trainer]
+# game_steps_per_run (GAME_STEPS = 1,107,296,256, 2 x L5.1's = 176 updates, one value for every arm and seed of both sizes:
+# section 21 D2), [run0] reads and half_read (RUN0_READS = [20, 44, 88, 132, 176], half_read 88: the section 21 D3 rule,
+# ceil(N x 0.11), ceil(N x 0.25), ceil(N x 0.5), ceil(N x 0.75), N) and, after B12's run of record
+# (scripts/ste_hg_held_line.py), [hg] held_line sha256 (section 21 D1: its result committed as the file named there)
+# and commits. The driver refuses run 0 and every run while a FILL_ mark is left (the pilot runs). The frozen sha256 is the post-FILL file's, recorded in the
+# commit before the first run 0; from then on the file never changes. The per-job cap CAP_2V1 is NOT in this file: it
+# goes on the launch command (scripts/ste_job.py launch --gpu-h H ... --cap-h H) and in configs/ste_learning.toml
+# [budget_hg] ("lead's cap, no owner limit (R71)"), by the rule of spec section 15.
+#
+# Simulator: training simulator, tier 1 (fast engine), Starling layer on, position noise on, tag off; observed in the
+# training simulator. Nothing here is a flight result.
+
+[run]
+task = "HG.2"                      # the budget key of the main and control runs ([budget_hg]); each launch names its own task (HG.0 pilot, HG.1 run 0)
+kind = "GATED"                     # spec section 10: the size's gates; the CONTROLS are gated too (exit 6)
+device = "cuda"                    # the RTX 5090
+size = "2v1"                       # CONTROL_SIZE (spec section 3, MEASURED word, lead's call under R71)
+eval_games = 1000                  # VALIDATION_QC section 0 rule 2; L2.9's 1,000 starts of the size
+ticks_cap = 2400                   # the game length (120 s): no evaluation game is cut short
+curve_seed = 170900                # learning-curve evaluations: their own starts (spec section 7; never 110000)
+curve_games = 256
+clip_seed = 170950                 # videos: their own starts (spec section 7)
+cap_check_every_ticks = 100
+game = "blocking"                  # HG B1: the tag-off blocking game (R68, R69)
+position_noise = "on"              # HG B2: R70 point 1, every gated run plays tier 1's position noise
+
+[reference]
+# L2.9's 1,000 starts of 2v1 and its 54 cells (nine Guard scripts x six Strike scripts at one Strike drone), made by
+# scripts/ste_l012_reference.py --t44 runs/2026-12-02_ste_l29_main --variants r2v1 --as-variant blocking --source
+# "L2.9 (T123) main run, cells r2v1" (HG B6; the run folder is on the RTX 5090, exit 0, every control PASS). The bars
+# (spec section 9) and run 0's marks (section 8) are computed from it by code (exploit.hg_bars, exploit.run0_mark).
+file = "configs/ste_hg/l29_r2v1_reference.npz"
+sha256 = "a01ff1179d3ef24d5b158e02a85c3564f145c318807ae01909c74d9b07da5cc9"
+start_sha256 = "1767997e08ff6b7e5a44b5b0384345faf77c5b3be509f330856f7b92ec82c9e3"   # spec section 9 (MEASURED)
+t44_gates_sha256 = "5e06cce74acd107908e0ca28e3ee4bb7a54186a4d776d33e37e676045a35f254"   # L2.9's gate file (spec section 9)
+t44_record = "records/2026-12-02_ste_l29_ratio_noise_record.md"
+t44_run = "2026-12-02_ste_l29_main"
+label = "L2.9 (T123)"
+
+[games]
+blocking = { file = "configs/ste_l2/blocking_1p15_noise.toml", sha256 = "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf" }
+
+[players]
+# L2.9's nine Guard scripts and the six Strike scripts it played at one Strike drone (sacrifice and converge fly as
+# straight there and were not played), in L2.9's order (list order breaks ties). The two late-switch scripts stay
+# players (scored in the INFO batch) but are held out of the training pool ([pool] held_out; decision 3A).
+guards = ["guard_parked_centre", "guard_parked_ring", "guard_mark_edge", "guard_mark_inside", "guard_mirror", "guard_field", "guard_mirror_z", "guard_mark_edge_z", "guard_field_z"]
+strikes = ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_late_low", "strike_late_high"]
+z_up_info = ["strike_high", "strike_low", "strike_late_low", "strike_late_high"]   # L2.9's list
+z_up_label = "tier 1 vertical response not fitted (s2b.toml z_up_info)"
+
+[variants]
+# The three main seeds of C-2v1 (decision 6 = B: 170511-170513; the frozen file's 170211-170213), one variant each,
+# the same game and reference cells.
+# g* / s* are the reference's maximin over EVERY [players] script, the late ones included (the preflight's star check,
+# spec B6): guard_field_z (reading 1's pick) and strike_late_low; BEST_2V1 is [hg] best_script, not g*. The Guard side
+# trains on the pool, so s* only names the evaluation batch's opponent (controls, curve; INFO); s* is a z_up_info
+# script, so strike_straight is scored beside it (evaluation only, as the format asks). The Strike seeds (B:
+# 170561-170563; the format needs one per variant; block 1705xx unused, grep) are never trained here.
+blocking_s1 = { game = "blocking", reference_variant = "blocking", g_star = "guard_field_z", s_star = "strike_late_low", role = "C-2v1 control size, seed 1 of 3 (spec sections 3, 10)", train_seed = { guard = 170511, strike = 170561 }, extra_eval_opponents = { strike = [], guard = ["strike_straight"] } }
+blocking_s2 = { game = "blocking", reference_variant = "blocking", g_star = "guard_field_z", s_star = "strike_late_low", role = "C-2v1 control size, seed 2 of 3 (spec sections 3, 10)", train_seed = { guard = 170512, strike = 170562 }, extra_eval_opponents = { strike = [], guard = ["strike_straight"] } }
+blocking_s3 = { game = "blocking", reference_variant = "blocking", g_star = "guard_field_z", s_star = "strike_late_low", role = "C-2v1 control size, seed 3 of 3 (spec sections 3, 10)", train_seed = { guard = 170513, strike = 170563 }, extra_eval_opponents = { strike = [], guard = ["strike_straight"] } }
+
+[trainer]
+# L5.1's recipe (configs/ste_l3/velocity_gates.toml [trainer], T46's / T41's): skrl IPPO, one network per drone slot.
+algorithm = "IPPO"
+decision_ticks = 12                # one learner decision per 0.6 s, its command held 12 ticks (spec section 5: not matched to the 20 Hz scripts)
+num_games = 16384
+game_steps_per_run = 1_107_296_256   # GAME_STEPS (spec sections 7, 20, 21 D2): FILLED 2 Dec 2026 (2 x L5.1's, 176 updates; pilot HG.0: 14.6 s an update at 4v3, 5.9 s at 2v1, 16,384 games)
+rollouts = 32
+learning_epochs = 5
+mini_batches = 4
+learning_rate = 3.0e-4
+hidden = [128, 128]
+init_log_std = -1.6
+frozen_log_std_axes = ["yaw"]
+zero_mean_init = true
+discount_factor = 0.99
+gae_lambda = 0.95
+entropy_loss_scale = 0.0
+value_loss_scale = 2.5
+ratio_clip = 0.2
+value_clip = 0.2
+grad_norm_clip = 0.5
+shaping_weight = 0.0               # the base: the game file's 0 (the preflight requires it); the Guard: below
+strike_fallback = { shaping_weight = 1.0 }
+strike_fallback_label = "shaped Strike recipe"
+side_overrides = { strike = {}, guard = { shaping_weight = 1.0 } }   # decision 6 = B (R72): w = 1.0; Strike untrained
+checkpoint_every_updates = 1
+curve_every_updates = 10
+final_reserve_s = 600
+final_reserve_factor = 2.0
+clip_reserve_s = 120
+
+[controls]
+stop_on_fail = true
+replay_count_tol_cuda_games = 10
+replay_differ_tol_cuda_games = 20
+replay_mode = "band"               # HG B11 (spec section 11): under the noise a replay matches counts, not games
+replay_band_sd = 3.5               # REPLAY_TOL (spec sections 11, 20): 3.5 SD of the difference of two draws; T8 confirmed the read of the code
+replay_band_floor_games = 10       # REPLAY_TOL's floor (spec section 11)
+
+[verdict]
+# The format's L0.12 verdict keys (scripts/ste_exploit_l012.py verdict: INFO here). The HG verdict is B5's (spec
+# section 10, [hg] below), built later and before the first main run is read.
+band = 0.2
+gain_rule = "intervals_disjoint"
+learned_rule = "trained_low_above_untrained_high"
+order = ["blocking_s1", "blocking_s2", "blocking_s3"]
+strike_not_launched = "the Strike side is not trained in the HG task (spec section 3): the Guard team only"
+follow_up_seeds = []
+
+[videos]
+games = 4
+keep = 2
+max_ticks = 2400
+speed = 8
+fps = 10
+dpi = 50
+
+[pilot]
+# Spec section 15: training game-steps/s at 8,192, 16,384 and 32,768 games, peak memory, one timed evaluation batch,
+# the Guard team only (no Strike probes: the Strike side is not trained); alone on the GPU.
+variant = "blocking_s1"
+num_games = [8192, 16384, 32768]
+updates = 1
+warmup_updates = 1
+probes = []
+probe_num_games = 16384
+timing_batches = [{ variant = "blocking_s1", side = "guard" }]
+probe_updates = 3
+sides = ["guard"]
+
+[run0]
+# The Guard run 0 (spec section 8; HG B3), one arm at 2v1: R0a, the positive control, the Guard team against
+# strike_high alone. Mark: the reference's best Guard script against strike_high (guard_mirror_z, 926 of 1,000) - margin
+# = 0.876, by code. Read at [run0] reads on its own 1,000 starts (read_seed, never the scoring starts); at half_read a
+# seed that has not learned stops (seed FAIL); a failed first seed is arm INCONCLUSIVE and its follow-up seed runs.
+side = "guard"
+variant = "blocking_s1"
+margin = 0.05                      # spec section 8 (lead's call under R71, owner to review)
+reads = [20, 44, 88, 132, 176]    # RUN0_READS (spec sections 8, 20, 21 D3): FILLED 2 Dec 2026 by the D3 rule from 176 updates
+half_read = 88                     # the half-budget read, one of reads (spec sections 8, 21 D3): FILLED 2 Dec 2026 (the 0.5 read)
+read_seed = 170320                 # run 0's own read starts (spec section 8)
+read_games = 1000
+
+[run0.arms.R0a]
+script = "strike_high"
+seed = 170401                      # decision 6 = B (R72): 1704xx (the frozen file's 170301)
+follow_up_seed = 170411            # B (the frozen file's 170311)
+mark_script = "guard_mirror_z"     # checked against the reference by the preflight (926 of 1,000)
+zero_hold_max_games = 50           # K6 (spec section 11, PROPOSED): the untrained Guard holds at most 50 of 1,000 v strike_high
+
+[pool]
+# Spec section 4: the Guard trains against the pool, one Strike script drawn per game, uniform (ste/pool.OpponentPool);
+# the two late-switch scripts are held out (decision 3A): never drawn, still scored.
+enabled = true
+seed = 170001
+held_out = ["strike_late_low", "strike_late_high"]
+
+[learner]
+action = "velocity"
+mask_absent = true
+
+[hg]
+# Spec section 10, written before the pilot and never moved. C-2v1 seed passes when (i) every control PASS, (ii) learned,
+# (iii) defended (Wilson 95 % lower bound of W >= defended_ci_low_min) and (iv) no drop (W >= BAR_2V1 - no_drop_margin =
+# 0.830 - 0.03 = 0.800, point estimates; amended by spec section 21 D1: the line is min(BAR_2V1 - no_drop_margin,
+# the held line's share of BEST_2V1 in its worst gated cell - no_drop_margin), by code, exploit.hg_no_drop_line); the
+# size passes at >= pass_seeds of the three seeds. W = the trained team's worst hold over the gated set, 1,000 games a
+# cell on L2.9's starts. The verdict code is B5's (later). held_line (spec section 21 D1): B12's run of record, the
+# script held 12 ticks (scripts/ste_hg_held_line.py), pinned by sha256; run 0's marks are min(closed loop, held 12)
+# - margin, by code (exploit.run0_mark); a FILL_ mark refuses run 0 and the runs (the pilot runs).
+role = "control"
+gated_set = ["strike_straight", "strike_flank", "strike_high", "strike_low"]   # the pool (spec section 3)
+best_script = "guard_mirror_z"     # BEST_2V1 (spec section 9; the preflight recomputes it from the reference)
+defended_ci_low_min = 0.5
+no_drop_margin = 0.03              # M_MARGIN (spec section 2, lead's call under R71, owner to review)
+pass_seeds = 2
+held_line = { file = "configs/ste_hg/held12_2v1.json", sha256 = "4208ffbfe2acfde5e252f3ae73d28d6c2cd4c5b4fd970e5709246ac229a7fd18" }   # spec section 21 D1: FILLED 2 Dec 2026: B12's run of record at 2v1 (runs/2026-12-02_ste_hg_b12_2v1, every control PASS), copied with one change: the host name replaced by rtx5090-workstation (privacy rule); run file sha256 cd6eca28f56a

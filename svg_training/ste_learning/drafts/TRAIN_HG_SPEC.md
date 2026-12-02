@@ -107,7 +107,7 @@ Wilson lower bound; `L2_9_SPEC.md`, "What would change the decision"):
 | R0c run 0 (K5, the sacrifice attack at 4v3) | 4v3 | strike_sacrifice, fixed (guard_field_z 0, guard_mirror_z 52; best on it guard_mark_edge_z 510) | 1 (+1 follow-up, §8) | yes: §8 |
 | T-4v3 main | 4v3 | the 4v3 pool (§4) | 3 | yes: §10 |
 | C-2v1 control | 2v1 | the 2v1 pool (§4) | 3 | yes: §10 |
-| Shaped arm | — | — | — | not in this spec: only if a run 0 fails and the owner rules decision 6 |
+| Shaped arm (decision 6 = B, R72) | 2v1 and 4v3: run 0 arms R0a, R0b, R0c re-run under B, then C-2v1 and T-4v3 under B if run 0 passes | the arm's script (run 0) or the pool, as above; Guard trained with `side_overrides.guard = { shaping_weight = 1.0 }` | run 0 R0a 170401, R0b 170402, R0c 170403 (+ follow-ups 170411-170413); main and control 1705xx | yes: §8 and §10 unchanged, holds scored win-only; files `configs/ste_hg/route1_{2v1,4v3}_shaped_gates.toml` (§22) |
 
 One gate file per size (the format carries one `[run] size`, `configs/ste_l3/velocity_gates.toml` `[run]`).
 
@@ -175,6 +175,8 @@ Win-only: Guard +1 on a hold (the 120 s clock ends), −1 on a reach; `shaping_w
 measure one thing. Risk: one reward per 120 s game, 200 decisions of 0.6 s, γ 0.99 → a hold's reward is weighted
 0.99^200 ≈ 0.13 at the start. In L5.1's tag game the same recipe gained over the best script (903 against 808 of 1,000,
 pipeline record `:133`), but the tag game ends earlier. Run 0 is the check (§8).
+
+**decision 6 = B (owner, R72, 2 Dec 2026); training and the gate now measure different things: holds are still scored win-only** (§22).
 
 ## 7. Network, learner and seeds
 - **Recipe (FIXED, L5.1's, copied value for value into each gate file):** `configs/ste_l3/velocity_gates.toml`
@@ -549,6 +551,10 @@ Run 0 needs steps 1-10 (B1, B2, B7, B11, B4, B6, B3, B10, smoke, B12), the pilot
 | `REF_<size>_SHA`, `REF_<size>_START_SHA` | OPEN, code | reference files (B6) |
 | `GAME_STEPS`, `RUN0_READS`, `CAP_<size>` | OPEN, lead | from the pilot, pinned before run 0 ("lead's cap, no owner limit (R71)") |
 | `REPLAY_TOL` | OPEN, code | from test T8 (§11's PROPOSED formula on L2.9's cell counts), pinned before run 0 |
+| decision 6 = B (R72, 2 Dec 2026) | owner | §22: the shaped files below; the win-only files and their seeds stay frozen (D4) |
+| `configs/ste_hg/route1_2v1_shaped_gates.toml` | FIXED at its commit (§22) | sha256 `cfdcd679dafbb9563a25aaf784d7c41eccd42e49ecfb75f83e65602b3d852007`; R0a 170401, follow-up 170411; C-2v1 Guard 170511-170513, Strike 170561-170563 |
+| `configs/ste_hg/route1_4v3_shaped_gates.toml` | FIXED at its commit (§22) | sha256 `fcd3c19cf3a2668f2d9d5cbbb18e735af854dfa9a6b28458822688212bb4ea4f`; R0b 170402, R0c 170403, follow-ups 170412, 170413; T-4v3 Guard 170531-170533, Strike 170581-170583 |
+| Seed blocks 1704xx, 1705xx | checked unused by grep (`tests/test_ste_hg_shaped_gates.py`) | run 0 under B 1704xx; main and control under B 1705xx |
 
 ## 21. Amendment before the FILL (2 Dec 2026)
 
@@ -587,6 +593,32 @@ with the post-FILL sha (D4).
 - Under D1 the mark used is at most the held-12 share − 0.05, so §8's row "Arm FAIL, and the held script holds < the mark"
   is read against the closed-loop mark (INFO): a FAIL there is reported with the held and closed-loop shares beside it,
   never as "learner or decision rate, not separated" against the mark used.
+
+## 22. Decision 6 = B (owner, R72, 2 Dec 2026)
+
+The owner's ruling on decision 6 (R72, "go with B if they fail"), from the draft `ste_learning/drafts/HG_DECISION6.md`
+("How run 0 would be re-run under B"). It applies to every run 0 arm whose follow-up seed (170311-170313, win-only) also
+fails; an arm whose follow-up passes continues win-only on the frozen files.
+
+- **What changes: training only.** Two new gate files, `configs/ste_hg/route1_{2v1,4v3}_shaped_gates.toml`, copies of
+  the frozen files with `[trainer] side_overrides.guard = { shaping_weight = 1.0 }` (the base `shaping_weight` stays 0,
+  as the preflight requires) and new seeds (run 0 1704xx, main and control 1705xx). A test pins every other key to the
+  frozen file (`tests/test_ste_hg_shaped_gates.py`). The frozen win-only files stay byte for byte (D4).
+- **What does not change:** the game, the pool, the marks (R0a 0.587, R0b 0.344, R0c 0.324 by `exploit.run0_mark`), the
+  reads [20, 44, 88, 132, 176], the half read at 88 and its "learned" rule, the read starts (170320), the held line, §10's
+  gates and the evaluation. Holds are still scored win-only: training and the gate now measure different things.
+- **Bias (draft, appendix C):** the code's term is w × (φ' − φ), not w × (γφ' − φ). It pays about (1 − γ) × w × φ a
+  decision for keeping the nearest attacker far: about 0.26 over a 120 s game at w = 1.0, about twice the hold's
+  discounted +1 (0.13). Keeping attackers far for 120 s is a hold, so the lead accepts the risk. Only the nearest attacker
+  counts: at 4v3 a decoy could hide a flanker. w = 1.0 is the Strike side's precedent, fixed before any shaped run.
+- **B fails twice → A (pre-registered, R72):** an arm that fails B on both seeds (first and follow-up) goes to A (the
+  scripts are the answer for that arm). No third reward.
+- **One INFO line (no gate):** at each Guard run 0 read and in `learner_control.json`, the mean training game length of
+  the last update (`num_games` × `rollouts` × `decision_ticks` / games ended, in s, from `train_log.jsonl`;
+  `train_game_length_s`). The hold reads lag far behind it.
+- **Launch:** as the frozen run 0 (`scripts/ste_job.py launch --task HG.1 ... --run0 --arm R0x --gates <shaped file>
+  --expect-gates-sha256 <its sha256, §20>`), with the same pilot files: the shaping does not change the rates, and a
+  Guard run 0 names its pilot without comparing the pilot's gate sha256 (as the frozen run 0 did).
 
 ## Review round 1 (2 Dec 2026; one reviewer; each finding checked against the code and records before acting)
 

@@ -241,6 +241,31 @@ def test_t3_the_reads_are_at_the_listed_updates_on_read_seeds_starts(micro):
     assert len(shas) == 1 and scoring not in shas          # one start set, run 0's own, never the scoring starts
 
 
+def test_the_info_line_mean_training_game_length_at_each_read_and_in_learner_control(micro):
+    """Decision 6 = B (R72; HG_DECISION6.md, "One INFO line added (no gate)"): at each read and in learner_control.json,
+    the mean training game length of the last update, num_games x rollouts x decision_ticks / games_ended x the tick,
+    in s, from train_log.jsonl; INFO, never gated (the status and the reads' pass are what they were)."""
+    from svg_training.core.game_config import TICK_S
+    tmp, g, _ = micro
+    gates = exploit.load_gates(g)
+    tr = gates.trainer
+    for arm in ("R0a", "R0x"):
+        log = driver.read_train_log(tmp / arm)
+        out = read_json(tmp / arm / driver.RUN0_FILE)
+
+        def want(update):
+            e = next(e for e in log if e["update"] == update)
+            steps = int(tr["num_games"]) * int(tr["rollouts"]) * int(tr["decision_ticks"])
+            assert e["game_steps"] == steps
+            return None if e["games_ended"] == 0 else steps / e["games_ended"] * TICK_S
+        for rd in out["reads"]:
+            assert rd["train_game_length_s"] == pytest.approx(want(rd["update"])), (arm, rd["update"])
+        assert out["train_game_length_s"] == pytest.approx(want(out["updates"]))
+        assert "INFO" in out["train_game_length_note"] and "never gated" in out["train_game_length_note"]
+        assert all(rd["train_game_length_s"] is None or rd["train_game_length_s"] > 0 for rd in out["reads"])
+    assert driver.train_game_length_s(tmp / "R0a", 0) is None                   # before the first update: none
+
+
 def test_t3_a_failed_first_seed_gives_arm_inconclusive_and_names_the_follow_up(micro):
     tmp, _, _ = micro
     arm = read_json(tmp / "R0a" / driver.RUN0_ARM_FILE)

@@ -84,11 +84,12 @@ def with_held(text: str, path: Path, sha256: str | None = None) -> str:
 
 
 def micro_text(size: str, updates: int = 3, reads: str = "[1, 2, 3]", half_read: int = 3, held: bool = True,
-               **extra: str) -> str:
-    """The real gate file of ``size`` cut to a CPU micro run of ``updates`` updates, run 0 read at ``reads``; with
-    ``held``, its held line filled with a synthetic file (``held_file``, in a fresh temporary folder); without, its held
-    line's sha256 a FILL mark (``unfill_held``)."""
-    text = GATES[size].read_text()
+               source: Path | None = None, **extra: str) -> str:
+    """The real gate file of ``size`` (or ``source``, another gate file of that size: decision 6 = B's shaped file) cut
+    to a CPU micro run of ``updates`` updates, run 0 read at ``reads``; with ``held``, its held line filled with a
+    synthetic file (``held_file``, in a fresh temporary folder); without, its held line's sha256 a FILL mark
+    (``unfill_held``)."""
+    text = (source or GATES[size]).read_text()
     text = set_line(text, "device", '"cpu"')
     text = set_line(text, "eval_games", str(MICRO_EVAL))
     text = set_line(text, "ticks_cap", str(MICRO_TICKS))

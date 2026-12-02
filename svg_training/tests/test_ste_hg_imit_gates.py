@@ -15,7 +15,7 @@ import tomllib
 
 import pytest
 
-from svg_training.ste import distil, exploit, imitate, noise_rule
+from svg_training.ste import distil, exploit, hg_imit_verdict, imitate, noise_rule
 
 ROOT = exploit.ROOT
 IMIT = ROOT / "configs" / "ste_hg_imit"
@@ -159,6 +159,14 @@ def test_no_seed_equals_another_or_the_scoring_starts(gates):
     assert {next(iter(v)) for r, v in role_value.items() if r.startswith("strike:")} == \
         {171710, 171711, 171712, 171713, 171720, 171729, 171721, 171722, 171723, 171730, 171739, 171731, 171732, 171733}
     assert role_value["gate_i.second_read_seed"] == {171606}
+
+
+def test_the_verdict_module_seeds_equal_the_files(gates):
+    """``hg_imit_verdict`` names the gate I read seeds (the second read's goes into the seed outcome): they equal every
+    I file's ``[gate_i]`` values, so the module cannot drift from the files."""
+    for g in gates.values():
+        assert g["gate_i"]["read_seed"] == hg_imit_verdict.FIRST_READ_SEED, g.arm
+        assert g["gate_i"]["second_read_seed"] == hg_imit_verdict.SECOND_READ_SEED, g.arm
 
 
 def test_171606_only_for_the_second_gate_i_read(gates):

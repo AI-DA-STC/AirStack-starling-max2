@@ -20,9 +20,10 @@ Order (one checkpoint after each step; the same command resumes at the step it s
    (``imitate.fit_copy`` on the rounds' aggregated rows, a fresh network from the fit seed). Data and copy files are
    written atomically with their sha256 (``data_r<r>.pt``, ``copy_r<r>.pt``); a resume checks them.
 3. The read (spec section 3): on the gate I read starts (``[gate_i] read_seed``; the second read after the fix round:
-   ``second_read_seed``, 171606), ``[gate_i] read_games`` games a cell, per gated cell the copy of record held 12 (and
-   its command error against the teacher at its decisions, INFO), the teacher held 12 (M: the cell's own), the teacher
-   again as a copy (I-oracle) and the zero-mean copy (I-zero), in one batch; I-load (the copy file through the scoring
+   ``second_read_seed``, 171606, after a FAIL read on an older version of the I file), ``[gate_i] read_games`` games
+   a cell, per gated cell the copy of record held 12 (and its command error against the teacher at its decisions,
+   INFO), the teacher held 12 (M: the cell's own), the teacher again as a copy (I-oracle) and the zero-mean copy
+   (I-zero), in one batch; I-load (the copy file through the scoring
    loader and the fine-tune's Learner); the read's driver set. A failed control: exit 6. Then gate I
    (``hg_imit_verdict.gate_i``; C: the copy's worst cell also at the no-drop line of ``exploit.hg_no_drop_line`` from the
    pinned held file) and the seed's word (``hg_imit_verdict.seed_outcome``).
@@ -32,7 +33,8 @@ Order (one checkpoint after each step; the same command resumes at the step it s
 The pilot (``--pilot``, HG-I.P-I; spec section 3): seeds of ``[pilot]``; the rounds at [128, 128] fitted at
 ``[pilot] dagger_epochs``; round R-1's rows fitted at every ``epochs_tried`` (the epoch rule, ``imitate.epoch_rule``, on
 the validation RMSE) and a [256, 256] copy at E on the same rows; both copies and the teacher read on the pilot read
-starts (171603); the size rule (``imitate.hidden_rule``). It writes ``pilot.json`` with the two FILL values (never a
+starts (171603); the size rule (``imitate.hidden_rule`` on gate I's cell rule only, ``pilot_sizes``: C's 515 line
+printed beside, not applied). It writes ``pilot.json`` with the two FILL values (never a
 gate file) and runs on a file whose [fit] and [caps] job values are FILL marks (the matrix pin must be filled).
 
 Teachers: by B12x's pick functions on the pinned matrix file (``ste_hg_held_line.teacher_s`` for the S rule,
@@ -137,6 +139,10 @@ def matrix_of(g: imitate.ImitGates) -> dict:
     if doc.get("size") != g.size or doc.get("complete") is not True or not doc.get("cells"):
         raise ValueError(f"[teacher] matrix {path}: not a complete {g.size} matrix (size {doc.get('size')!r}, complete "
                          f"{doc.get('complete')!r})")
+    ns = sorted({(c.get("held") or {}).get("n") for c in doc["cells"]}, key=repr)
+    if len(ns) != 1 or not isinstance(ns[0], int) or ns[0] < 1:
+        raise ValueError(f"[teacher] matrix {path}: every cell must have the same n of games (K1-h reads one), got "
+                         f"{ns}")
     return doc
 
 
@@ -251,10 +257,27 @@ def second_read_problem(args: argparse.Namespace, g: imitate.ImitGates) -> str |
     if (first.get("gate_i") or {}).get("status") != FAIL:
         return f"--first-results {args.first_results}: its gate I reads {(first.get('gate_i') or {}).get('status')!r}; " \
                f"the fix round follows a FAIL only"
+    if first.get("gates_sha256") == g.sha256:
+        return (f"--first-results {args.first_results}: read on this same I file (sha256 {g.sha256}); the fix round is "
+                f"a new version of the arm's I gate file (FILL values changed, new sha256, committed and announced "
+                f"before the second read; spec section 3)")
     if int(g["gate_i"]["second_read_seed"]) == int(first["read"]["seed"]):
         return f"the second read must play fresh starts: second_read_seed {g['gate_i']['second_read_seed']} is the " \
                f"first read's seed"
     return None
+
+
+def pilot_sizes(counts: dict, hidden: dict, n: int, sd: float, floor_share: float) -> dict:
+    """The I pilot's size read (spec section 3): per pilot copy, gate I's cell rule in every cell against the teacher
+    in the same batch, and the worst-cell margin (copy - teacher + TOL). The cell rule only: C's 515 no-drop line is
+    gate I's of record, not the size rule's (it is printed beside, INFO). ``counts`` {label: {Strike: holds}} with a
+    "teacher" entry; ``hidden`` {copy label: [h, h]}. Returns {json [h, h]: {pass, worst_margin, gate}}."""
+    sizes = {}
+    for label, h in hidden.items():
+        gate = verdict.gate_i(counts[label], counts["teacher"], n, controls={}, sd=sd, floor_share=floor_share)
+        sizes[json.dumps(list(h))] = {"pass": gate["status"] == PASS, "worst_margin": gate["worst_margin"],
+                                      "gate": gate}
+    return sizes
 
 
 def run_block(args: argparse.Namespace, g: imitate.ImitGates) -> dict:
@@ -411,6 +434,8 @@ class Job:
         out["ctl_reference_replay"] = {"status": PASS if ok else FAIL, "phase": "controls", "detail": "; ".join(text)}
         committed = {s: exploit.held_share(self.matrix, self.teachers[s], s) for s in self.gated}
         n_committed = {v[1] for v in committed.values()}
+        if len(n_committed) != 1:
+            raise ValueError(f"K1-h: the matrix's teacher cells have different n {sorted(n_committed)}")
         k1h_res = verdict.k1h_control({s: imitate.holds(pg, cells.index(c), n) for c, s in zip(k1h, self.gated)},
                                       {s: v[0] for s, v in committed.items()}, n, n_committed.pop(),
                                       sd=float(base.controls["replay_band_sd"]),
@@ -638,14 +663,8 @@ class Job:
         state["read"] = {"seed": seed, "games": n, "kind": kind, "ticks_cap": cap, "counts": counts, "info": info,
                          "no_drop": no_drop, "read_s": read_s}
         if self.pilot:
-            sizes = {}
-            for label in copies:
-                gate = verdict.gate_i(counts[label], counts["teacher"], n, controls={}, sd=sd, floor_share=floor,
-                                      no_drop_min_holds=None if no_drop is None else no_drop["min_holds"])
-                h = tuple(copies[label]["hidden"])
-                sizes[json.dumps(list(h))] = {"pass": gate["status"] == PASS, "worst_margin": gate["worst_margin"],
-                                              "gate": gate}
-            state["read"]["sizes"] = sizes
+            state["read"]["sizes"] = pilot_sizes(counts, {label: c["hidden"] for label, c in copies.items()}, n, sd,
+                                                 floor)
         else:
             gate = verdict.gate_i(counts["copy"], counts["teacher"], n, controls, sd=sd, floor_share=floor,
                                   no_drop_min_holds=None if no_drop is None else no_drop["min_holds"])
@@ -765,7 +784,11 @@ def render(r: dict) -> str:
         lines.append(f"| {s} | " + " | ".join(str(r["counts"][x][s]) for x in labels) + " |")
     if r["kind"] == PILOT_KIND:
         lines += ["", f"Epoch rule: validation RMSE {r['epoch_rmse']} -> E = {r['fills']['[fit] epochs']}.",
-                  f"Size rule: {r['hidden_read']} -> {r['fills']['[fit] hidden']}."]
+                  f"Size rule (gate I's cell rule only): {r['hidden_read']} -> {r['fills']['[fit] hidden']}."]
+        if r["no_drop"] is not None:
+            lines.append(f"\nINFO, not applied by the size rule: C's no-drop line {r['no_drop']['min_holds']} of "
+                         f"{r['read']['games']}; worst cell per copy "
+                         f"{ {k: g['worst'] for k, g in r['gates'].items()} }.")
     else:
         g = r["gate_i"]
         lines += ["", f"**Gate I: {g['status']}** ({r['outcome']['word']}: {r['outcome']['next']}).", "",

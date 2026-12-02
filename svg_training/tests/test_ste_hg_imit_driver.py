@@ -303,6 +303,15 @@ def test_second_read_refusals_and_171606(tmp_path, c_run):
         imitate.load_imit_gates(same)
     assert run(same, tmp_path / "y", "--seed-digit", "0", "--second-read", "--first-results", str(failed)) == \
         driver.EXIT_REFUSED
+    unchanged = tmp_path / "unchanged.json"                                        # the fix round is a new file version
+    unchanged.write_text(json.dumps({**doc, "gates_sha256": _sha(gates), "gate_i": {**doc["gate_i"],
+                                                                                     "status": verdict.FAIL}}))
+    reason = driver.problem_of(driver.parse(["--gates", str(gates), "--run-dir", str(tmp_path / "u"), "--cap-h", "1.0",
+                                             "--device", "cpu", "--seed-digit", "0", "--second-read",
+                                             "--first-results", str(unchanged)]), imitate.load_imit_gates(gates))
+    assert reason is not None and "new version" in reason
+    assert run(gates, tmp_path / "u", "--seed-digit", "0", "--second-read", "--first-results", str(unchanged)) == \
+        driver.EXIT_REFUSED
     assert run(gates, tmp_path / "z", "--seed-digit", "0", "--second-read", "--first-results", str(failed)) == \
         driver.EXIT_DONE
     r = results(tmp_path / "z")
@@ -329,6 +338,33 @@ def test_pilot_mode(tmp_path):
     assert set(p["counts"]) == {"copy_128x128", "copy_256x256", "teacher"}
     assert _sha(gates) == before                                    # filled into pilot.json, never into a gate file
     assert p["seeds"] == {"data": 171601, "fit": 171602, "strike": 171601}
+    assert all(gate["no_drop"] is None for gate in p["gates"].values())   # the cell rule only, not C's 515 line
+
+
+def test_pilot_size_rule_is_the_cell_rule_only():
+    """Spec section 3: [128, 128] if it passes gate I's cell rule in every cell. A C copy inside TOL in every cell whose
+    worst cell is below the 515 line passes the size rule (the 515 line is gate I's of record, not the pilot's)."""
+    teacher = dict(zip(GATED["2v1"], [1000, 1000, 637, 545]))
+    counts = {"copy_128x128": dict(teacher, strike_low=500), "copy_256x256": dict(teacher, strike_low=470),
+              "teacher": teacher}
+    hidden = {"copy_128x128": [128, 128], "copy_256x256": [256, 256]}
+    sizes = driver.pilot_sizes(counts, hidden, 1000, sd=3.0, floor_share=0.05)
+    assert sizes["[128, 128]"]["pass"] is True and sizes["[256, 256]"]["pass"] is False
+    assert sizes["[128, 128]"]["gate"]["no_drop"] is None
+    assert sizes["[128, 128]"]["worst_margin"] == 500 - 545 + 67
+    assert imitate.hidden_rule({tuple(json.loads(k)): v for k, v in sizes.items()}) == [128, 128]
+
+
+def test_a_matrix_whose_cells_differ_in_n_is_refused(tmp_path):
+    """K1-h reads one committed n: every matrix cell must have the same n (else the driver refuses before any game)."""
+    doc = matrix_doc("2v1")
+    doc["cells"][-1]["held"]["n"] = 999
+    bad = tmp_path / "held12_matrix_bad.json"
+    bad.write_text(json.dumps(doc, indent=1) + "\n")
+    gates = micro(tmp_path, "C", **{"teacher.matrix": f'"{bad}"', "teacher.matrix_sha256": f'"{_sha(bad)}"'})
+    with pytest.raises(ValueError, match="same n"):
+        driver.matrix_of(imitate.load_imit_gates(gates))
+    assert run(gates, tmp_path / "run", "--pilot") == driver.EXIT_REFUSED
 
 
 def test_refusals(tmp_path, monkeypatch):

@@ -64,8 +64,8 @@ script_share = [1.0, 0.5, 0.25, 0.0]   # rounds 0-3, the teacher's share beta (L
 # error
 # on the Tanh mean, Adam lr 1e-3 with a 5 % linear warm-up then a cosine to 1e-5 (distil.lr_at), batch 8,192, a fresh
 # network from the fit seed each round. epochs and hidden: FILL by the rules of section 3 from the I pilot (code).
-epochs = "FILL_from_HG-I.P-I"      # E in [pilot] epochs_tried: the smallest within 5 % of the 40-epoch validation RMSE
-hidden = "FILL_from_HG-I.P-I"      # [128, 128] if it passes the pilot gate I read in every cell, else [256, 256] ...
+epochs = 40                        # FILLED 2 Dec 2026 (step 2, spec section 3 epoch rule, computed by code in HG-I.P-I runs/2026-12-02_ste_hgi_pilot_m4v3_b): validation RMSE 0.1745 / 0.1614 / 0.1516 at 10 / 20 / 40 (the smallest within 5 % of 40 epochs is 40)
+hidden = [256, 256]                # FILLED 2 Dec 2026 (step 2, spec section 3 size rule, computed by code in HG-I.P-I runs/2026-12-02_ste_hgi_pilot_m4v3_b): neither size passes every cell; the larger worst-cell margin is [256, 256]'s (-268 against [128, 128]'s -325), so [256, 256] and the I runs of record go ahead with it (gate I of record decides); a recipe change from L5.1 for arm M's networks, announced 2 Dec (spec section 3)
 learning_rate = 1.0e-3
 learning_rate_final = 1.0e-5
 warmup_share = 0.05
@@ -130,5 +130,5 @@ fps = 10
 dpi = 50
 
 [caps]
-job_gpu_h = "FILL_from_HG-I.P-I"   # FILL step (2): lead's cap, no owner limit (R71), from the pilot's measured rate
+job_gpu_h = 2.0                  # FILLED 2 Dec 2026 (step 2): lead's cap, no owner limit (R71), from runs/2026-12-02_ste_hgi_pilot_m4v3_b: pilot.json timing: 3,157 s effective beside the S pilot (controls 293 s, 4 rounds of collect and fit 1,731 s, read 650 s, the rest the pilot fits, read controls and clips); an I job (no pilot fits; 4 players read against 3; [256, 256] fits a little slower) about 0.85-0.95 h at 2-3 jobs side by side; cap about 2x
 pilot_gpu_h = 2.0                  # PROPOSED (lead's cap, no owner limit (R71)): raised from 0.6 on 2 Dec after the first 4v3 pilot hit 0.6 in its read (4v3 collection measured 230-480 s a round v 36 s for 2v1; spec section 7 assumed about 0.7 over the three arms); the controls batch, 4 rounds, 4 fits, a 3-player read and the clips

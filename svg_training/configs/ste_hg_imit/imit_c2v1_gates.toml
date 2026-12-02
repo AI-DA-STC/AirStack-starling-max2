@@ -63,8 +63,8 @@ script_share = [1.0, 0.5, 0.25, 0.0]   # rounds 0-3, the teacher's share beta (L
 # error
 # on the Tanh mean, Adam lr 1e-3 with a 5 % linear warm-up then a cosine to 1e-5 (distil.lr_at), batch 8,192, a fresh
 # network from the fit seed each round. epochs and hidden: FILL by the rules of section 3 from the I pilot (code).
-epochs = "FILL_from_HG-I.P-I"      # E in [pilot] epochs_tried: the smallest within 5 % of the 40-epoch validation RMSE
-hidden = "FILL_from_HG-I.P-I"      # [128, 128] if it passes the pilot gate I read in every cell, else [256, 256] ...
+epochs = 40                        # FILLED 2 Dec 2026 (step 2, spec section 3 epoch rule, computed by code in HG-I.P-I runs/2026-12-02_ste_hgi_pilot_c2v1): validation RMSE 0.0351 / 0.0260 / 0.0195 at 10 / 20 / 40
+hidden = [128, 128]                # FILLED 2 Dec 2026 (step 2, spec section 3 size rule, computed by code in HG-I.P-I runs/2026-12-02_ste_hgi_pilot_c2v1): [128, 128] passes every cell (worst margin +44; [256, 256] +47)
 learning_rate = 1.0e-3
 learning_rate_final = 1.0e-5
 warmup_share = 0.05
@@ -129,7 +129,7 @@ fps = 10
 dpi = 50
 
 [caps]
-job_gpu_h = "FILL_from_HG-I.P-I"   # FILL step (2): lead's cap, no owner limit (R71), from the pilot's measured rate
+job_gpu_h = 0.4                  # FILLED 2 Dec 2026 (step 2): lead's cap, no owner limit (R71), from runs/2026-12-02_ste_hgi_pilot_c2v1: pilot.json timing: 561 s effective alone (controls 42 s, 4 rounds of collect and fit 226 s, read 52 s, the rest the pilot fits, read controls and clips); an I job (no pilot fits; its read plays the copy, the teacher, I-oracle and the zero copy, 4 players against the pilot's 3) about 0.13-0.15 h; cap about 2.5x
 pilot_gpu_h = 0.3                  # PROPOSED (lead's cap, no owner limit (R71); the controls batch, 4 rounds, 4 fits, a 3-player read and the clips; spec section 7 says about 0.7 over the three arms without the controls and clips)
 
 [hg]

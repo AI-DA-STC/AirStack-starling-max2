@@ -383,11 +383,17 @@ def test_refusals(tmp_path):
                                          imitate.load_imit_gates(m))
 
 
-def test_the_real_files_refuse_until_filled(tmp_path):
-    """The committed I files carry FILL marks (FILL step (1), the matrix pin, done 2 Dec 2026; step (2) open): the
-    driver refuses a run of record on them, on any device, and nothing is written."""
+def test_the_real_files_are_filled_and_refuse_hours_above_their_job_cap(tmp_path):
+    """FILL steps (1) and (2) are done (2 Dec 2026): the committed I files carry no FILL mark, and a run of record asking
+    for more hours than the file's [caps] job_gpu_h is refused before anything is written (no game is played here)."""
     for arm in ("C", "S", "M"):
-        assert driver.main(["--gates", str(IMIT / FILE_OF[arm]), "--run-dir", str(tmp_path / arm), "--cap-h", "0.1",
+        g = imitate.load_imit_gates(IMIT / FILE_OF[arm])
+        assert imitate.unfilled(g) == []
+        above = str(float(g["caps"]["job_gpu_h"]) + 0.1)
+        why = driver.problem_of(driver.parse(["--gates", str(IMIT / FILE_OF[arm]), "--run-dir", str(tmp_path / arm),
+                                              "--cap-h", above, "--device", "cpu", "--seed-digit", "0"]), g)
+        assert why is not None and "above the file's [caps] job_gpu_h" in why
+        assert driver.main(["--gates", str(IMIT / FILE_OF[arm]), "--run-dir", str(tmp_path / arm), "--cap-h", above,
                             "--device", "cpu", "--seed-digit", "0"]) == driver.EXIT_REFUSED
         assert not (tmp_path / arm).exists() or not any((tmp_path / arm).iterdir())
 

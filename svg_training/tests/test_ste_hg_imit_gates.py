@@ -81,18 +81,26 @@ def test_the_files_load_with_their_arm_size_rule_and_base(gates):
 
 def test_exactly_the_spec_fill_keys(gates):
     """Spec section 7 row 5: the FILL keys are the I epochs, the hidden sizes and the I caps (and the matrix pin of FILL
-    step 1); nothing else is a FILL mark."""
-    after_step1 = [k for k in FILLS if k != "[teacher] matrix_sha256"]       # FILL step (1) done 2 Dec 2026 (HG-I.0)
-    assert len(after_step1) == len(FILLS) - 1
+    step 1); nothing else is a FILL mark. Both FILL steps are done (step 1 HG-I.0, step 2 HG-I.P-I, 2 Dec 2026): no mark
+    is left, each FILL key's line says FILLED, and the values are the pilots' rule outputs (the pilot.json of each
+    arm's I pilot: E = 40 everywhere; [128, 128] for C and S, which passed every cell; [256, 256] for M, which passed
+    none, by the larger worst-cell margin) and the lead's job caps."""
+    expected = {"C": (40, [128, 128], 0.4), "S": (40, [128, 128], 2.0), "M": (40, [256, 256], 2.0)}
     for g in gates.values():
-        assert imitate.unfilled(g) == after_step1
+        assert imitate.unfilled(g) == []
         text = FILES[g.arm].read_text()
-        assert len(re.findall(r'= "FILL_', text)) == len(after_step1)
+        assert re.findall(r'= "FILL_', text) == []
+        for key in FILLS:
+            table, name = key[1:].split("] ")
+            body = text.split(f"[{table}]\n", 1)[1]
+            line = next(l for l in body.splitlines() if l.startswith(f"{name} ="))
+            assert "FILLED 2 Dec 2026" in line, (g.arm, key)
+        assert (g["fit"]["epochs"], list(g["fit"]["hidden"]), g["caps"]["job_gpu_h"]) == expected[g.arm]
 
 
 def test_the_files_share_one_template(gates):
     """The three files differ only in the arm's own keys (arm, size, rule, base, matrix, seeds, hard cells, K6 script,
-    the pilot cap, C's [hg] and K6 bound)."""
+    the pilot and job caps, the hidden sizes, C's [hg] and K6 bound)."""
     def strip(g):
         d = json.loads(json.dumps(g.data))
         for k in ("arm", "size", "base_gates", "base_gates_sha256"):
@@ -100,7 +108,7 @@ def test_the_files_share_one_template(gates):
         d["teacher"].pop("rule"), d["teacher"].pop("matrix"), d["teacher"].pop("matrix_sha256")   # per size since FILL step (1)
         d.pop("seeds"), d.pop("hg", None)
         d["videos"].pop("hard_cells"), d["controls"].pop("k6_strike"), d["controls"].pop("zero_hold_max_games", None)
-        d["caps"].pop("pilot_gpu_h")
+        d["caps"].pop("pilot_gpu_h"), d["caps"].pop("job_gpu_h"), d["fit"].pop("hidden")   # per arm since FILL step (2)
         return d
     assert strip(gates["C"]) == strip(gates["S"]) == strip(gates["M"])
 

@@ -14824,3 +14824,30 @@ The lead recommends (2), imitation then fine-tune: it starts from a team that al
 **Waiting on you.** The choice of next step (above); it blocks every further HG task.
 
 **Ready to push.** 41 commits on `development` ahead of `origin/development` (this one not included); mirror updated. Push from GitHub Desktop.
+
+## 2026-12-02 20:00
+
+### Imitation route (R73): the I pilots and FILL step 2
+
+| Task | Plain name | Status | Simulator | Result |
+|---|---|---|---|---|
+| HG-I.0 | Held-12 matrix: which script each arm copies | DONE | tier 1 fast engine (PyTorch, GPU) | every control PASS; C and S copy guard_mark_edge_z; M copies guard_field_z except guard_mark_edge_z v strike_sacrifice (FILL step 1, `abcd12e2`) |
+| HG-I.P-I | I pilot, C (2v1) | DONE | tier 1 fast engine (PyTorch, GPU) | copy [128, 128] holds within 6 games of its teacher in every cell (low 581 v 587); every control PASS |
+| HG-I.P-I | I pilot, S (4v3), first try | STOPPED at its 0.6 GPU-h cap in the read | tier 1 fast engine (PyTorch, GPU) | 4v3 collection 230-480 s a round, not the spec's 46 s; the cap is in the hashed I file, so the redo ran in a new folder (`ba54cd2b`: pilot cap 2.0) |
+| HG-I.P-I | I pilot, M (4v3), first try | STOPPED at its 0.6 GPU-h cap in the read | tier 1 fast engine (PyTorch, GPU) | as S |
+| HG-I.P-I | I pilot, S (4v3), redo | DONE | tier 1 fast engine (PyTorch, GPU) | copy [128, 128] passes every cell (worst margin +46; straight 102 v 104); every control PASS |
+| HG-I.P-I | I pilot, M (4v3), redo | DONE | tier 1 fast engine (PyTorch, GPU) | neither copy size passes: straight 22 / 49 v teacher 383, sacrifice 132 / 147 v 394; validation RMSE 0.15 against 0.02 for S. The spec's "known catch" (section 2): the copy cannot see which Strike script it faces, so it learns the average of the two teachers' commands |
+| FILL step 2 | Epochs, network size, job caps per arm | DONE, three Sonnet reviewers FREEZE-OK | none | E = 40 in every arm; hidden [128, 128] for C and S, [256, 256] for M; job caps 0.4 / 2.0 / 2.0 GPU-h |
+
+**Announced (spec section 3): arm M's networks are [256, 256].** Neither size passed the pilot read, and the size rule
+takes the larger worst-cell margin ([256, 256] -268 against [128, 128] -325). This is a recipe change from L5.1 for
+arm M only (its copy and its fine-tune networks, B-G2 later). The I run of record goes ahead with it and gate I of
+record decides; a FAIL leads to the diagnosis and the one fix round (it may enlarge the network, never add inputs).
+M is expected to fail.
+
+**Budget moves (the lead's caps, no owner limit, R71).** HG-I.P-I 1.5 -> 5.5 (the 4v3 pilots), HG-I.1 5.0 -> 24.0
+(an I job measured about 0.15 h at 2v1 and about 0.9 h at 4v3; up to 5 I jobs an arm), HG phase cap 76.2. GPU today
+for HG-I: about 3.4 h effective (matrix 0.04 + 0.18, pilots 0.16 + 0.6 + 0.6 + 0.93 + 0.88).
+
+**Next.** Freeze the three I files (post-FILL sha256 in the commit), then the I runs of record at seed digit 0, C, S
+and M side by side (spec section 7 order step 4), then gate I.

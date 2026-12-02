@@ -72,9 +72,9 @@ HG_TASK_CAP_GPU_H = {"HG.0": 1.0, "HG.1": 16.0, "HG.2": 6.0, "HG.3": 1.0, "HG.4"
 # B-G1): the imitation track's task IDs in the same phase and section, HG-I.0 to HG-I.7 and the two pilots HG-I.P-I and
 # HG-I.P-F (GPU jobs of the spec's section 7 table, so each can be launched through scripts/ste_job.py); each cap the
 # spec's estimate rounded up (PROPOSED, "lead's cap, no owner limit (R71)"); the phase cap the new sum.
-HG_I_TASK_CAP_GPU_H = {"HG-I.0": 0.5, "HG-I.P-I": 5.5, "HG-I.P-F": 1.5, "HG-I.1": 5.0, "HG-I.2": 6.5, "HG-I.3": 8.0,
+HG_I_TASK_CAP_GPU_H = {"HG-I.0": 0.5, "HG-I.P-I": 5.5, "HG-I.P-F": 1.5, "HG-I.1": 24.0, "HG-I.2": 6.5, "HG-I.3": 8.0,
                        "HG-I.4": 0.5, "HG-I.5": 0.5, "HG-I.6": 1.0, "HG-I.7": 0.2}
-HG_CAP_GPU_H = 57.2      # HG 28.0 + HG-I 29.2 (HG-I.P-I 1.5 -> 5.5, 2 Dec); crosses the HG-I spec's 25 GPU-h notice line (owner told 2 Dec)
+HG_CAP_GPU_H = 76.2      # HG 28.0 + HG-I 48.2 (2 Dec: HG-I.P-I 1.5 -> 5.5, HG-I.1 5.0 -> 24.0); crosses the HG-I spec's 25 GPU-h notice line (owner told 2 Dec)
 
 GOOD = SETTINGS_FILE.read_text()
 
@@ -676,7 +676,7 @@ def test_the_hg_budget():
     assert TASK_IDS["HG"][6:] == tuple(HG_I_TASK_CAP_GPU_H)                                     # HG-I (B-G1)
     assert [t for t in TASK_IDS["HG"] if t.startswith("HG-I.") and t[5:].isdigit()] == [f"HG-I.{i}" for i in range(8)]
     assert list(tomllib.loads(GOOD)["budget_hg"]["task_cap_gpu_h"]) == list(TASK_IDS["HG"])      # the file's order
-    assert hg.task_caps_total_gpu_h() == hg.phase_cap_gpu_h == 57.2
+    assert hg.task_caps_total_gpu_h() == hg.phase_cap_gpu_h == 76.2
     assert cfg.budget_of("HG.2") is hg and cfg.cap_gpu_h("HG.2") == 6.0 and phase_of("HG.1") == "HG"
     assert cfg.budget_of("HG-I.1") is hg and cfg.cap_gpu_h("HG-I.P-I") == 5.5 and phase_of("HG-I.7") == "HG"
     assert [b.section for b in cfg.later_budgets[:3]] == ["budget_l1_l2", "budget_l3_l4_l5_l6", "budget_ls"]

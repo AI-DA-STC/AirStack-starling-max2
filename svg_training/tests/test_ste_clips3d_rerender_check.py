@@ -213,3 +213,22 @@ def test_the_four_games_of_the_freeze_note_are_in_the_committed_records():
         assert rec[stem]["result"]
     assert [rec[s]["end_tick"] + 1 for s in want] == [2401, 2401, 2401, 60]
     assert chk.FREEZE_NOTE_STEMS == list(want)
+
+
+def test_the_report_says_which_freeze_note_games_were_checked(tmp_path):
+    """QC (minor): the check does not require all four games of the freeze note (HG-I.7 renders them in two jobs), so
+    its report states, per freeze-note stem, PASS, FAIL or not in this re-render."""
+    named = {**REACH, "stem": chk.FREEZE_NOTE_STEMS[3]}
+    failed = {**HOLD2, "stem": chk.FREEZE_NOTE_STEMS[0]}
+
+    def change(doc):
+        doc["entries"][1]["result"] = "other"
+    out = rerender(tmp_path, entries=(named, failed), change=change)
+    assert run(out, committed(tmp_path, entries=(named, failed))) == 6
+    assert report(out)["freeze_note"] == {chk.FREEZE_NOTE_STEMS[0]: "FAIL", chk.FREEZE_NOTE_STEMS[1]: chk.NOT_CHECKED,
+                                          chk.FREEZE_NOTE_STEMS[2]: chk.NOT_CHECKED, chk.FREEZE_NOTE_STEMS[3]: "PASS"}
+    other = tmp_path / "other"
+    other.mkdir()
+    out2 = rerender(other, entries=(REACH,))                                 # no freeze-note game in it
+    assert run(out2, committed(other, entries=(REACH,))) == 0
+    assert set(report(out2)["freeze_note"].values()) == {chk.NOT_CHECKED}

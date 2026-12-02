@@ -29,7 +29,9 @@ byte for byte, pinned by sha256 in the HG-I gate files). JSON object, ``FORMAT``
 - Provenance, as B12's file: ``what``, ``simulator``, ``size`` ("2v1" / "4v3"), ``games`` (games a cell),
   ``hold_ticks`` (12), ``device``, ``position_noise`` ("on"), ``noise_label``, ``gates_sha256``, ``gate_file``,
   ``reference_sha256``, ``start_sha256``, ``reference_label``, ``game`` {``file``, ``sha256``}, ``ticks_cap``,
-  ``machine``, ``code``, ``effective_s``, ``cap_h``.
+  ``machine`` (``gpu``, ``torch``, ``python``: never the host name, which can carry a user name; the run's
+  ``results.json`` is then committed byte for byte under the privacy rule, and the reader refuses a ``host`` key),
+  ``code``, ``effective_s``, ``cap_h``.
 - ``gated_set``: the Strike scripts of the gated set, in the gate file's ``[hg] gated_set`` order.
 - ``inclusion``: {``within_games``: 50, ``rule``: text, ``closed_best``: {strike: {``k``, ``n``, ``guards``: the
   scripts at the best count}}, ``parents``: {parent: {``admitted``, ``cells``: the gated scripts where it is within}}}.
@@ -73,6 +75,11 @@ INCLUSION_RULE = ("a height script is always a candidate; a parent script is one
 TEACHER_RULE = ("S/C: the maximin of the worst held-12 hold over the gated set (sweep._maximin: ties to the higher "
                 "worst Wilson lower bound, then candidate order); M: per gated cell the highest held-12 hold (ties: "
                 "candidate order); M is S when it gives the S teacher in every cell (spec section 2)")
+
+
+def machine_block(machine: dict) -> dict:
+    """The matrix file's ``machine``: the run's machine record without its host name (privacy rule; QC of B12x)."""
+    return {k: v for k, v in machine.items() if k != "host"}
 
 
 # ================================================================================================ candidates
@@ -218,6 +225,8 @@ def matrix_problems(doc: dict, gates=None, of_record: bool = True) -> list[str]:
     bad = [k for k, v in (doc.get("controls") or {}).items() if not isinstance(v, dict) or v.get("status") != "PASS"]
     if bad or not doc.get("controls"):
         out.append(f"control(s) not PASS: {bad or 'none recorded'}")
+    if "host" in (doc.get("machine") or {}):
+        out.append("machine records a host name: the committed file carries none (privacy rule; machine_block)")
     if doc.get("position_noise") != "on":
         out.append(f"position_noise {doc.get('position_noise')!r}: the matrix plays noise-on games only (R70)")
     size = doc.get("size")

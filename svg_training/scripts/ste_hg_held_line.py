@@ -429,7 +429,8 @@ def matrix_result(gates, ref, args: argparse.Namespace, guard: RunGuard, inc: di
         "inclusion": inc["inclusion"], "candidates": inc["candidates"],
         "controls": controls,
         "cells": cell_rows(gates, ref, cells, n, state["hold1"], state["held"], state["bands"], roles=roles),
-        "machine": driver.machine(), "code": json.loads((args.run_dir / l011.CODE_FILE).read_text()),
+        "machine": hg_matrix.machine_block(driver.machine()),       # no host name: committed byte for byte (privacy)
+        "code": json.loads((args.run_dir / l011.CODE_FILE).read_text()),
         "effective_s": guard.effective_s(), "cap_h": args.cap_h,
     }
     result["teachers"] = hg_matrix.teachers_of_doc(result)

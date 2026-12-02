@@ -21,7 +21,8 @@ stem (the committed records' ``entries``):
 
 Writes ``<rerender>/rerender_check.json``: per game PASS or FAIL with its reasons and, for a PASS, ``commit_files``
 (the game's MP4s, GIFs and real-time MP4s in the folder: the files that may be committed); ``pass``, ``fail``,
-``complete`` last. A FAIL game's files are not listed: that clip is not committed and the record says why (spec
+``freeze_note`` (each of the four games of the lead's freeze note (b): PASS, FAIL or "not in this re-render"; the check
+does not require all four, as HG-I.7 renders them in two jobs, one per committed record), ``complete`` last. A FAIL game's files are not listed: that clip is not committed and the record says why (spec
 section 6). Exit codes: 0 every game checked passes; 6 a game failed (the control's known answer was not met; the
 other games are judged on their own); 2 refused (no re-render folder or an unfinished one, a committed record missing
 or unreadable, one stem with two different committed records, an ``--only`` stem the re-render does not hold, no game
@@ -48,6 +49,7 @@ SETTINGS = ROOT / "configs" / "ste_video.toml"
 FREEZE_NOTE_STEMS = ["2v1_hold_guard_mirror_z_v_strike_late_low_g0", "4v3_hold_guard_field_z_v_strike_straight_g1",
                      "4v3_hold_guard_mark_edge_z_v_strike_straight_g7",
                      "4v3_reach_guard_mark_edge_z_v_strike_straight_g0"]
+NOT_CHECKED = "not in this re-render"      # a freeze-note game this check did not see (HG-I.7 renders them in two jobs)
 
 
 class Refused(Exception):
@@ -202,11 +204,14 @@ def main(argv: list[str] | None = None) -> int:
            "rerender": str(args.rerender), "committed": [str(p) for p in args.committed], "expected": want,
            "games": games, "pass": [g["stem"] for g in games if g["status"] == "PASS"],
            "fail": [g["stem"] for g in games if g["status"] == "FAIL"]}
+    seen = {g["stem"]: g["status"] for g in games}
+    out["freeze_note"] = {s: seen.get(s, NOT_CHECKED) for s in FREEZE_NOTE_STEMS}
     out["complete"] = True                        # written last
     (args.rerender / REPORT).write_text(json.dumps(out, indent=1) + "\n")
     for g in games:
         say(f"{g['stem']}: {g['status']}" + (f" ({'; '.join(g['reasons'])})" if g["reasons"] else ""))
     code = EXIT_CONTROL_FAILED if out["fail"] else EXIT_DONE
+    say(f"freeze note (b): {', '.join(f'{s} {v}' for s, v in out['freeze_note'].items())}")
     say(f"{len(out['pass'])} PASS, {len(out['fail'])} FAIL; {args.rerender / REPORT}; exit {code}")
     return code
 

@@ -1028,7 +1028,7 @@
   }
  },
  "machine": {
-  "host": "synthetic"
+  "gpu": "none: synthetic"
  },
  "code": null,
  "effective_s": 0.0,

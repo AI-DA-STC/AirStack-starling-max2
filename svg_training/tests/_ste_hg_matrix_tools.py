@@ -92,7 +92,7 @@ def synthetic_matrix(size: str, held: dict | None = None, games: int = N) -> dic
         "inclusion": inc["inclusion"], "candidates": inc["candidates"],
         "controls": {"ctl_hold1_band": {"status": "PASS", "phase": "hold1", "detail": "synthetic (tests)"}},
         "cells": cells, "teachers": hg_matrix.pick_teachers(counts, names, gated, size),
-        "machine": {"host": "synthetic"}, "code": None, "effective_s": 0.0, "cap_h": 0.0,
+        "machine": {"gpu": "none: synthetic"}, "code": None, "effective_s": 0.0, "cap_h": 0.0,
         "of_record": False, "complete": True,
     }
 

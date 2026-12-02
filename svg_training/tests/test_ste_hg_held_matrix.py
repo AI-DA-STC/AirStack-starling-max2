@@ -5,6 +5,7 @@ inclusion rule admits from L2.9's closed-loop cells) against every script of the
 ``sweep._maximin``'s ties; M: per cell the highest held-12 hold, ties by candidate order); the committed matrix file's
 format (``svg_training.ste.hg_matrix``) and its checks. CPU only; micro games test code paths, never a result."""
 import json
+import platform
 import sys
 
 import pytest
@@ -207,6 +208,7 @@ BREAKS = {
     "teachers": lambda d: d["teachers"]["arms"].update(s4v3="guard_field_z"),
     "candidate": lambda d: d["candidates"].append({"guard": "guard_mirror", "kind": "parent", "why": "x"}),
     "size": lambda d: d.update(size="3v2"),
+    "host": lambda d: d.update(machine={"host": "some-box", "gpu": "cpu"}),
 }
 
 
@@ -295,6 +297,8 @@ def test_the_cpu_micro_matrix_runs_and_writes_the_matrix_file(matrix_done):
     assert res["teachers"] == hg_matrix.teachers_of_doc(res)
     assert set(res["teachers"]["arms"]) == {"c2v1"}
     assert "marks_preview" not in res
+    assert "host" not in res["machine"] and set(res["machine"]) == {"gpu", "torch", "python"}   # QC: privacy rule
+    assert platform.node() not in (tmp / "run" / "results.json").read_text()   # committed byte for byte: no host name
     hg_matrix.load_matrix(tmp / "run" / "results.json", gates=gates, of_record=False)
     md = (tmp / "run" / "results.md").read_text()
     assert md.startswith("Simulator: ") and "held-12 matrix" in md and "Teachers" in md

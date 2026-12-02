@@ -140,6 +140,13 @@ def test_paired_runs_pass_every_check_and_write_the_six_tables_and_two_figures(c
     md = (case["out"] / "dwell_readings.md").read_text()
     for head in ("## 1.", "## 2.", "## 3.", "## 4.", "## 5.", "## 6."):
         assert head in md
+    # table 3: the 9 x 8 cell table at N = 1 and at N = 40 in the .md (spec "Reading" table 3; QC finding 2 Dec)
+    sec3 = md.split("## 3.")[1].split("## 4.")[0]
+    for m in ("1", "40"):
+        assert f"Cell table, N = {m}" in sec3
+        grid = sec3.split(f"Cell table, N = {m}")[1].split("Cell table")[0]
+        rows = [ln for ln in grid.splitlines() if ln.startswith("| ") and not ln.startswith("| Guard")]
+        assert len(rows) == 9 and all(ln.count("|") == 10 for ln in rows)
     assert all(Path(f).is_file() for f in r["figures"])
 
 

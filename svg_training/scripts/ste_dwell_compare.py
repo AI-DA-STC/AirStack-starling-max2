@@ -446,6 +446,12 @@ def render_md(out: dict) -> str:
             h = t["t3"]["hardest_cell"][n]
             L.append(f"  hardest cell {h['cell'][0]} v {h['cell'][1]}: {h['converted']} games won at N = 1 held at N; "
                      f"{h['reverse']} the reverse")
+    for m, table in t["t3"]["cell_table"].items():      # the 9 x 8 cell table at N = 1 and the largest N (spec table 3)
+        guards = list(dict.fromkeys(k.split(" v ")[0] for k in table))
+        strikes = list(dict.fromkeys(k.split(" v ")[1] for k in table))
+        L += ["", f"Cell table, N = {m} (games held by the Guard team per cell; rows Guard scripts, columns Strike scripts):",
+              "", "| Guard \\ Strike | " + " | ".join(strikes) + " |", "|---" * (len(strikes) + 1) + "|"]
+        L += [f"| {g} | " + " | ".join(str(table.get(f"{g} v {s}", "-")) for s in strikes) + " |" for g in guards]
     L += ["", f"## 4. Reach times at {KEY_SIZE} (s; tick {TICK_S} s)", "",
           "| N | Hardest cell wins | median | p10-p90 | Pooled wins | median | p10-p90 | Delay v N = 1 (ticks) median | Clipped N = 1 wins |",
           "|---|---|---|---|---|---|---|---|---|"]

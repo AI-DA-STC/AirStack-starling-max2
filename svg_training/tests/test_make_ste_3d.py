@@ -137,10 +137,16 @@ def test_encode_writes_clips_stills_and_short_captions(tmp_path):
     m3.render(_args(tmp_path, stills=True, replay=[str(p)], arena_frame=str(p)), fake)
     assert m3.encode(_args(tmp_path, encode=True)) == 0
     d3 = tmp_path / "media" / "ste_l011" / "3d"
+    import imageio.v2 as imageio
     for cam in ("top", "3d"):
         assert (d3 / f"base_hold_{cam}.mp4").stat().st_size > 0
         assert 0 < (d3 / f"base_hold_{cam}.gif").stat().st_size <= 5e6
+        r = imageio.get_reader(str(d3 / f"base_hold_{cam}_realtime.mp4"))  # owner ruling R73(b): the full game at 1x
+        fps, n = r.get_meta_data()["fps"], sum(1 for _ in r)
+        r.close()
+        assert fps == 20 and n == 7 + 40                                   # every tick, then the result held 2 s
     readme = (d3 / "README.md").read_text()
+    assert "base_hold_top_realtime.mp4" in readme and "real time (1x)" in readme
     assert "Training simulator" in readme and "not a flight" in readme.lower()
     rows = [ln for ln in readme.splitlines() if ln.startswith("| base")]
     assert len(rows) == 1

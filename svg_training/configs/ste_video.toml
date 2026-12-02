@@ -57,16 +57,20 @@ settle_frames = 8                 # PROPOSED (VID-1): renders per game tick befo
 
 [realtime]
 # Owner ruling R73(b) (2 Dec 2026): every 3-D clip also gets the full game as an MP4 at real time (1x): every 0.05 s
-# tick drawn (stride 1), from the first tick to the game's end (a hold runs the full 120 s), no time compression, no
-# held end frame (the file lasts the game's time). One file per camera per game, <stem>_<camera>_realtime.mp4, beside
-# today's MP4 and GIF (unchanged). Frame rate: 20 frames/s, one frame per tick (1 / TICK_S, not a key): exact real
+# tick drawn (stride 1), from the first tick to the game's end (a hold runs the full 120 s), no time compression; then
+# the last frame (the result banner, drawn on the game's last tick only) held end_hold_s after the game, so the result
+# can be read (the caption says so). One file per camera per game, <stem>_<camera>_realtime.mp4, beside today's MP4
+# and GIF (unchanged). Frame rate: 20 frames/s, one frame per tick (1 / TICK_S, not a key): exact real
 # time with every frame a distinct tick; 30 frames/s would repeat every second tick (uneven motion) for no new picture.
 # Encode: libx264, yuv420p, crf 23 then +4 while over max_mb (scripts/ste_l5_clips3d.stream_mp4). Size at 1280 x 720
 # (MEASURED, 2 Dec 2026, CPU re-encode of the L2.10 4v3 raw renders at 20 frames/s with the overlay): 2.7-3.1 KB per
 # tick, so about 7 MB per 120 s game per camera (6.5-7.4 MB), far under max_mb.
-on = true                         # FIXED (owner, R73(b), 2 Dec 2026): on for scripts/ste_clips3d_picks.py and
-                                  # scripts/ste_l5_clips3d.py; false = today's clips only, drawn as before
+on = true                         # FIXED (owner, R73(b), 2 Dec 2026): on for scripts/ste_clips3d_picks.py,
+                                  # scripts/ste_l5_clips3d.py, scripts/ste_ls1_clips.py and make_ste_3d.py --encode;
+                                  # false = today's clips only, drawn as before
 max_mb = 45.0                     # PROPOSED (R73(b) build): cap per real-time MP4, under GitHub's 50 MB warning
+end_hold_s = 2.0                  # PROPOSED (R73(b) QC): the last frame held after the game (0 to 10 s; 0 = none),
+                                  # as playback hold_s holds today's MP4; the game itself plays every tick at 1x
 
 [key_games]
 # VID-1's first use: the key games of the L0.11 screen (record T44). Rule fixed on 21 Nov 2026 before any replayed

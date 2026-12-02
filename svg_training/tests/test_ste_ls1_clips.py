@@ -179,6 +179,11 @@ def test_both_arms_are_replayed_on_the_same_start_and_drawn(drawn):
             for cam in ("top", "3d"):
                 assert (out / a["files"][cam]["mp4"]).stat().st_size > 0
                 assert (out / a["files"][cam]["gif"]["file"]).stat().st_size > 0
+                rt = a["files"][cam]["realtime"]                     # owner ruling R73(b): the full game at 1x
+                assert rt["file"] == a["files"][cam]["mp4"].replace(".mp4", "_realtime.mp4")
+                assert (out / rt["file"]).stat().st_size > 0 and rt["fps"] == 20 and rt["speed_x"] == 1.0
+                assert rt["game_frames"] == t.end_step + 1 and rt["frames"] == t.end_step + 1 + 40
+                assert "real time (1x)" in rt["caption"] and len(rt["caption"]) <= 400
             assert len(a["caption"]) <= 400 and "not a flight" in a["caption"]
         assert np.array_equal(copy.pos_m, scripts.pos_m) and np.array_equal(copy.yaw_rad, scripts.yaw_rad)
         assert np.array_equal(copy.alive, scripts.alive) and copy.end_step == scripts.end_step
@@ -311,6 +316,7 @@ def test_plan_only_writes_nothing_and_refusals_exit_2(oracle_reads, drawn, tmp_p
     assert est["batch_replays"] == len(plan["replays"]) < 2 * len(plan["picks"])
     assert est["replay_cpu_s"] == pytest.approx(sum(layout[(x["side"], x["batch"])] for x in plan["replays"]))
     assert est["expected_s"] > est["replay_cpu_s"] > 0
+    assert est["realtime_frames_to_encode"] == est["ticks_to_render"] + 40 * est["trajectories"]     # R73(b)
     text = "\n".join(lines)
     assert f"batch replays: {est['batch_replays']}" in text and f"ask --gpu-h {est['ask_gpu_h']:.2f}" in text
     assert "CPU" in text and f"cap {cli.task_cap_gpu_h():g}" in text

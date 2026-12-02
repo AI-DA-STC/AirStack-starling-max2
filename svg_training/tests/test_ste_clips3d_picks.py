@@ -6,8 +6,9 @@ Checked: the clip names, the tick stride of the holds (the pick file's, or --str
 script v Strike script, outcome, game, "observed in the training simulator", the playback speed), one render launch per
 arena, MP4 + GIF per camera and the README, the refusals before Isaac starts (exit 2), --plan-only writes nothing, and
 nothing is written outside --out. Owner ruling R73(b): per camera a real-time MP4 of the full game (every tick one
-frame at 20 frames/s, the caption says "real time (1x)"), listed by --plan-only, its frames in the ask; [realtime] on =
-false leaves today's clips. --only draws named games of a pick file. CPU only."""
+distinct frame at 20 frames/s, then the result's last frame held [realtime] end_hold_s, the caption says "real time
+(1x)" and the hold), listed by --plan-only, its frames in the ask; [realtime] on = false leaves today's clips. --only
+draws named games of a pick file. The ask of scripts/ste_l29_clips.py counts the real-time MP4s. CPU only."""
 import argparse
 import hashlib
 import json
@@ -260,6 +261,37 @@ def _meta(path):
         r.close()
 
 
+def _spy_realtime(monkeypatch):
+    """Wrap l5.encode_realtime: per file the frame indices it is fed and whether each frame differs from the one
+    before (before the encode: no codec noise)."""
+    seen, real = {}, l5.encode_realtime
+
+    def spy(frames_fn, path, rt, ticks, caption):
+        ks, new, prev = [], [], None
+        for k, img in frames_fn():
+            ks.append(k)
+            new.append(prev is None or not np.array_equal(img, prev))
+            prev = img
+        seen[path.name] = {"ticks": ks, "new": new}
+        return real(frames_fn, path, rt, ticks, caption)
+    monkeypatch.setattr(l5, "encode_realtime", spy)
+    return seen
+
+
+def _held_result(path, game_frames, hold):
+    """The decoded file: the game's frames, then the last one (the result banner) held ``hold`` frames."""
+    import imageio.v2 as imageio
+    r = imageio.get_reader(str(path))
+    try:
+        f = [np.asarray(x, np.float32) for x in r]
+    finally:
+        r.close()
+    assert len(f) == game_frames + hold
+    last = f[game_frames - 1]
+    assert np.abs(last - f[game_frames - 2]).mean() > 1.0                    # the banner arrives on the last tick
+    assert max(np.abs(x - last).mean() for x in f[game_frames:]) < 1.0       # and stays for the hold
+
+
 def test_plan_lists_the_realtime_files_and_draws_every_tick(tmp_path, monkeypatch, capsys, fake_render):
     pick = _picks(tmp_path)
     monkeypatch.chdir(tmp_path)
@@ -268,15 +300,19 @@ def test_plan_lists_the_realtime_files_and_draws_every_tick(tmp_path, monkeypatc
     assert _tree(tmp_path) == before and fake_render == []
     text = capsys.readouterr().out
     p = cli.plan(cli.load_picks(pick, tmp_path), None, str(SETTINGS_FILE))
-    assert p["realtime"] == {"on": True, "fps": 20, "max_mb": 45.0, "speed_x": 1.0}
+    assert p["realtime"] == {"on": True, "fps": 20, "max_mb": 45.0, "speed_x": 1.0, "end_hold_s": 2.0,
+                             "end_hold_frames": 40}
     for e in p["entries"]:
         rt = e["realtime"]
         assert rt["files"] == {cam: f"{e['stem']}_{cam}_realtime.mp4" for cam in ("top", "3d")}
         for name in rt["files"].values():
             assert name in text
-        assert rt["frames"] == e["end_tick"] + 1 == e["render_frames"] and e["render_stride"] == 1
-        assert rt["fps"] == 20 and abs(rt["duration_s"] - e["end_tick"] * 0.05) <= 1 / 20
+        assert rt["game_frames"] == e["end_tick"] + 1 == e["render_frames"] and e["render_stride"] == 1
+        assert rt["end_hold_frames"] == 40 and rt["frames"] == rt["game_frames"] + 40
+        assert rt["fps"] == 20 and abs(rt["game_s"] - e["end_tick"] * 0.05) <= 1 / 20
+        assert rt["duration_s"] == pytest.approx(rt["game_s"] + 2.0)
         assert "real time (1x)" in rt["caption"] and "not a flight" in rt["caption"] and len(rt["caption"]) <= 400
+        assert "last frame held 2 s" in rt["caption"]
         assert "observed in the training simulator" in rt["caption"]
         assert "real time (1x)" not in e["caption"]                       # today's MP4 keeps its own speed
     hold = p["entries"][0]
@@ -291,8 +327,9 @@ def test_the_ask_grows_by_the_extra_ticks_and_the_realtime_encode(tmp_path, off_
     eo, ef = on["estimate"], off["estimate"]
     ticks = sum(x["end_tick"] + 1 for x in on["entries"])
     assert eo["frames_to_render"] == ticks > ef["frames_to_render"] == sum(x["frames"] for x in off["entries"])
-    assert eo["realtime_frames_to_encode"] == ticks and ef["realtime_frames_to_encode"] == 0
-    extra = 2 * (l5.RENDER_S_PER_TICK_CAMERA * (ticks - ef["frames_to_render"]) + l5.ENCODE_S_PER_FRAME * ticks)
+    rt_frames = ticks + 40 * len(on["entries"])                             # every tick, then the 2 s end hold
+    assert eo["realtime_frames_to_encode"] == rt_frames and ef["realtime_frames_to_encode"] == 0
+    extra = 2 * (l5.RENDER_S_PER_TICK_CAMERA * (ticks - ef["frames_to_render"]) + l5.ENCODE_S_PER_FRAME * rt_frames)
     assert eo["expected_s"] == pytest.approx(ef["expected_s"] + extra, abs=0.2)
     assert eo["ask_gpu_h"] > ef["ask_gpu_h"]
     assert [x["caption"] for x in on["entries"]] == [x["caption"] for x in off["entries"]]
@@ -304,6 +341,7 @@ def test_realtime_mp4_every_tick_at_real_time_beside_todays_clips(tmp_path, monk
     import imageio.v2 as imageio
     _picks(tmp_path)
     monkeypatch.chdir(tmp_path)
+    seen = _spy_realtime(monkeypatch)
     out = tmp_path / "clips"
     assert cli.main(["--picks", "runs/read/pick3d.json", "--out", "clips", "--settings", small_settings]) == 0
     rep = json.loads((out / cli.MANIFEST).read_text())
@@ -316,10 +354,14 @@ def test_realtime_mp4_every_tick_at_real_time_beside_todays_clips(tmp_path, monk
             rt = f["realtime"]
             assert rt["file"] == f"{e['stem']}_{cam}_realtime.mp4" and rt["file"] in readme
             meta, n = _meta(out / rt["file"])
-            assert n == rt["frames"] == e["end_tick"] + 1                   # every tick, first to last, no hold
+            assert rt["game_frames"] == e["end_tick"] + 1 and rt["end_hold_frames"] == 40   # every tick, then 2 s
+            assert n == rt["frames"] == e["end_tick"] + 1 + 40
             assert meta["fps"] == 20 == rt["fps"]
-            assert abs(meta["duration"] - e["end_tick"] * 0.05) <= 1 / 20 + 1e-6
+            assert abs(meta["duration"] - (e["end_tick"] * 0.05 + 2.0)) <= 1 / 20 + 1e-6
             assert rt["speed_x"] == 1.0 and "real time (1x)" in rt["caption"] and rt["mb"] <= 45.0
+            fed = seen[rt["file"]]                                            # every tick once, in order, each new
+            assert fed["ticks"] == list(range(e["end_tick"] + 1)) and all(fed["new"])
+            _held_result(out / rt["file"], e["end_tick"] + 1, 40)
             # today's MP4 and GIF: the same frames and speeds as before
             assert sum(1 for _ in imageio.get_reader(str(out / f["mp4"]))) == e["frames"] + hold_frames
             assert f["mp4_speed_x"] == e["speed_x"] and f["mp4_frames"] == e["frames"] + hold_frames
@@ -372,3 +414,20 @@ def test_a_realtime_mp4_that_fails_keeps_todays_clips(tmp_path, monkeypatch, fak
     rep = json.loads((tmp_path / "clips" / cli.MANIFEST).read_text())
     assert rep["clips_made"] == 12 and rep["realtime_made"] == 0 and len(rep["clip_failures"]) == 6
     assert all("realtime_error" in f for e in rep["entries"] for f in e["files"].values())
+
+
+def test_the_l29_ask_counts_the_realtime_mp4s():
+    """scripts/ste_l29_clips.py prints the 3-D job's ask by this tool's cost model: with [realtime] on, every tick of a
+    hold drawn (not every 4th) and the real-time MP4s encoded, as this tool's own plan counts them."""
+    import ste_l29_clips as l29
+    sizes = [{"picks": [{"end_step": 2400, "outcome": "hold"}, {"end_step": 300, "outcome": "reach"}]},
+             {"picks": []}, {"picks": [{"end_step": 2400, "outcome": "hold"}]}]
+    est = l29.render_estimate(sizes)
+    assert est["frames_to_render"] == 2401 + 301 + 2401 and est["render_launches"] == 2
+    assert est["realtime_frames_to_encode"] == 2401 + 301 + 2401 + 3 * 40
+    ents = [cli.frame_plan(2400, 4, l5.realtime_settings(str(SETTINGS_FILE))),
+            cli.frame_plan(300, 1, l5.realtime_settings(str(SETTINGS_FILE))),
+            cli.frame_plan(2400, 4, l5.realtime_settings(str(SETTINGS_FILE)))]
+    assert [x["frames"] for x in ents] == [601, 301, 601]                      # today's MP4 strides
+    hold = r3.hold_frames(2.0, r3.playback_fps(0.5))
+    assert est == cli.estimate(ents, 2, hold)

@@ -24,7 +24,9 @@ clip look (paint and ball) for each team. Row L0.5: the file's look, then the tw
 **Replay** (``--replay``): per trajectory, one pass per camera (top view, then 3-D view; the renderer's temporal filter
 settles ``settle_frames`` renders per tick), one frame per 0.05 s tick, raw H.264 (crf 10) under ``<work>/render/``.
 
-Outputs of ``--encode``: ``docs/media/ste_l011/3d/<variant>_<outcome>_{top,3d}.{mp4,gif}`` and README.md there;
+Outputs of ``--encode``: ``docs/media/ste_l011/3d/<variant>_<outcome>_{top,3d}.{mp4,gif}`` (with
+``configs/ste_video.toml [realtime] on``, owner ruling R73(b), also ``..._{top,3d}_realtime.mp4``: every 0.05 s tick at
+20 frames/s, 1x, then the result held ``end_hold_s``) and README.md there;
 stills in ``docs/media/ste_l04/`` (L0.4) and ``docs/media/ste_l05/`` (L0.5) with README.md each.
 Not a measurement: no gates, no record, no ledger row. Exit 0 done, 1 crash, 2 bad arguments, 11 GPU busy.
 """
@@ -351,10 +353,12 @@ def label_still(img: np.ndarray, labels: list, caption: str) -> np.ndarray:
 def encode(args) -> int:
     import imageio.v2 as imageio
 
+    import ste_l5_clips3d as l5
     from svg_training.bench.overlay import draw_overlay, encode_gif, encode_mp4
 
     settings = load_video_settings(args.settings)
     pb = settings["playback"]
+    rt = l5.realtime_settings(args.settings)
     work = Path(args.work)
     meta = json.loads((work / "render_meta.json").read_text())
     if meta.get("smoke"):
@@ -403,6 +407,16 @@ def encode(args) -> int:
             imageio.imwrite(str(out / f"overlay_{cam}_last.png"), frames[len(raw) - 1])
             files[cam] = {"mp4": mp4.name, "mp4_mb": round(mp4.stat().st_size / 1e6, 2), "crf": crf,
                           "gif": gi | {"file": gif.name, "mb": round(gif.stat().st_size / 1e6, 2)}}
+            if rt["on"]:                            # R73(b): the full game at 1x, every tick, then the result held
+                rcap = r3.caption(m["variant"], 1.0, source=source, speed_text=l5.realtime_speed_text(rt))
+
+                def realtime_frames(raw=raw, view=view, info=info, rcap=rcap):
+                    for k, img in enumerate(raw):
+                        img = draw_tag_crosses(img, t, k, view["eye"], view["lookat"], res)
+                        yield k, draw_overlay(img, rcap, LEGEND_3D, 0.0, result if k == len(raw) - 1 else None, info,
+                                              clock=f"t = {k * 0.05:4.2f} s")
+                files[cam]["realtime"] = l5.encode_realtime(realtime_frames, d3 / l5.realtime_name(rec["stem"], cam),
+                                                            rt, len(raw), rcap)
         counts = m.get("cell_counts")              # trained games: the run's own evaluation, stored by the capture
         if rec_dir and counts is None:
             with np.load(Path(rec_dir) / "cells" / (m["batch"].replace("/", "__") + ".npz")) as d:
@@ -514,12 +528,17 @@ def write_3d_readme(rows: list, meta: dict, settings: dict, dest: Path) -> None:
             raise ValueError(f"caption over 400 characters: {cap}")
         rec_txt = (f"{c['holds']} holds and {c['reaches']} reaches of {c['games']}" if c else "not read")
         lines.append(f"| {t.meta['variant']} | {t.meta['outcome_name']}, game {t.meta['game_index']} | {rec_txt} | "
-                     f"![]({f['top']['gif']['file']}) [MP4]({f['top']['mp4']}) | "
-                     f"![]({f['3d']['gif']['file']}) [MP4]({f['3d']['mp4']}) | {cap} |")
+                     f"{_clip_cell(f['top'])} | {_clip_cell(f['3d'])} | {cap} |")
     g = rows[0]["files"]["top"]["gif"]
     lines += _tail_lines(rows, meta)
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "README.md").write_text("\n".join(lines))
+
+
+def _clip_cell(f: dict) -> str:
+    """A README table cell: the GIF, its MP4 and, if made, the real-time MP4 (R73(b))."""
+    rt = f" [real-time MP4]({f['realtime']['file']})" if "realtime" in f else ""
+    return f"![]({f['gif']['file']}) [MP4]({f['mp4']}){rt}"
 
 
 def _drawing_note(rows: list) -> str:
@@ -543,6 +562,11 @@ def _tail_lines(rows: list, meta: dict) -> list:
             gi = r["files"][cam]["gif"]
             if (gi["width"], gi["fps"]) != (g["width"], g["fps"]):
                 lines.append(f"`{gi['file']}`: {gi['width']} px wide, {gi['fps']} frames/s.")
+    rt = rows[0]["files"]["top"].get("realtime")
+    if rt:
+        lines += ["", f"Real-time MP4s (`*_realtime.mp4`): the full game at real time (1x), every 0.05 s tick drawn at "
+                  f"{rt['fps']} frames/s, then the last frame (the result) held {rt['end_hold_frames']} frames; no "
+                  "time compression."]
     tree = meta.get("working_tree", "unknown (not recorded at render time)")
     lines += ["", f"Made by `scripts/make_ste_3d.py` from `scripts/ste_vid1_capture.py` trajectories; commit "
               f"{meta['commit']} (working tree: {tree}), {meta['date']}, {meta['isaac']}, asset "
@@ -578,8 +602,7 @@ def write_trained_readme(rows: list, meta: dict, settings: dict, dest: Path) -> 
             raise ValueError(f"caption over 400 characters: {cap}")
         rec_txt = f"{c['holds']} holds and {c['reaches']} reaches of {c['games']}" if c else "not read"
         lines.append(f"| {t.meta['variant']} | trained {t.meta['side']}, {t.meta['outcome_name']}, game "
-                     f"{t.meta['game_index']} | {rec_txt} | ![]({f['top']['gif']['file']}) [MP4]({f['top']['mp4']}) | "
-                     f"![]({f['3d']['gif']['file']}) [MP4]({f['3d']['mp4']}) | {cap} |")
+                     f"{t.meta['game_index']} | {rec_txt} | {_clip_cell(f['top'])} | {_clip_cell(f['3d'])} | {cap} |")
     lines += _tail_lines(rows, meta)
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "README.md").write_text("\n".join(lines))

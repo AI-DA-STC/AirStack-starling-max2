@@ -21,13 +21,13 @@ def test_settings_load_and_refuse_unknown_keys(tmp_path):
     assert s["look"]["replay_look"] in sl.LOOKS
     assert s["cameras"]["resolution"] == [1280, 720]
     assert s["key_games"]["variants"] == ["base", "tag_1p2", "tag_1p4"]
-    assert s["realtime"] == {"on": True, "max_mb": 45.0}                     # owner ruling R73(b): on by default
+    assert s["realtime"] == {"on": True, "max_mb": 45.0, "end_hold_s": 2.0}  # owner ruling R73(b): on by default
     bad = (ROOT / "configs" / "ste_video.toml").read_text().replace("[playback]", "[playback]\nsurprise = 1")
     p = tmp_path / "v.toml"
     p.write_text(bad)
     with pytest.raises(KeyError, match="surprise"):
         sl.load_video_settings(p)
-    missing = (ROOT / "configs" / "ste_video.toml").read_text().replace("hold_s = 2.0", "")
+    missing = (ROOT / "configs" / "ste_video.toml").read_text().replace("\nhold_s = 2.0", "\n")
     p.write_text(missing)
     with pytest.raises(KeyError, match="hold_s"):
         sl.load_video_settings(p)

@@ -6,8 +6,9 @@ Checked: the key-game rule (worst cell without z_up_info, a won and a lost game,
 from the pool counters), the replay equals the record before a game is drawn (both routes), a game that differs is
 recorded and not drawn (exit 1), MP4 + GIF per camera, clips3d.json complete last, nothing written in the run folder
 but videos3d/, the refusals (exit 2). Owner ruling R73(b): per camera a real-time MP4 of the full game (every tick
-one frame at 20 frames/s, the caption says "real time (1x)"), listed by --plan-only, its encode in the ask; [realtime]
-on = false leaves today's clips. CPU only."""
+one frame at 20 frames/s, then the result's last frame held [realtime] end_hold_s, the caption says "real time (1x)"),
+listed by --plan-only, its encode in the ask; [realtime] on = false leaves today's clips; a real-time MP4 over its cap
+is not left on disk. CPU only."""
 import argparse
 import hashlib
 import json
@@ -90,7 +91,8 @@ def test_both_routes_draw_the_recorded_key_games_into_videos3d_only(pooled_runs,
             assert p["files"][cam]["gif"]["file"] == f"{p['stem']}_{cam}.gif"
             rt = p["files"][cam]["realtime"]
             assert rt["file"] == f"{p['stem']}_{cam}_realtime.mp4" and (out / rt["file"]).stat().st_size > 0
-            assert rt["frames"] == t.end_step + 1 and rt["fps"] == 20 and "real time (1x)" in rt["caption"]
+            assert rt["game_frames"] == t.end_step + 1 and rt["frames"] == t.end_step + 1 + 40
+            assert rt["fps"] == 20 and "real time (1x)" in rt["caption"]
         assert "not a flight" in p["caption"] and f"the {rep['task']} run's evaluation" in p["caption"]
     assert len(fake_render) == 1 and len(fake_render[0]) == len(rep["picks"])
     assert rep["realtime_made"] == 2 * len(rep["picks"]) and rep["realtime"]["on"] is True
@@ -262,11 +264,12 @@ def test_the_ask_scales_with_the_ticks_to_render(pooled_runs):  # noqa: F811
 def test_the_ask_grows_by_the_realtime_encode_and_plan_only_lists_the_files(pooled_runs, tmp_path, capsys):  # noqa: F811
     d = cli.load_run(pooled_runs["guard"][1])
     p = cli.plan(d)
-    on, off = cli.estimate(d, p["picks"]), cli.estimate(d, p["picks"], realtime=False)
+    on, off = cli.estimate(d, p["picks"], realtime_hold=40), cli.estimate(d, p["picks"], realtime=False)
     ticks = on["ticks_to_render"]
-    assert on["realtime_frames_to_encode"] == ticks and off["realtime_frames_to_encode"] == 0
+    rt_frames = ticks + 40 * len(p["picks"])                                # every tick, then the 2 s end hold
+    assert on["realtime_frames_to_encode"] == rt_frames and off["realtime_frames_to_encode"] == 0
     assert on["ticks_to_render"] == off["ticks_to_render"]                 # every tick is drawn already: no new render
-    assert on["expected_s"] == pytest.approx(off["expected_s"] + 2 * cli.ENCODE_S_PER_FRAME * ticks, abs=0.2)
+    assert on["expected_s"] == pytest.approx(off["expected_s"] + 2 * cli.ENCODE_S_PER_FRAME * rt_frames, abs=0.2)
     assert on["ask_gpu_h"] >= off["ask_gpu_h"] and p["estimate"] == on
     off_file = tmp_path / "off.toml"
     off_file.write_text(SETTINGS_FILE.read_text().replace("\non = true ", "\non = false "))
@@ -325,11 +328,45 @@ def test_a_long_game_keeps_every_tick_in_the_mp4_and_a_time_compressed_gif(tmp_p
         r = imageio.get_reader(str(out / rt["file"]))
         meta, n = r.get_meta_data(), sum(1 for _ in r)
         r.close()
-        assert rt["file"] == f"long_{cam}_realtime.mp4" and n == rt["frames"] == 401        # every tick, no hold
-        assert meta["fps"] == 20 == rt["fps"] and abs(meta["duration"] - 400 * 0.05) <= 1 / 20 + 1e-6
-        assert rt["duration_s"] == pytest.approx(401 / 20) and rt["speed_x"] == 1.0
+        assert rt["file"] == f"long_{cam}_realtime.mp4" and n == rt["frames"] == 401 + 40   # every tick, then 2 s
+        assert rt["game_frames"] == 401 and rt["end_hold_frames"] == 40
+        assert meta["fps"] == 20 == rt["fps"] and abs(meta["duration"] - (400 * 0.05 + 2.0)) <= 1 / 20 + 1e-6
+        assert rt["duration_s"] == pytest.approx(441 / 20) and rt["game_s"] == pytest.approx(401 / 20)
+        assert rt["speed_x"] == 1.0
         assert "real time (1x)" in rt["caption"] and "x real time" not in rt["caption"]
+        assert "last frame held 2 s" in rt["caption"]
         assert "not a flight" in rt["caption"] and len(rt["caption"]) <= 400
+
+
+def test_a_realtime_mp4_over_its_cap_is_not_left_on_disk(tmp_path):
+    """The crf ladder ends at 51 over the cap: the error is raised and the oversized file removed (the clip is listed
+    as failed in the report, not left in --out)."""
+    rng = np.random.default_rng(0)
+    frames = [rng.integers(0, 255, (64, 64, 3), np.uint8) for _ in range(6)]
+    rt = {"on": True, "fps": 20, "max_mb": 1e-6, "speed_x": 1.0, "end_hold_s": 0.1, "end_hold_frames": 2}
+    path = tmp_path / "x_top_realtime.mp4"
+    with pytest.raises(RuntimeError, match="crf 51"):
+        cli.encode_realtime(lambda: enumerate(frames), path, rt, 6, "c")
+    assert not path.exists()
+    with pytest.raises(RuntimeError, match="the game has 7 ticks"):
+        cli.encode_realtime(lambda: enumerate(frames), path, dict(rt, max_mb=45.0), 7, "c")
+    assert not path.exists()
+    got = cli.encode_realtime(lambda: enumerate(frames), path, dict(rt, max_mb=45.0), 6, "c")
+    assert (got["game_frames"], got["end_hold_frames"], got["frames"]) == (6, 2, 8) and path.is_file()
+
+
+def test_realtime_settings_and_the_end_hold(tmp_path):
+    rt = cli.realtime_settings(str(SETTINGS_FILE))
+    assert rt == {"on": True, "fps": 20, "max_mb": 45.0, "speed_x": 1.0, "end_hold_s": 2.0, "end_hold_frames": 40}
+    assert cli.realtime_speed_text(rt) == "real time (1x), every 0.05 s tick drawn, last frame held 2 s"
+    assert cli.realtime_speed_text(dict(rt, end_hold_s=0.0, end_hold_frames=0)) == cli.REALTIME_SPEED_TEXT
+    assert cli.realtime_frames(2401, rt) == {"game_frames": 2401, "end_hold_frames": 40, "frames": 2441, "fps": 20,
+                                             "game_s": 120.05, "duration_s": 122.05}
+    for bad in ("-1.0", "10.5"):
+        f = tmp_path / f"bad{bad}.toml"
+        f.write_text(SETTINGS_FILE.read_text().replace("\nend_hold_s = 2.0 ", f"\nend_hold_s = {bad} "))
+        with pytest.raises(ValueError, match="end_hold_s"):
+            cli.realtime_settings(str(f))
 
 
 def test_realtime_off_encodes_todays_clips_only(tmp_path, small_settings):

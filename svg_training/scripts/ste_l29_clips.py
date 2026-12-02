@@ -250,15 +250,18 @@ def make_plan(run_dir: Path) -> dict:
 
 
 def render_estimate(sizes: list[dict]) -> dict:
-    """The 3-D job's ask from the recorded end ticks, by ``ste_clips3d_picks``'s own cost model (holds every 4th
-    tick, one Isaac launch per size)."""
+    """The 3-D job's ask from the recorded end ticks, by ``ste_clips3d_picks``'s own cost model and frame plan (holds
+    every 4th tick in the MP4; with ``[realtime] on`` every tick drawn and the real-time MP4s encoded, owner ruling
+    R73(b); one Isaac launch per size)."""
     import ste_clips3d_picks as c3
+    import ste_l5_clips3d as l5
     from svg_training.viz import replay3d as r3
     from svg_training.viz.starling_look import SETTINGS_FILE, load_video_settings
 
     pb = load_video_settings(str(SETTINGS_FILE))["playback"]
     hold = r3.hold_frames(float(pb["hold_s"]), r3.playback_fps(float(pb["speed_x"])))
-    entries = [{"frames": len(c3.frame_ticks(p["end_step"], TICK_STRIDE if p["outcome"] == "hold" else 1))}
+    rt = l5.realtime_settings(str(SETTINGS_FILE))
+    entries = [c3.frame_plan(int(p["end_step"]), TICK_STRIDE if p["outcome"] == "hold" else 1, rt)
                for s in sizes for p in s["picks"]]
     launches = sum(1 for s in sizes if s["picks"])
     return c3.estimate(entries, launches, hold) if entries else {"ask_gpu_h": 0.0, "frames_to_render": 0}
@@ -282,7 +285,8 @@ def print_plan(p: dict, device: str) -> None:
     say(f"replay: projected {e['projected_s']:.0f} s at the gate file's rates (the run measured {e['measured_s']:.0f} "
         f"s); ask --gpu-h {e['ask_gpu_h']:.1f} (x {MARGIN} + {RESERVE_S:.0f} s, up to 0.1 h)")
     say(f"3-D render (ste_clips3d_picks.py cost model): {r.get('frames_to_render', 0)} frames, "
-        f"{r.get('render_launches', 0)} Isaac launches, expected {r.get('expected_s', 0):.0f} s; ask --gpu-h "
+        f"{r.get('render_launches', 0)} Isaac launches, real-time MP4s {r.get('realtime_frames_to_encode', 0)} "
+        f"frames, expected {r.get('expected_s', 0):.0f} s; ask --gpu-h "
         f"{r['ask_gpu_h']:.2f}")
 
 

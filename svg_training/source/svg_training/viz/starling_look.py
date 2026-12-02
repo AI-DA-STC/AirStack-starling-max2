@@ -37,7 +37,7 @@ _KEYS = {
     "arena": {"zone_segments"},
     "cameras": {"resolution", "top_tilt_deg", "perspective_view"},
     "playback": {"speed_x", "hold_s", "gif_max_mb", "mp4_max_mb", "warm_frames", "settle_frames"},
-    "realtime": {"on", "max_mb"},
+    "realtime": {"on", "max_mb", "end_hold_s"},
     "key_games": {"record", "run_folder", "gates_sha256", "variants", "outcomes"},
     "trained_games": {"record", "gates_sha256", "runs"},
 }

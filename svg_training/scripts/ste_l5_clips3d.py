@@ -57,9 +57,10 @@ per-tick cost) for ``ste_job.py launch --gpu-h``.
 
 **Real time** (owner ruling R73(b), 2 Dec 2026; ``configs/ste_video.toml [realtime]``, on by default): per game and
 camera also ``<stem>_<camera>_realtime.mp4``, the full game at 1x: every 0.05 s tick one frame at 20 frames/s, from the
-first tick to the game's end (a hold runs the full 120 s), no held end frame, so its length is the game's time within
-one frame; its caption says "real time (1x)". The ticks are drawn already (every tick is rendered): it costs encode time
-only, in the ask. ``--plan-only`` lists the files. The MP4 and GIF above are unchanged.
+first tick to the game's end (a hold runs the full 120 s), no time compression; then the last frame (the result banner)
+held ``[realtime] end_hold_s`` (2 s) so the result can be read; its caption says "real time (1x)" and the hold. The
+ticks are drawn already (every tick is rendered): it costs encode time only, in the ask. ``--plan-only`` lists the
+files. The MP4 and GIF above are unchanged.
 
 **Replay check.** The whole INFO batch is played again on the run's device (``viz/replay3d.capture_trained``: T44's
 starts, every cell, the trained team held ``decision_ticks``, mean actions / argmax choices; the batch-mates matter,
@@ -554,8 +555,10 @@ def fit_gif(frames: list, path: Path, fps: int, max_mb: float) -> dict | None:
 
 
 def realtime_settings(settings_file) -> dict:
-    """``[realtime]`` of the video settings (owner ruling R73(b)): ``on``, ``max_mb`` (0 < max_mb <= 50) and the frame
-    rate of real time, one frame per 0.05 s tick (20 frames/s; not a key). ValueError/KeyError on a bad file."""
+    """``[realtime]`` of the video settings (owner ruling R73(b)): ``on``, ``max_mb`` (0 < max_mb <= 50), the frame
+    rate of real time, one frame per 0.05 s tick (20 frames/s; not a key), and ``end_hold_s`` (0 to 10 s: the last
+    frame, the result banner, held after the game; ``end_hold_frames`` at that rate). ValueError/KeyError on a bad
+    file."""
     from svg_training.viz import replay3d as r3
     from svg_training.viz.starling_look import load_video_settings
 
@@ -565,7 +568,26 @@ def realtime_settings(settings_file) -> dict:
     max_mb = float(rt["max_mb"])
     if not 0.0 < max_mb <= 50.0:
         raise ValueError(f"[realtime] max_mb = {max_mb}: above 0 and at most 50 (GitHub's warning size)")
-    return {"on": rt["on"], "fps": r3.playback_fps(1.0), "max_mb": max_mb, "speed_x": 1.0}
+    end_hold_s = float(rt["end_hold_s"])
+    if not 0.0 <= end_hold_s <= 10.0:
+        raise ValueError(f"[realtime] end_hold_s = {end_hold_s}: 0 to 10 s")
+    fps = r3.playback_fps(1.0)
+    return {"on": rt["on"], "fps": fps, "max_mb": max_mb, "speed_x": 1.0, "end_hold_s": end_hold_s,
+            "end_hold_frames": r3.hold_frames(end_hold_s, fps)}
+
+
+def realtime_speed_text(rt: dict) -> str:
+    """The real-time MP4's speed words in its caption: real time, every tick, and the end hold if there is one."""
+    hold = f", last frame held {rt['end_hold_s']:g} s" if rt["end_hold_frames"] else ""
+    return REALTIME_SPEED_TEXT + hold
+
+
+def realtime_frames(ticks: int, rt: dict) -> dict:
+    """The real-time MP4 of a game of ``ticks`` ticks: its game frames (one per tick), the end hold, the file's frames,
+    frame rate, game time and file length (s)."""
+    fps, hold = int(rt["fps"]), int(rt["end_hold_frames"])
+    return {"game_frames": ticks, "end_hold_frames": hold, "frames": ticks + hold, "fps": fps,
+            "game_s": round(ticks / fps, 2), "duration_s": round((ticks + hold) / fps, 2)}
 
 
 def realtime_name(stem: str, cam: str) -> str:
@@ -574,8 +596,9 @@ def realtime_name(stem: str, cam: str) -> str:
 
 def encode_realtime(frames_fn, path: Path, rt: dict, ticks: int, caption: str) -> dict:
     """The full game at real time (R73(b)): every frame ``frames_fn()`` yields (one per 0.05 s tick, the game's first
-    to its last) at ``rt["fps"]``, no held end frame, through :func:`stream_mp4` (crf ladder under ``rt["max_mb"]``).
-    RuntimeError (and no file) unless exactly ``ticks`` frames were written. Returns the file's record."""
+    to its last) at ``rt["fps"]``, then the last frame held ``rt["end_hold_frames"]`` (the result banner), through
+    :func:`stream_mp4` (crf ladder under ``rt["max_mb"]``). RuntimeError and no file left unless exactly ``ticks``
+    game frames were written under the cap. Returns the file's record (:func:`realtime_frames` and the file)."""
     counts = []
 
     def counted():
@@ -584,12 +607,16 @@ def encode_realtime(frames_fn, path: Path, rt: dict, ticks: int, caption: str) -
             n += 1
             yield item
         counts.append(n)
-    crf = stream_mp4(counted, path, int(rt["fps"]), 0, float(rt["max_mb"]))
+    try:
+        crf = stream_mp4(counted, path, int(rt["fps"]), int(rt["end_hold_frames"]), float(rt["max_mb"]))
+    except BaseException:
+        path.unlink(missing_ok=True)             # an oversized or broken file is not left in --out
+        raise
     if not counts or counts[-1] != ticks:
         path.unlink(missing_ok=True)
         raise RuntimeError(f"{path.name}: {counts[-1] if counts else 0} frames, the game has {ticks} ticks")
-    return {"file": path.name, "mb": round(path.stat().st_size / 1e6, 2), "crf": crf, "frames": ticks,
-            "fps": int(rt["fps"]), "duration_s": round(ticks / rt["fps"], 2), "speed_x": 1.0, "caption": caption}
+    return {"file": path.name, "mb": round(path.stat().st_size / 1e6, 2), "crf": crf, **realtime_frames(ticks, rt),
+            "speed_x": 1.0, "caption": caption}
 
 
 def encode_clips(out: Path, work: Path, settings_file: str) -> dict:
@@ -669,7 +696,7 @@ def encode_clips(out: Path, work: Path, settings_file: str) -> dict:
                 say(f"{stem}.gif FAILED: {err!r}")
             if rt["on"]:
                 try:
-                    rcap = r3.caption(m["variant"], 1.0, source=source, speed_text=REALTIME_SPEED_TEXT)
+                    rcap = r3.caption(m["variant"], 1.0, source=source, speed_text=realtime_speed_text(rt))
                     files["realtime"] = encode_realtime(
                         lambda: _overlaid(raw, t, view, res, rcap, result, info), out / realtime_name(rec["stem"], cam),
                         rt, int(t.end_step) + 1, rcap)
@@ -720,18 +747,20 @@ def plan(d: dict, settings_file: str | None = None) -> dict:
     meet = training_meetings(d)
     picks = pick_games(d, rows, worst, meet["most"])
     return {"cells": rows, "worst": worst["opponent"], "training": meet, "picks": picks,
-            "estimate": estimate(d, picks, realtime=rt["on"]), "realtime": rt}
+            "estimate": estimate(d, picks, realtime=rt["on"], realtime_hold=rt["end_hold_frames"]), "realtime": rt}
 
 
-def estimate(d: dict, picks: list[dict], cameras: int = 2, hold_frames: int = 20, realtime: bool = True) -> dict:
+def estimate(d: dict, picks: list[dict], cameras: int = 2, hold_frames: int = 20, realtime: bool = True,
+             realtime_hold: int = 0) -> dict:
     """The job's expected wall time and GPU-hour ask from the ticks to render (the measured costs above): the INFO batch
     replayed to its longest game, every picked game's ticks rendered per camera, the MP4 and GIF encode; with
-    ``realtime`` the real-time MP4 too (every tick encoded once more per camera; nothing more to render)."""
+    ``realtime`` the real-time MP4 too (every tick encoded once more per camera and ``realtime_hold`` end frames per
+    game; nothing more to render)."""
     end = d["info"]["end_step"]
     out = d["info"]["outcome"]
     batch_ticks = int(d["gates"].run["ticks_cap"]) if (out == UNFINISHED).any() else int(end.max())
     ticks = sum(int(end[p["global_index"]]) + 1 for p in picks)
-    rt_frames = ticks if realtime else 0
+    rt_frames = ticks + realtime_hold * len(picks) if realtime else 0
     seconds = (FIXED_S + CAPTURE_S_PER_TICK * batch_ticks
                + cameras * (RENDER_S_PER_TICK_CAMERA * ticks + RENDER_S_PER_GAME_CAMERA * len(picks))
                + cameras * ENCODE_S_PER_FRAME * (ticks + hold_frames * len(picks))
@@ -772,10 +801,11 @@ def main(argv=None) -> int:
     rt = p["realtime"]
     if rt["on"]:
         for x in p["picks"]:
-            n = int(d["info"]["end_step"][x["global_index"]]) + 1
+            f = realtime_frames(int(d["info"]["end_step"][x["global_index"]]) + 1, rt)
             stem = pick_stem(d["variant"], d["side"], x)
-            say(f"  real time (1x): {realtime_name(stem, 'top')}, {realtime_name(stem, '3d')}: {n} ticks = {n} "
-                f"frames at {rt['fps']} frames/s = {n / rt['fps']:.2f} s (if the replay equals the record)")
+            say(f"  real time (1x): {realtime_name(stem, 'top')}, {realtime_name(stem, '3d')}: {f['game_frames']} "
+                f"ticks = {f['game_s']:.2f} s at {rt['fps']} frames/s, then the result held {rt['end_hold_s']:g} s "
+                f"= {f['frames']} frames, {f['duration_s']:.2f} s (if the replay equals the record)")
     e = p["estimate"]
     say(f"to render: {e['ticks_to_render']} ticks x 2 cameras, batch to tick {e['batch_ticks']}; real-time MP4s: "
         f"{e['realtime_frames_to_encode']} frames x 2 cameras; expected {e['expected_s']:.0f} s; ask --gpu-h "

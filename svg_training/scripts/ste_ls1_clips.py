@@ -47,7 +47,8 @@ of its arms equal the record; otherwise neither is drawn and the job exits 1.
 arm, pick, cell, codes, opponent, game index, outcome, tags, pair class, device, commit, the gate file's and the
 network's sha256, the read); one render launch for both sides (``l5.render_stage``: Isaac, headless, two cameras);
 this script's own encode (:func:`encode_ls1`, from ``ste_l5_clips3d``'s helpers: MP4 of every tick, GIF time-compressed
-to fit); ``<out>/clips_ls1.json`` (the reads, the rule, the picks with both arms' checks and files, the replays, the
+to fit, and with ``configs/ste_video.toml [realtime] on`` (owner ruling R73(b)) the real-time MP4
+``<stem>_<camera>_realtime.mp4``: every 0.05 s tick at 20 frames/s, 1x, then the result held ``end_hold_s``); ``<out>/clips_ls1.json`` (the reads, the rule, the picks with both arms' checks and files, the replays, the
 estimate, the games drawn per side; ``complete: true`` written last). Visual tooling: no gate, no verdict.
 
 Exit codes: 0 done; 1 a replayed game differs from the read (that pick not drawn; the others are); 2 refused (a read
@@ -340,15 +341,23 @@ def plan(reads: list[Read], count: int) -> dict:
 def estimate(picks: list[dict], replays: list[dict]) -> dict:
     """The job's expected seconds and GPU-hour ask: ``ste_l5_clips3d``'s cost constants for the render (per tick and
     camera, per trajectory and camera) and the encode of every trajectory (two per pick), plus the read's own seconds
-    of every batch replayed (``layout.json``: the replays run inside this job), times ``ASK_MARGIN``."""
+    of every batch replayed (``layout.json``: the replays run inside this job), times ``ASK_MARGIN``; with
+    ``configs/ste_video.toml [realtime] on`` the real-time MP4s' encode too (every tick and the end hold, per
+    trajectory and camera; nothing more to draw)."""
+    from svg_training.viz.starling_look import SETTINGS_FILE
+
     ticks = sum(a["recorded"]["end_step"] + 1 for p in picks for a in p["arms"].values())
     trajectories = 2 * len(picks)
     replay_s = float(sum(r["seconds"] for r in replays))
+    rt = l5.realtime_settings(str(SETTINGS_FILE))           # R73(b): the real-time MP4s' encode (nothing more drawn)
+    rt_frames = ticks + rt["end_hold_frames"] * trajectories if rt["on"] else 0
     seconds = (l5.FIXED_S + replay_s
                + CAMERAS * (l5.RENDER_S_PER_TICK_CAMERA * ticks + l5.RENDER_S_PER_GAME_CAMERA * trajectories)
-               + CAMERAS * l5.ENCODE_S_PER_FRAME * (ticks + HOLD_FRAMES * trajectories))
+               + CAMERAS * l5.ENCODE_S_PER_FRAME * (ticks + HOLD_FRAMES * trajectories)
+               + CAMERAS * l5.ENCODE_S_PER_FRAME * rt_frames)
     ask = float(math.ceil(l5.ASK_MARGIN * seconds / eq.HOUR_S * 100) / 100)
-    return {"trajectories": trajectories, "ticks_to_render": ticks, "batch_replays": len(replays),
+    return {"trajectories": trajectories, "ticks_to_render": ticks, "realtime_frames_to_encode": rt_frames,
+            "batch_replays": len(replays),
             "replay_cpu_s": replay_s, "expected_s": round(seconds, 1), "ask_gpu_h": ask,
             "costs": {"render_s_per_tick_camera": l5.RENDER_S_PER_TICK_CAMERA,
                       "render_s_per_game_camera": l5.RENDER_S_PER_GAME_CAMERA,
@@ -461,14 +470,16 @@ def capture(reads: list[Read], p: dict, out: Path, commit: str) -> int:
 def encode_ls1(out: Path, work: Path, settings_file: str) -> dict:
     """``ste_l5_clips3d.encode_clips``' steps with this job's captions (no training run): from ``<work>/render_meta.json``
     and the raw frames, per trajectory and camera an MP4 of every tick (streamed, ``l5.stream_mp4``) and a GIF of at
-    most ``l5.GIF_FRAME_CAPS[0]`` frames (time-compressed for a long game, its speed in its caption), into ``<out>``. A
-    clip that fails is recorded and the rest go on. Returns {stem: {"files", "result", "caption"}}."""
+    most ``l5.GIF_FRAME_CAPS[0]`` frames (time-compressed for a long game, its speed in its caption), and with
+    ``[realtime] on`` the real-time MP4 (``l5.encode_realtime``), into ``<out>``. A clip that fails is recorded and the
+    rest go on. Returns {stem: {"files", "result", "caption"}}."""
     import imageio.v2 as imageio
 
     import make_ste_3d as m3
     from svg_training.viz.starling_look import load_video_settings
 
     pb = load_video_settings(settings_file)["playback"]
+    rt = l5.realtime_settings(settings_file)
     meta = json.loads((work / "render_meta.json").read_text())
     res = tuple(meta["resolution"])
     speed = float(pb["speed_x"])
@@ -531,6 +542,17 @@ def encode_ls1(out: Path, work: Path, settings_file: str) -> dict:
             except Exception as err:             # noqa: BLE001  (recorded; the MP4 and the other clips stay)
                 files["gif_error"] = repr(err)
                 say(f"{stem}.gif FAILED: {err!r}")
+            if rt["on"]:
+                name = l5.realtime_name(rec["stem"], cam)
+                try:
+                    rcap = r3.caption(m["variant"], 1.0, source=source, speed_text=l5.realtime_speed_text(rt))
+                    files["realtime"] = l5.encode_realtime(
+                        lambda: l5._overlaid(raw, t, view, res, rcap, result, info), out / name, rt,
+                        int(t.end_step) + 1, rcap)
+                except Exception as err:         # noqa: BLE001  (recorded; the other clips stay)
+                    traceback.print_exc()
+                    files["realtime_error"] = repr(err)
+                    say(f"{name} FAILED: {err!r}")
         done[rec["stem"]] = entry
     return done
 
@@ -563,7 +585,8 @@ def _say_plan(p: dict, count: int, asks: dict, cap: float) -> None:
     e = p["estimate"]
     say(f"batch replays: {e['batch_replays']} (CPU, inside this job), CPU estimate {e['replay_cpu_s']:.1f} s "
         f"(the reads' own layout.json seconds of those batches)")
-    say(f"to render: {e['trajectories']} trajectories, {e['ticks_to_render']} ticks x {CAMERAS} cameras; expected "
+    say(f"to render: {e['trajectories']} trajectories, {e['ticks_to_render']} ticks x {CAMERAS} cameras; real-time "
+        f"MP4s: {e['realtime_frames_to_encode']} frames x {CAMERAS} cameras; expected "
         f"{e['expected_s']:.0f} s; ask --gpu-h {e['ask_gpu_h']:.2f} at {count} picks per side (cap {cap:g})")
     say("ask by picks per side: " + ", ".join(f"{k}: {v:.2f}" for k, v in sorted(asks.items())))
 
@@ -659,7 +682,7 @@ def main(argv=None) -> int:
             report["encode_error"] = repr(err)
             write_report(out, report)
             return EXIT_RENDER
-        failures, made = [], 0
+        failures, made, rt_made = [], 0, 0
         for x in p["picks"]:
             for arm, arm_rec in x["arms"].items():
                 if arm_rec.get("stem") not in enc:
@@ -669,10 +692,11 @@ def main(argv=None) -> int:
                     failures.append(f"{arm_rec['stem']}: {arm_rec['error']}")
                 for cam, f in arm_rec.get("files", {}).items():
                     made += ("mp4" in f) + ("gif" in f)
-                    failures += [f"{arm_rec['stem']} {cam} {kind}: {f[kind]}" for kind in ("mp4_error", "gif_error")
-                                 if kind in f]
-        report["clip_failures"], report["clips_made"] = failures, made
-        if made == 0:
+                    rt_made += "realtime" in f
+                    failures += [f"{arm_rec['stem']} {cam} {kind}: {f[kind]}"
+                                 for kind in ("mp4_error", "gif_error", "realtime_error") if kind in f]
+        report["clip_failures"], report["clips_made"], report["realtime_made"] = failures, made, rt_made
+        if made + rt_made == 0:
             code = EXIT_RENDER
             say("no clip at all was encoded")
         render_meta = json.loads((work / "render_meta.json").read_text())
@@ -688,7 +712,8 @@ def main(argv=None) -> int:
     report["complete"] = True                    # written last (the last key of the file)
     write_report(out, report)
     say(f"{CLIPS_JSON} written ({sum(report['games_drawn'].values())} of {len(p['picks'])} games drawn, both arms each; "
-        f"{report.get('clips_made', 0)} clips, {len(report.get('clip_failures', []))} failed); exit {code}")
+        f"{report.get('clips_made', 0)} clips, {report.get('realtime_made', 0)} real-time MP4s, "
+        f"{len(report.get('clip_failures', []))} failed); exit {code}")
     return code
 
 

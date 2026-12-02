@@ -198,6 +198,7 @@ pipeline record `:133`), but the tag game ends earlier. Run 0 is the check (§8)
   read starts' seed, with a test (T3). 3 seeds per arm for a method claim, pass at ≥ 2 of 3 (VALIDATION_QC §0 rule 6).
 
 ## 8. Run 0 (K5) and its pass marks
+**Amended by §21 (D1, D2, D3), 2 Dec 2026, before the FILL:** each arm's mark is min(closed-loop mark, held-12 share − 0.05); `GAME_STEPS` and `RUN0_READS` are fixed there.
 Run 0 trains against one fixed opponent at a run's budget and cap, read at pre-listed checkpoints; PASS at the first
 passing read (the run stops there), as L3.4 (`scripts/ste_exploit_l012.py:1083-1086`; L3.4 passed at update 10 of 88).
 Today run 0 is Strike-only (`:277`, `:1089`) and one per gate file or one per variant (`[run0] per_variant`, `:270-274`):
@@ -306,6 +307,7 @@ script is not stable on one seed; on the pool, which is what the bar uses, guard
 and +137 over the per-attacker best (394): no script, and no choice of script per attacker, reaches it.
 
 ## 10. Gates per arm (written into the gate files before the pilot; never moved)
+**Amended by §21 (D1), 2 Dec 2026, before the FILL:** gate (iv)'s line at 2v1 is min(0.800, the held-12 share − 0.03), the closed-loop 0.800 printed as INFO; nothing else here changes.
 Per seed, on the final checkpoint (mean actions), 1,000 games a cell on L2.9's starts, Wilson 95 % (`core/metrics.py`):
 `W` = the trained team's worst hold over the size's gated set (§3) (cell named).
 
@@ -498,6 +500,7 @@ Run 0 needs steps 1-10 (B1, B2, B7, B11, B4, B6, B3, B10, smoke, B12), the pilot
 `RUN0_READS`, `CAP_<size>` and `REPLAY_TOL` (§19). B5, B8, B9 and B13 can land after run 0, each by the step named.
 
 ## 19. Order
+**Amended by §21, 2 Dec 2026:** step 5's FILL also pins B12's held line (D1) and fills `GAME_STEPS` and `RUN0_READS` by D2 and D3; the calls freeze with the post-FILL sha (D4).
 1. Done (this version): L2.9 read and record → `TRAIN_SIZES` [4v3], `CONTROL_SIZE` 2v1, gated sets (§3), bars and run 0
    marks (§8, §9), the no-drop false-fail rates of §10 from L2.9's cells; the lead's calls under R71 recorded (§2, §15).
 2. Reviews of this version (one Sonnet reviewer, numbers against the L2.9 cells and record; the lead's review) → header
@@ -520,6 +523,7 @@ Run 0 needs steps 1-10 (B1, B2, B7, B11, B4, B6, B3, B10, smoke, B12), the pilot
    status.
 
 ## 20. OPEN list and filled values
+**Amended by §21, 2 Dec 2026:** `GAME_STEPS` = 1,107,296,256 (D2), `RUN0_READS` = [20, 44, 88, 132, 176], half read 88 (D3), and the held line `[hg] held_line` (D1) are fixed there; the rows below are otherwise unchanged.
 
 | Name | Status | Value or source |
 |---|---|---|
@@ -545,6 +549,37 @@ Run 0 needs steps 1-10 (B1, B2, B7, B11, B4, B6, B3, B10, smoke, B12), the pilot
 | `REF_<size>_SHA`, `REF_<size>_START_SHA` | OPEN, code | reference files (B6) |
 | `GAME_STEPS`, `RUN0_READS`, `CAP_<size>` | OPEN, lead | from the pilot, pinned before run 0 ("lead's cap, no owner limit (R71)") |
 | `REPLAY_TOL` | OPEN, code | from test T8 (§11's PROPOSED formula on L2.9's cell counts), pinned before run 0 |
+
+## 21. Amendment before the FILL (2 Dec 2026)
+
+The lead's decisions of 2 Dec 2026, made before any held-12 number of record exists, under R71 ("just train whatever",
+which delegates them). Each answers a finding of the Opus advisor agent's gate-file read, 2 Dec (not the built-in advisor
+tool). They are written into both gate files (`configs/ste_hg/route1_{2v1,4v3}_gates.toml`) before the FILL and freeze
+with the post-FILL sha (D4).
+
+| # | Decision | Reason |
+|---|---|---|
+| D1 | **Decision rate in the marks.** Each run 0 arm's mark = min(closed-loop mark as today, HELD12 share of the same mark script in the same cell − the arm's margin 0.05), where HELD12 is the B12 run of record (1,000 games on L2.9's starts of the size, script held 12 ticks, noise on). The C-2v1 no-drop line = min(`BAR_2V1`/1000 − 0.03, HELD12 share of `BEST_2V1` in its worst gated cell − 0.03). The closed-loop marks stay printed as INFO beside the result. Nothing else in §10 changes (T-4v3's absolute "defended" bar stays). Computed by code from a committed B12 result file pinned by sha256 in the gate file; never typed by hand. | Advisor finding 1: the learner decides every 12 ticks (0.6 s), the scripts react every tick. An informal probe (not of record) showed the best scripts held 12 ticks lose 0.25-0.29 at 2v1 height cells and about 0.13 at 4v3 against strike_sacrifice, so a mark set from closed-loop scripts can fail run 0 for the decision rate, not the learner. |
+| D2 | **`GAME_STEPS` = 2 × L5.1's = 1,107,296,256 game steps = 176 updates**, one value for every arm and seed of both sizes. | Advisor finding 3: win-only reward, a 120 s horizon, and Guard learning in LS1.4 still climbing at 88 updates; the half-read stop ends non-learners early, so the longer budget costs little on a learner that does not learn. |
+| D3 | **`RUN0_READS` rule:** reads at ceil(N × 0.11), ceil(N × 0.25), ceil(N × 0.5), ceil(N × 0.75) and N updates; `half_read` = the 0.5 read. With N = 176: **[20, 44, 88, 132, 176], half read 88**. | Advisor finding 5: the reads follow from `GAME_STEPS` by a rule fixed before any read, as §8 asks. |
+| D4 | The §20 lead's calls are frozen with the post-FILL sha; any changed call after that means new runs on new seeds, never a re-read of old runs. | Advisor finding 4. |
+| D5 | The 4v3 gate file header (line 26) named `CAP_2V1`; corrected to `CAP_4V3`. | Minor (a comment; no value changes). |
+
+**How D1 is carried (code; B12 and the held line).**
+- B12 (`scripts/ste_hg_held_line.py`, §18 row 10) plays `BEST_<size>` against the gated set and each run 0 mark script in
+  its cell (2v1: guard_mirror_z v straight, flank, high, low, R0a's cell among them; 4v3: guard_mark_edge_z v the six pool
+  scripts, R0c's among them, and guard_field_z v strike_straight, R0b's), held 12 ticks and at hold 1, on L2.9's 1,000
+  starts, noise on, under the run contract. The hold-1 control is in band mode (B11's `band_tol` against the reference
+  cell), since its batch shape differs from L2.9's; a count out of its band stops the job (exit 6).
+- Its `results.json` of record is committed byte for byte as `configs/ste_hg/held12_<size>.json` and pinned in
+  `[hg] held_line = { file, sha256 }` (a `FILL_` mark until then). The driver refuses run 0 and the main runs while the
+  mark is unfilled (as `GAME_STEPS`); the pilot runs with it unfilled. A filled pin is checked in every mode: the file's
+  sha256, its kind, every control PASS, this size, 12 ticks, 1,000 games, noise on, the reference's and the game's
+  sha256, and every cell the line needs.
+- `exploit.run0_mark` (with the held line) returns the lower of the two shares (exact fractions); `exploit.guard_read`
+  compares in games and carries the closed-loop mark as INFO (`closed_loop_mark`) beside the mark used (`mark_source`).
+  `exploit.hg_no_drop_line` gives the C-2v1 line (for B5); "its worst gated cell" is read as the lowest held-12 share of
+  `BEST_2V1` over the gated set (ties to the earlier gated script), the same minimum `W` is taken over.
 
 ## Review round 1 (2 Dec 2026; one reviewer; each finding checked against the code and records before acting)
 

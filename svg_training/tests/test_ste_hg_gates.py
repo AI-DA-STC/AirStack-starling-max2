@@ -77,8 +77,22 @@ def test_the_band_replay_keys_are_the_specs(gates):
 
 def test_the_pilot_values_are_fill_marks_the_driver_refuses(gates):
     for size, g in gates.items():
-        assert exploit.unfilled(g) == FILLS, size
+        assert exploit.unfilled(g) == FILLS + list(exploit.HELD_FILLS), size       # section 21 D1: the held line
         assert sorted(exploit.PILOT_FILLS) == sorted(FILLS)
+
+
+def test_each_fill_key_names_the_value_section_21_fills_and_d5():
+    """Spec section 21 D2, D3 (the values beside each FILL key, filled by the lead after the pilot) and D5 (the 4v3
+    header names its own cap)."""
+    want = {"game_steps_per_run": "1_107_296_256", "reads": "[20, 44, 88, 132, 176]", "half_read": "filled 88",
+            "held_line": "B12's run of record"}
+    for size, path in FILES.items():
+        lines = path.read_text().splitlines()
+        for key, value in want.items():
+            line = next(x for x in lines if x.startswith(f"{key} = "))
+            assert "FILL_" in line and value in line.split("#", 1)[1] and "21 D" in line, (size, line)
+        assert f"CAP_{size.upper()}" in path.read_text()
+    assert "CAP_2V1" not in FILES["4v3"].read_text()
 
 
 def test_players_pool_and_held_out_scripts(gates):

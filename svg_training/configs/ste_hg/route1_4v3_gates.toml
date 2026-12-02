@@ -18,12 +18,14 @@
 # Strike side is not trained here, so its {} too) and B11's band replay keys (spec section 11: 3.5 SD of the difference
 # of two independent draws, floor 10 games; counts only). Win-only reward (+1 hold, -1 reach), shaping_weight 0.
 #
-# FILL STEP (spec section 19 step 5): the pilot (HG.0, --pilot on this file; it runs with these marks and reads no gate)
-# measures the rates; the lead then fills [trainer] game_steps_per_run (GAME_STEPS, one value for every arm and seed of
-# the size; PROPOSED start point L5.1's 553,648,128 = 88 updates), [run0] reads and half_read (RUN0_READS, from
-# GAME_STEPS by the section 8 rule; PROPOSED 10, 22, 44, 66, final, the half read at 44 of 88) and commits. The driver
-# refuses run 0 and every run while a FILL_ mark is left. The frozen sha256 is the post-FILL file's, recorded in the
-# commit before the first run 0; from then on the file never changes. The per-job cap CAP_2V1 is NOT in this file: it
+# FILL STEP (spec section 19 step 5, amended by section 21 before the FILL, 2 Dec 2026): the pilot (HG.0, --pilot on
+# this file; it runs with these marks and reads no gate) measures the rates; the lead then fills [trainer]
+# game_steps_per_run (GAME_STEPS = 1,107,296,256, 2 x L5.1's = 176 updates, one value for every arm and seed of both sizes:
+# section 21 D2), [run0] reads and half_read (RUN0_READS = [20, 44, 88, 132, 176], half_read 88: the section 21 D3 rule,
+# ceil(N x 0.11), ceil(N x 0.25), ceil(N x 0.5), ceil(N x 0.75), N) and, after B12's run of record
+# (scripts/ste_hg_held_line.py), [hg] held_line sha256 (section 21 D1: its result committed as the file named there)
+# and commits. The driver refuses run 0 and every run while a FILL_ mark is left (the pilot runs). The frozen sha256 is the post-FILL file's, recorded in the
+# commit before the first run 0; from then on the file never changes. The per-job cap CAP_4V3 is NOT in this file: it
 # goes on the launch command (scripts/ste_job.py launch --gpu-h H ... --cap-h H) and in configs/ste_learning.toml
 # [budget_hg] ("lead's cap, no owner limit (R71)"), by the rule of spec section 15.
 #
@@ -84,7 +86,7 @@ blocking_s3 = { game = "blocking", reference_variant = "blocking", g_star = "gua
 algorithm = "IPPO"
 decision_ticks = 12                # one learner decision per 0.6 s, its command held 12 ticks (spec section 5: not matched to the 20 Hz scripts)
 num_games = 16384
-game_steps_per_run = "FILL_GAME_STEPS"   # GAME_STEPS: OPEN, from the pilot (spec sections 7, 20); PROPOSED start point 553_648_128 (88 updates)
+game_steps_per_run = "FILL_GAME_STEPS"   # GAME_STEPS (spec sections 7, 20, 21 D2): to be filled 1_107_296_256 (2 x L5.1's, 176 updates)
 rollouts = 32
 learning_epochs = 5
 mini_batches = 4
@@ -159,8 +161,8 @@ sides = ["guard"]
 side = "guard"
 variant = "blocking_s1"
 margin = 0.05                      # spec section 8 (lead's call under R71, owner to review)
-reads = "FILL_RUN0_READS"          # RUN0_READS: OPEN, from the pilot via GAME_STEPS (spec sections 8, 20); PROPOSED [10, 22, 44, 66, 88]
-half_read = "FILL_RUN0_HALF_READ"  # the half-budget read, one of reads (spec section 8); PROPOSED 44 of 88
+reads = "FILL_RUN0_READS"          # RUN0_READS (spec sections 8, 20, 21 D3): to be filled [20, 44, 88, 132, 176]
+half_read = "FILL_RUN0_HALF_READ"  # the half-budget read, one of reads (spec sections 8, 21 D3): to be filled 88
 read_seed = 170320                 # run 0's own read starts (spec section 8)
 read_games = 1000
 
@@ -193,9 +195,12 @@ mask_absent = true
 # cell, all six pool cells at once, beyond every script: BEST_4V3 128, best per attacker 394 and 510); the size passes
 # at >= pass_seeds of the three seeds. No drop below BAR_4V3 (128) follows from (iii) and is printed, not gated (no
 # no_drop_margin at the training size). W = the trained team's worst hold over the gated set, 1,000 games a cell on
-# L2.9's starts. The verdict code is B5's (later).
+# L2.9's starts. The verdict code is B5's (later). held_line (spec section 21 D1): B12's run of record, the script held
+# 12 ticks (scripts/ste_hg_held_line.py), pinned by sha256; run 0's marks are min(closed loop, held 12) - margin, by
+# code (exploit.run0_mark); a FILL_ mark refuses run 0 and the runs (the pilot runs). Gate (iii) is unchanged.
 role = "train"
 gated_set = ["strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice", "strike_converge"]   # the pool (spec section 3)
 best_script = "guard_mark_edge_z"  # BEST_4V3 (spec section 9; the preflight recomputes it from the reference)
 defended_ci_low_min = 0.5
 pass_seeds = 2
+held_line = { file = "configs/ste_hg/held12_4v3.json", sha256 = "FILL_HELD12_SHA" }   # spec section 21 D1: to be filled with the sha256 of B12's run of record at 4v3, committed as that file

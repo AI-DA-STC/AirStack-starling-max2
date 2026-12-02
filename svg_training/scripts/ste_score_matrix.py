@@ -239,7 +239,7 @@ def check_inputs(a: argparse.Namespace, s: dict):
             return None, f"the launcher asked for {gpu_h} GPU-h, --cap-h is {a.cap_h}: keep the two equal"
         if (gpu_h > 0) != device.startswith("cuda"):
             return None, f"the launcher asked for {gpu_h} GPU-h and the player's gate file plays on {device!r}"
-    own_cells = exploit.eval_cells(pg_gates, variant, side)
+    own_cells = exploit.batch_cells(pg_gates, variant, side)   # HG: with the K1-r cells
     if exploit.EXPLOITER not in own_cells[0]:
         return None, f"cell 0 of the player's evaluation batch is {own_cells[0]}, not the trained team"
     with np.load(pdir / "eval_final.npz") as d:

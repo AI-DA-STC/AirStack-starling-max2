@@ -42,6 +42,16 @@ def test_t3_a_read_passes_at_the_mark_when_learned():
     assert not exploit.guard_read((0, 0), (926, 1000), (0, 1000), 0.05)["pass"]
 
 
+@pytest.mark.parametrize("mark, at, below", [(926, 876, 875), (394, 344, 343), (510, 460, 459)])
+def test_t3_the_mark_boundary_is_exact_in_games(mark, at, below):
+    """Spec sections 8, 20: R0a PASS at >= 876, R0b at >= 344, R0c at >= 460 of 1,000 (0.394 - 0.05 in floats is
+    0.34400000000000003, so a float compare would fail 344)."""
+    rd = exploit.guard_read((at, 1000), (mark, 1000), (0, 1000), 0.05)
+    assert rd["at_mark"] and rd["pass"] and rd["min_holds"] == at
+    rd = exploit.guard_read((below, 1000), (mark, 1000), (0, 1000), 0.05)
+    assert not rd["at_mark"] and not rd["pass"] and rd["min_holds"] == at
+
+
 def test_t3_the_seed_status_and_the_seed_result():
     passed = [{"update": 1, "pass": False}, {"update": 2, "pass": True}]
     assert exploit.guard_run0_status(passed, budget_reached=False, half_stop=False) == "PASS"

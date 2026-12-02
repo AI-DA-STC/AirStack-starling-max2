@@ -110,7 +110,7 @@ def trained_main(a, settings: dict) -> int:
             stale.unlink()
         ref = exploit.load_reference(exploit.ROOT / gates.reference["file"])
         cfg = exploit.variant_cfg(gates, variant)
-        cells = exploit.eval_cells(gates, variant, side)
+        cells = exploit.batch_cells(gates, variant, side)     # HG: with the K1-r cells
         if exploit.EXPLOITER not in cells[0]:
             say(f"refused: {name}: cell 0 of the evaluation batch is {cells[0]}, not the trained team (the key game "
                 f"is taken from cell 0)")

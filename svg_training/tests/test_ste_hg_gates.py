@@ -141,3 +141,31 @@ def test_each_task_of_the_launches_has_its_budget_line(gates):
         assert cfg.budget_of(g.run["task"]).section == "budget_hg"
     for task in ("HG.0", "HG.1", "HG.2", "HG.3", "HG.4", "HG.5"):
         assert cfg.budget_of(task).section == "budget_hg"
+
+
+BEST = {"2v1": "guard_mirror_z", "4v3": "guard_mark_edge_z"}                                 # spec section 9
+
+
+def test_k1r_replays_best_against_each_gated_script(gates):
+    """Spec section 11 K1-r (QC fix round): the run of record's replay control is BEST_<size> against each script of
+    the gated set (4 cells at 2v1, 6 at 4v3), not every Guard script against s*. The batch plays those cells beside the
+    run's own (eval_cells first, unchanged; no cell twice)."""
+    for size, g in gates.items():
+        want = [(BEST[size], s) for s in POOL[size]]
+        assert exploit.k1r_cells(g) == want
+        for variant in g.variants:
+            own = exploit.eval_cells(g, variant, "guard")
+            batch = exploit.batch_cells(g, variant, "guard")
+            assert batch[:len(own)] == own and len(set(batch)) == len(batch) and set(want) <= set(batch)
+            assert exploit.replay_cells(g, variant, "guard") == want
+    assert len(exploit.batch_cells(gates["2v1"], "blocking_s1", "guard")) == 11 + 4      # s* = strike_late_low
+    assert len(exploit.batch_cells(gates["4v3"], "blocking_s1", "guard")) == 11 + 5      # BEST v s* is already there
+
+
+def test_without_hg_the_batch_and_the_replay_are_unchanged():
+    g = exploit.load_gates(L51)
+    assert g.hg is None and exploit.k1r_cells(g) == []
+    for variant in g.variants:
+        for side in ("guard", "strike"):
+            assert exploit.batch_cells(g, variant, side) == exploit.eval_cells(g, variant, side)
+            assert exploit.replay_cells(g, variant, side) == exploit.script_cells(g, variant, side)

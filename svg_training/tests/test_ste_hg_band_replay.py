@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 import torch
 
-from svg_training.core.rewards import GUARD_WIN, STRIKE_WIN
+from svg_training.core.rewards import GUARD_WIN, RUNNING, STRIKE_WIN
 from svg_training.models.estimator_effect import EstimatorEffect
 from svg_training.ste import exploit, sweep
 
@@ -126,6 +126,18 @@ def test_t11_a_count_shifted_by_band_plus_one_fails(k):
             good, text = exploit.replay_ok(_cell(mine_k, n), ref, "cpu", BAND)
             assert good is ok, (k, mine_k, tol, text)
     assert exploit.replay_ok(_cell(k, n), ref, "cuda", BAND)[0]                  # the band is the same on any device
+
+
+def test_t11_the_band_compares_hold_counts_only():
+    """Spec section 11 K1-r: "each hold count within REPLAY_TOL" (QC fix round): games the replay leaves unfinished
+    instead of reaching move the reach count, not the hold count; the band passes and reports the reaches."""
+    n, k = 1000, 830
+    ref, mine = _cell(k, n), _cell(k, n)
+    mine["outcome"][k:] = RUNNING                                      # every reach of the reference left unfinished
+    good, text = exploit.replay_ok(mine, ref, "cpu", BAND)
+    assert good and "reaches 0 v 170" in text
+    mine = _cell(k - exploit.band_tol(k, n, BAND_SD, BAND_FLOOR) - 1, n)
+    assert not exploit.replay_ok(mine, ref, "cpu", BAND)[0]
 
 
 def test_t11_without_replay_mode_the_rule_is_todays(played):

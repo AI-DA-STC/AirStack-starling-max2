@@ -228,6 +228,12 @@ def test_t10_a_4v3_run_of_record_plays_the_pool_and_the_held_out_scripts(tmp_pat
     assert res["mask"] == {"mask_absent": True, "time_limit_bootstrap": False}
     assert res["position_noise"] == "on" and "tag off" in res["simulator"]
     assert res["tag_shares"]["edge_m"] is None
+    for phase in ("ctl_reference_replay", "ctl_reference_replay_final"):     # spec section 11 K1-r (QC fix round)
+        detail = controls[phase]["detail"]
+        assert all(f"guard_mark_edge_z v {s}:" in detail for s in
+                   ("strike_straight", "strike_flank", "strike_high", "strike_low", "strike_sacrifice",
+                    "strike_converge"))
+        assert "guard_field_z v" not in detail and detail.count(": ok") == 6
 
 
 def test_t10_a_4v3_guard_run0_against_the_sacrifice_attack(tmp_path, monkeypatch):

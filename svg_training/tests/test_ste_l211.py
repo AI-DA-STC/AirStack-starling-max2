@@ -27,6 +27,7 @@ from svg_training.ste.run_contract import EXIT_DONE
 
 ROOT = sweep.ROOT
 sys.path.insert(0, str(ROOT / "scripts"))
+import ste_ratio_read as reader  # noqa: E402
 import ste_sweep_l011 as driver  # noqa: E402
 
 L2 = ROOT / "configs" / "ste_l2"
@@ -288,3 +289,13 @@ def test_the_n40_file_runs_on_the_cpu_with_every_control_passing(tiny_run):
     assert all(len(groups[f"r{s}"]["rows"]) == (54 if s.endswith("v1") else 72) for s in SIZES)
     code_json = json.loads((out / "code.json").read_text())
     assert len(code_json["first"]["commit"]) == 40 and code_json["changes"] == []   # C-code reads it (freeze note 1)
+
+
+def test_the_unchanged_reader_reads_the_n40_run(tiny_run):
+    """The reader (scripts/ste_ratio_read.py, unchanged) reads a dwell run: L2.9's three readings, every size."""
+    code, out = tiny_run
+    assert code == EXIT_DONE
+    assert reader.main(["--run-dir", str(out), "--no-clips"]) == 0
+    read = json.loads((out / "ratio_readings.json").read_text())
+    assert [k for k, _ in read["readings"]] == [reader.ALL, reader.WITHOUT_LATE, reader.WITHOUT_Z]
+    assert sorted(read["sizes"]) == sorted(SIZES) and read["task"] == TASK[40]

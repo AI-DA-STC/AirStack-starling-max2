@@ -131,6 +131,22 @@ def test_a_drone_that_leaves_the_game_inside_drops_to_zero():
     assert all(int(o.outcome[0]) == RUNNING for o in outs)
 
 
+def test_a_drone_tagged_inside_drops_to_zero():
+    """K = 40, the study tag on (1-for-1, 1.6 m, pure partner rules): a Guard drone at (-1.5, 0) is 1.6 m from Strike drone
+    A (flying -x from 1.0125 m, inside from tick 21) once A is at x <= 0.1 m, tick 37 (count 16 at tick 36); both leave on
+    that tick, A's count drops to 0 and no reach is scored. Strike drone B holds at (0, 2.0 m), 2.5 m from the Guard drone,
+    so the game goes on."""
+    cfg = cfg_n(40, **{"tag.mode": "nearest_pair_1for1"})
+    assert cfg.tag.radius_m == 1.6 and cfg.tag.guard_survives_tag_prob == 0.0
+    sc = Scenario("tag", SIDE_M, ZONE[0], ZONE[1], ((-1.5, 0.0), (1.0125, 0.0), (0.0, 2.0)))
+    game = SvgGame(cfg, 1, 1, 2, device="cpu", scenario=sc, seed=0)
+    outs = play(game, lambda k: act([WEST, STILL]), 45)
+    a = [int(o.info["zone_ticks"][0, 1]) for o in outs]
+    assert a[:36] == [0] * 20 + list(range(1, 17))
+    assert bool(outs[36].info["tagged"][0, 1]) and bool(outs[36].info["tagged"][0, 0])
+    assert a[36:] == [0] * 9 and all(int(o.outcome[0]) == RUNNING for o in outs)
+
+
 def test_two_strike_drones_count_independently():
     """N = 10; A from x = 1.0125 m flying -x (inside from tick 21), B from y = 1.0625 m flying -y (inside from tick 23:
     1.0625 - 0.025 k <= 0.5 for k >= 22.5). A reaches 10 at tick 30 and wins; B is at 8 then."""

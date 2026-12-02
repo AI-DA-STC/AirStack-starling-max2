@@ -70,8 +70,12 @@ def pair(tmp_path_factory):
     pytest-xdist the workers share one copy through a file lock (the xdist recipe, with the standard library's
     ``fcntl.flock``: no new dependency), so the 40 s play runs once."""
     import fcntl
+    import os
 
-    tmp = tmp_path_factory.getbasetemp().parent / "dwell_cmp_pair"
+    if not os.environ.get("PYTEST_XDIST_WORKER"):                               # one process: a fresh folder each run
+        tmp = tmp_path_factory.mktemp("dwell_cmp_pair")
+    else:                                                                        # workers of one session share it
+        tmp = tmp_path_factory.getbasetemp().parent / "dwell_cmp_pair"
     with open(str(tmp) + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)                                         # released when the file closes
         done = tmp / "done"

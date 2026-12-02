@@ -619,6 +619,13 @@ fails; an arm whose follow-up passes continues win-only on the frozen files.
 - **Launch:** as the frozen run 0 (`scripts/ste_job.py launch --task HG.1 ... --run0 --arm R0x --gates <shaped file>
   --expect-gates-sha256 <its sha256, §20>`), with the same pilot files: the shaping does not change the rates, and a
   Guard run 0 names its pilot without comparing the pilot's gate sha256 (as the frozen run 0 did).
+- **Before the launch (lead):** the shaped files and the INFO line exist only on the branch `hg-shaped`; the GPU runs
+  read the dev worktree, so `development` is fast-forwarded to `hg-shaped` first (`git merge --ff-only hg-shaped`), and
+  only after the win-only follow-up seeds have ended: a run folder pins its code at the first launch (`code.json`), and
+  a resume under other code is refused unless `--allow-code-change`. Budget: HG.1's used hours are the union of its
+  jobs' GPU intervals (side by side count once, `ste/budget.py`), and the launch check is used + asked against 8.0, so
+  a 1.8 GPU-h shaped launch is refused only once HG.1 has used more than 6.2 (1.65 used on 2 Dec with the follow-up
+  seeds still running; each shaped launch checked dry then: passes). No cap change is needed for the shaped run 0.
 
 ## Review round 1 (2 Dec 2026; one reviewer; each finding checked against the code and records before acting)
 

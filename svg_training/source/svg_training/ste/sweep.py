@@ -464,14 +464,14 @@ def pass_state(games: int, strikes: int, device, dtype=torch.float32) -> tuple[T
 
 
 def pass_update(state: tuple, pos_m: Tensor, alive: Tensor, guards: int, first: Tensor, done: Tensor,
-                zone_centre_m: Tensor, zone_radius_m: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+                zone_centre_m: Tensor, zone_radius_m: Tensor, scored: Tensor | None = None) -> tuple[Tensor, Tensor, Tensor, Tensor]:
     """One step of the pass record (STE L2.7, recording only). ``pos_m`` [N, M, 3] and ``alive`` [N, M] at the end of the
     step (before the auto-reset), Guard drones first; ``first`` [N] the games still in their slot's first game; ``done``
     [N] the games that ended on this step. Per live Strike drone of a first game: the 3-D distance to the nearest live
     Guard drone; where it is below the record so far (strictly: the earliest tick of the minimum is kept), the record
     takes it, with the horizontal distance and the height difference (Strike minus Guard, m) to that Guard drone.
-    ``reached`` turns True for a live Strike drone inside the zone circle (horizontal distance to the zone centre <= the
-    zone radius, the game's own zone test) on the step its first game ended: the drone that reached."""
+    ``reached`` turns True, on the step its first game ended, for the Strike drones that reached: ``scored`` [N, S] bool if
+    given (``SvgGame.reached_now``: dwell count at K, STE L2.11), else live and inside the zone circle (the same at K = 1)."""
     best_d3, best_dh, best_dz, reached = state
     rel = pos_m[:, guards:, None, :] - pos_m[:, None, :guards, :]                    # [N, S, G, 3] Strike - Guard
     live = alive[:, guards:, None] & alive[:, None, :guards]
@@ -483,7 +483,7 @@ def pass_update(state: tuple, pos_m: Tensor, alive: Tensor, guards: int, first: 
     best_dh = torch.where(closer, pick[..., :2].norm(dim=-1), best_dh)
     best_dz = torch.where(closer, pick[..., 2], best_dz)
     to_zone = (pos_m[:, guards:, :2] - zone_centre_m[:, None, :]).norm(dim=-1)
-    inside = alive[:, guards:] & (to_zone <= zone_radius_m[:, None])
+    inside = alive[:, guards:] & (to_zone <= zone_radius_m[:, None]) if scored is None else scored   # L2.11: K > 1
     reached = reached | ((first & done)[:, None] & inside)
     return best_d3, best_dh, best_dz, reached
 
@@ -565,8 +565,8 @@ class SweepGame(SvgGame):
         """STE L2.7 (recording only): during a step, before the auto-reset overwrites the finished games, the end-of-step
         positions and alive flags update the first game's pass record (``pass_update``); then ``SvgGame._new_games``."""
         if getattr(self, "_recording_passes", False):
-            state = pass_update(tuple(getattr(self, k) for k in PASS_KEYS), self.pos_m, self.alive, self.guards,
-                                ~self.first_done, mask, self.arenas.zone_centre_m, self.arenas.zone_radius_m)
+            state = pass_update(tuple(getattr(self, k) for k in PASS_KEYS), self.pos_m, self.alive, self.guards, ~self.first_done,
+                                mask, self.arenas.zone_centre_m, self.arenas.zone_radius_m, self.reached_now()[:, self.guards:])  # L2.11
             for name, value in zip(PASS_KEYS, state):
                 setattr(self, name, value)
         super()._new_games(mask)

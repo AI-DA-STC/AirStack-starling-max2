@@ -86,8 +86,8 @@ class SvgGame:
             raise ValueError(f"arena.walls must be 'keep_in' or 'leave', got {cfg.arena.walls!r}")
         if cfg.starts.mode not in START_MODES:
             raise ValueError(f"starts.mode must be one of {START_MODES}, got {cfg.starts.mode!r}")
-        if cfg.rules.win_steps_in_zone != 1:
-            raise ValueError("only win_steps_in_zone = 1 is built (one step inside the zone wins)")
+        if type(cfg.rules.win_steps_in_zone) is not int or cfg.rules.win_steps_in_zone < 1:   # L2.11 dwell (bool refused)
+            raise ValueError("partner_rules.win_steps_in_zone must be a whole number of ticks, at least one (L2.11)")
         if cfg.rules.push_rule not in ("block", "shove"):
             raise ValueError(f"rules.push_rule must be 'block' or 'shove', got {cfg.rules.push_rule!r}")
         # Only these two are built so far. The message names the key, never the value (it may come from the
@@ -199,7 +199,7 @@ class SvgGame:
         self.alive, self.landing = self._start_alive(mk), self.landing & ~mk   # L2.3; L2.4: absent drones start out
         self.steps = torch.where(mask, torch.zeros_like(self.steps), self.steps)
         self.dropout_step = torch.where(mk, drop, self.dropout_step)
-        self._upset = self._upset & ~mask
+        self._upset, self.zone_ticks = self._upset & ~mask, self._dwell_reset(mask)    # L2.11: a new game counts from 0
         if self._starling is not None:       # new games: drones at rest at their starts, fresh commander
             self._starling.reset(mk.expand(n, m), self.pos_m, self.yaw)
         if self.cfg.preset == "contact":      # drawn only here, so the partner preset's random stream is unchanged
@@ -313,7 +313,7 @@ class SvgGame:
         alive = alive & ~(self.dropout_step == steps_new[:, None])
         # outcome: reach the zone first, then time-out, then no Strike drone left
         d = (pos[..., :2] - self.arenas.zone_centre_m[:, None, :]).norm(dim=-1)
-        strike_win = (alive & self._is_strike & (d <= self.arenas.zone_radius_m[:, None])).any(dim=1)
+        strike_win = self._dwell_win(alive & self._is_strike & (d <= self.arenas.zone_radius_m[:, None]))   # L2.11
         guard_win = (steps_new >= self.ticks) | ~(alive & self._is_strike).any(dim=1)
         outcome = torch.where(strike_win, STRIKE_WIN, torch.where(guard_win, GUARD_WIN, RUNNING)).to(torch.int8)
         done = outcome > 0
@@ -343,7 +343,7 @@ class SvgGame:
         end_step = torch.where(done, steps_new, torch.zeros_like(steps_new))
         self._phi = phi_now
         info.update(self._start_info())                   # the game that just played (start_team_close: zone_disc_ring only)
-        info["upset"] = self._upset.clone()
+        info.update(upset=self._upset.clone(), **self._dwell_info())      # L2.11: info["zone_ticks"] with K > 1 only
         info["nonfinite_actions"] = self._nonfinite(bad_action)              # [N] long: drones commanded NaN/inf
         self._landing_info(info)                                              # L2.3: info["landing"] when on
         self._new_games(done)
@@ -558,6 +558,45 @@ class SvgGame:
     def _nonfinite(self, bad_action: Tensor) -> Tensor:
         """[N] long: drones whose action held NaN or inf: every drone (fixed, today's count), present drones (drawn)."""
         return (bad_action & self._present).sum(dim=1) if self._sizes_on else bad_action.sum(dim=1)
+
+    # ------------------------------------------------------------------ strike dwell (STE task L2.11, ruling R75)
+    # Kept at the end of the class so that the line numbers cited in ste_learning/ hold; ``__init__`` (the check of N),
+    # ``_new_games``, ``step`` (the zone test, the info) reach them through one-line hooks.
+    #
+    # ``partner_rules.win_steps_in_zone`` = K ticks (a whole number, at least 1; K = 1 plays the game before L2.11 bit for
+    # bit: count >= 1 is "inside", no new info key; tests/test_ste_l211_dwell_n1_golden.py). ``zone_ticks`` [N, M] long:
+    # per game and drone, the consecutive ticks a live Strike drone has ended inside the zone (horizontal distance to the
+    # zone centre <= the zone radius, after the walls, the tags and the drop-outs of the tick). Inside: +1; outside or out
+    # of the game (tagged, dropped, landing, absent): 0, as the lab's strike meter. Guard columns stay 0. The Strike team
+    # wins on the tick any count reaches K (``reached_now``: who reached); outcome order unchanged (the reach, then the time-out, then no Strike drone
+    # left). A new game's count is 0 (``_new_games``: the first games, ``reset``, auto-resets, ``TrainGame.restart``, and
+    # the subclasses' masks). The same line decides every motion path (pure, tier 1 Starling layer, tier 2 physics layer).
+    # The policy does NOT see the count (interface v0.1 unchanged: ``build_obs`` and ``build_state`` do not read it), so a
+    # trained policy cannot tell how long its drone has been inside; info["zone_ticks"] [N, M] long (K > 1 only) holds it
+    # at the end of each step, before any reset (as final_alive), for readers and clips.
+    def _dwell_reset(self, mask: Tensor) -> Tensor:
+        """``zone_ticks`` after new games start where mask [N] bool: 0 there, kept elsewhere (made on the first call)."""
+        if getattr(self, "zone_ticks", None) is None:
+            return torch.zeros(self.num_games, self.M, dtype=torch.long, device=self.device)
+        return torch.where(mask[:, None], torch.zeros_like(self.zone_ticks), self.zone_ticks)
+
+    def _dwell_win(self, inside: Tensor) -> Tensor:
+        """inside [N, M] bool: live Strike drones inside the zone at the end of this tick. Updates ``zone_ticks``; returns
+        strike_win [N] bool: some count reached K. One path for every K (no special case: at K = 1 the count is >= 1
+        exactly where ``inside``, the expression before L2.11, so the N = 1 golden runs through the count)."""
+        self.zone_ticks = torch.where(inside, self.zone_ticks + 1, torch.zeros_like(self.zone_ticks))
+        return self.reached_now().any(dim=1)
+
+    def reached_now(self) -> Tensor:
+        """[N, M] bool: the drones whose count has reached K at the end of the last step, before any reset (inside a step:
+        from the zone test on). These are the drones that completed the reach; at K = 1 every live Strike drone inside the
+        zone. With K > 1 a drone inside with a count short of K is not one of them (``ste/sweep.pass_update`` reads this)."""
+        return self.zone_ticks >= self.cfg.rules.win_steps_in_zone
+
+    def _dwell_info(self) -> dict[str, Tensor]:
+        """info["zone_ticks"] [N, M] long with K > 1 (the counts at the end of the step); nothing with K = 1."""
+        return {"zone_ticks": self.zone_ticks.clone()} if self.cfg.rules.win_steps_in_zone > 1 else {}
+
 
 def _tag_radius_seed(seed: int) -> int:
     """Seed of the drawn tag radius's own generator (STE L1.10), from the game seed, as ``_tag_seed`` with another odd

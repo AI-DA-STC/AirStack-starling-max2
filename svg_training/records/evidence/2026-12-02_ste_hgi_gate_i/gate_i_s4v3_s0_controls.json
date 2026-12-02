@@ -1,0 +1,135 @@
+{
+ "ctl_reference_replay": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "guard_mark_edge_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 131 v reference 128 (band 53); hold count only: reaches 869 v 872, 31 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 517 v reference 516 (band 79); hold count only: reaches 483 v 484, 71 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 291 v reference 288 (band 71); hold count only: reaches 709 v 712, 29 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 280 v reference 280 (band 71); hold count only: reaches 720 v 720, 34 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_sacrifice: ok (band (3.5 SD of the difference, floor 10 games): holds 480 v reference 510 (band 79); hold count only: reaches 520 v 490, 210 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_converge: ok (band (3.5 SD of the difference, floor 10 games): holds 880 v reference 885 (band 50); hold count only: reaches 120 v 115, 5 of 1000 games differ in outcome (INFO, not compared))"
+ },
+ "ctl_k1h": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "teacher held 12 v the committed held-12 counts, band 3.5 SD floor 10; out: []",
+  "cells": [
+   {
+    "strike": "strike_straight",
+    "k": 122,
+    "k_ref": 122,
+    "band": 52,
+    "pass": true
+   },
+   {
+    "strike": "strike_flank",
+    "k": 512,
+    "k_ref": 512,
+    "band": 79,
+    "pass": true
+   },
+   {
+    "strike": "strike_high",
+    "k": 244,
+    "k_ref": 244,
+    "band": 68,
+    "pass": true
+   },
+   {
+    "strike": "strike_low",
+    "k": 229,
+    "k_ref": 229,
+    "band": 66,
+    "pass": true
+   },
+   {
+    "strike": "strike_sacrifice",
+    "k": 380,
+    "k_ref": 380,
+    "band": 76,
+    "pass": true
+   },
+   {
+    "strike": "strike_converge",
+    "k": 885,
+    "k_ref": 885,
+    "band": 50,
+    "pass": true
+   }
+  ]
+ },
+ "ctl_untrained_is_still": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "untrained zero-mean Guard team v zero script, v strike_straight: band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)"
+ },
+ "ctl_paired_starts": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "1 start set(s), reference 07642c5e5232"
+ },
+ "tags_one_for_one": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "0 games not one for one of 14000"
+ },
+ "no_nonfinite_actions": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "0 non-finite actions"
+ },
+ "ctl_i_labels": {
+  "status": "PASS",
+  "phase": "rounds",
+  "rounds": [
+   {
+    "round": 0,
+    "rows": 1638400,
+    "differ": 0
+   },
+   {
+    "round": 1,
+    "rows": 1638400,
+    "differ": 0
+   },
+   {
+    "round": 2,
+    "rows": 1638400,
+    "differ": 0
+   },
+   {
+    "round": 3,
+    "rows": 1638400,
+    "differ": 0
+   }
+  ],
+  "detail": "labels recomputed from the stored observations: round 0 0 of 1638400 rows differ; round 1 0 of 1638400 rows differ; round 2 0 of 1638400 rows differ; round 3 0 of 1638400 rows differ"
+ },
+ "ctl_i_load": {
+  "status": "PASS",
+  "max_abs": 0.0,
+  "states": 256,
+  "detail": "copy file through team_from_modules and the Learner v the fit's mean actions on 256 stored states: max |difference| 0 (<= 1e-06)",
+  "phase": "read"
+ },
+ "ctl_i_oracle": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "the teacher read as a copy passes every cell"
+ },
+ "ctl_i_zero": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "the zero copy reads gate I FAIL overall (known answer FAIL)"
+ },
+ "ctl_paired_starts_read": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "1 start set(s) over 24 cells"
+ },
+ "tags_one_for_one_read": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "0 games not one for one of 24000"
+ },
+ "no_nonfinite_actions_read": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "0 non-finite actions"
+ }
+}

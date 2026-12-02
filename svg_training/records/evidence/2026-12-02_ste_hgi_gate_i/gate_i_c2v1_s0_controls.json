@@ -1,0 +1,126 @@
+{
+ "ctl_reference_replay": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "guard_mirror_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 1000 v reference 1000 (band 10); hold count only: reaches 0 v 0, 0 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 1000 v reference 1000 (band 10); hold count only: reaches 0 v 0, 0 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 929 v reference 926 (band 41); hold count only: reaches 71 v 74, 111 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 835 v reference 830 (band 59); hold count only: reaches 165 v 170, 151 of 1000 games differ in outcome (INFO, not compared))"
+ },
+ "ctl_k1h": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "teacher held 12 v the committed held-12 counts, band 3.5 SD floor 10; out: []",
+  "cells": [
+   {
+    "strike": "strike_straight",
+    "k": 998,
+    "k_ref": 998,
+    "band": 10,
+    "pass": true
+   },
+   {
+    "strike": "strike_flank",
+    "k": 974,
+    "k_ref": 974,
+    "band": 25,
+    "pass": true
+   },
+   {
+    "strike": "strike_high",
+    "k": 609,
+    "k_ref": 609,
+    "band": 77,
+    "pass": true
+   },
+   {
+    "strike": "strike_low",
+    "k": 549,
+    "k_ref": 549,
+    "band": 78,
+    "pass": true
+   }
+  ]
+ },
+ "ctl_untrained_is_still": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "untrained zero-mean Guard team v zero script, v strike_high: band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)"
+ },
+ "ctl_untrained_holds_at_most": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "untrained Guard team v strike_high: 0 holds of 1000, at most 50 of 1,000 (K6)"
+ },
+ "ctl_paired_starts": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "1 start set(s), reference 1767997e08ff"
+ },
+ "tags_one_for_one": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "0 games not one for one of 10000"
+ },
+ "no_nonfinite_actions": {
+  "status": "PASS",
+  "phase": "controls",
+  "detail": "0 non-finite actions"
+ },
+ "ctl_i_labels": {
+  "status": "PASS",
+  "phase": "rounds",
+  "rounds": [
+   {
+    "round": 0,
+    "rows": 1638400,
+    "differ": 0
+   },
+   {
+    "round": 1,
+    "rows": 1638400,
+    "differ": 0
+   },
+   {
+    "round": 2,
+    "rows": 1638400,
+    "differ": 0
+   },
+   {
+    "round": 3,
+    "rows": 1638400,
+    "differ": 0
+   }
+  ],
+  "detail": "labels recomputed from the stored observations: round 0 0 of 1638400 rows differ; round 1 0 of 1638400 rows differ; round 2 0 of 1638400 rows differ; round 3 0 of 1638400 rows differ"
+ },
+ "ctl_i_load": {
+  "status": "PASS",
+  "max_abs": 0.0,
+  "states": 256,
+  "detail": "copy file through team_from_modules and the Learner v the fit's mean actions on 256 stored states: max |difference| 0 (<= 1e-06)",
+  "phase": "read"
+ },
+ "ctl_i_oracle": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "the teacher read as a copy passes every cell"
+ },
+ "ctl_i_zero": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "the zero copy reads gate I FAIL overall (known answer FAIL); its cell v strike_high fails"
+ },
+ "ctl_paired_starts_read": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "1 start set(s) over 16 cells"
+ },
+ "tags_one_for_one_read": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "0 games not one for one of 16000"
+ },
+ "no_nonfinite_actions_read": {
+  "status": "PASS",
+  "phase": "read",
+  "detail": "0 non-finite actions"
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "ctl_hold1_band": {
+  "status": "PASS",
+  "phase": "hold1",
+  "detail": "every cell's hold count in its band at hold 1 (3.5 SD of the difference, floor 10 games); guard_mirror_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 166 v reference 170 (band 59); hold count only: reaches 834 v 830, 52 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 418 v reference 414 (band 78); hold count only: reaches 582 v 586, 132 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 267 v reference 280 (band 71); hold count only: reaches 733 v 720, 39 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 275 v reference 266 (band 70); hold count only: reaches 725 v 734, 51 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_sacrifice: ok (band (3.5 SD of the difference, floor 10 games): holds 49 v reference 52 (band 35); hold count only: reaches 951 v 948, 89 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_converge: ok (band (3.5 SD of the difference, floor 10 games): holds 867 v reference 864 (band 54); hold count only: reaches 133 v 136, 9 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 136 v reference 128 (band 53); hold count only: reaches 864 v 872, 28 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 519 v reference 516 (band 79); hold count only: reaches 481 v 484, 57 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 288 v reference 288 (band 71); hold count only: reaches 712 v 712, 30 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 284 v reference 280 (band 71); hold count only: reaches 716 v 720, 26 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_sacrifice: ok (band (3.5 SD of the difference, floor 10 games): holds 520 v reference 510 (band 79); hold count only: reaches 480 v 490, 188 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_converge: ok (band (3.5 SD of the difference, floor 10 games): holds 882 v reference 885 (band 50); hold count only: reaches 118 v 115, 5 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 393 v reference 394 (band 77); hold count only: reaches 607 v 606, 37 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 812 v reference 809 (band 62); hold count only: reaches 188 v 191, 89 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 440 v reference 434 (band 78); hold count only: reaches 560 v 566, 48 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 431 v reference 434 (band 78); hold count only: reaches 569 v 566, 69 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_sacrifice: ok (band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_converge: ok (band (3.5 SD of the difference, floor 10 games): holds 941 v reference 940 (band 38); hold count only: reaches 59 v 60, 3 of 1000 games differ in outcome (INFO, not compared))"
+ },
+ "ctl_paired_starts": {
+  "status": "PASS",
+  "phase": "hold1",
+  "detail": "1 start set(s), reference 07642c5e5232"
+ },
+ "tags_one_for_one": {
+  "status": "PASS",
+  "phase": "hold1",
+  "detail": "0 games not one for one of 18000"
+ },
+ "no_nonfinite_actions": {
+  "status": "PASS",
+  "phase": "hold1",
+  "detail": "0 non-finite actions"
+ },
+ "ctl_paired_starts_held": {
+  "status": "PASS",
+  "phase": "held",
+  "detail": "1 start set(s), reference 07642c5e5232"
+ },
+ "tags_one_for_one_held": {
+  "status": "PASS",
+  "phase": "held",
+  "detail": "0 games not one for one of 18000"
+ },
+ "no_nonfinite_actions_held": {
+  "status": "PASS",
+  "phase": "held",
+  "detail": "0 non-finite actions"
+ }
+}

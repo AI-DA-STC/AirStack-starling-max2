@@ -131,11 +131,11 @@ phase_cap_gpu_h = 200.0   # FIXED (owner, R43, 25 Nov 2026): the number the laun
 [budget_hg]
 phases = ["HG"]           # PROPOSED (lead's call under R71, spec section 15): one phase key for the HG task
 closed = false            # PROPOSED (lead's call under R71, spec section 15): open for the pilot, run 0 and the main runs
-phase_cap_gpu_h = 17.5    # PROPOSED (lead's cap, no owner limit (R71); spec section 15): the sum of the task caps below, a number the launcher needs, not a limit
+phase_cap_gpu_h = 25.5    # PROPOSED (lead's cap, no owner limit (R71); spec section 15): the sum of the task caps below, a number the launcher needs, not a limit
 
 [budget_hg.task_cap_gpu_h]
 "HG.0" = 1.0              # PROPOSED (lead's cap, no owner limit (R71); raised from 0.3 on 2 Dec: the first 4v3 pilot at --gpu-h 0.2 reached its cap after the controls batch (384 s) and the timing batch (435 s), before any rate point): pilot
-"HG.1" = 8.0              # PROPOSED (lead's cap, no owner limit (R71); raised from 2.0 on 2 Dec after the pilot and spec section 21 D2 (176 updates): per-job caps R0a 0.8, R0b 1.8, R0c 1.8 side by side, plus room for one follow-up seed): run 0 (R0a, R0b, R0c and any follow-up seed)
+"HG.1" = 16.0             # PROPOSED (lead's cap, no owner limit (R71); 2.0 -> 8.0 after the pilot (176 updates), -> 16.0 on 2 Dec for decision 6 = B (R72): the win-only first and follow-up seeds used about 7.8 at their asked caps, the shaped run 0 adds up to 4.4 a seed round): run 0 (R0a, R0b, R0c, follow-ups, win-only and shaped)
 "HG.2" = 6.0              # PROPOSED (lead's cap, no owner limit (R71); placeholder until the pilot: T-4v3 3 seeds about 1.7-2.0, C-2v1 3 seeds about 0.3-0.45, side by side x 1.5): main and control runs (T-4v3, C-2v1)
 "HG.3" = 1.0              # PROPOSED (lead's cap, no owner limit (R71); placeholder: noise brackets 0.1-0.2, held-script line on the CPU or a short GPU job): noise brackets and held-script line
 "HG.4" = 1.0              # PROPOSED (lead's cap, no owner limit (R71); placeholder: tier 2 0.3-0.5, B9 not built): tier 2 cross-check

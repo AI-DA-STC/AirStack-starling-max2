@@ -86,7 +86,7 @@ blocking_s3 = { game = "blocking", reference_variant = "blocking", g_star = "gua
 algorithm = "IPPO"
 decision_ticks = 12                # one learner decision per 0.6 s, its command held 12 ticks (spec section 5: not matched to the 20 Hz scripts)
 num_games = 16384
-game_steps_per_run = "FILL_GAME_STEPS"   # GAME_STEPS (spec sections 7, 20, 21 D2): to be filled 1_107_296_256 (2 x L5.1's, 176 updates)
+game_steps_per_run = 1_107_296_256   # GAME_STEPS (spec sections 7, 20, 21 D2): FILLED 2 Dec 2026 (2 x L5.1's, 176 updates; pilot HG.0: 14.6 s an update at 4v3, 5.9 s at 2v1, 16,384 games)
 rollouts = 32
 learning_epochs = 5
 mini_batches = 4
@@ -159,8 +159,8 @@ sides = ["guard"]
 side = "guard"
 variant = "blocking_s1"
 margin = 0.05                      # spec section 8 (lead's call under R71, owner to review)
-reads = "FILL_RUN0_READS"          # RUN0_READS (spec sections 8, 20, 21 D3): to be filled [20, 44, 88, 132, 176]
-half_read = "FILL_RUN0_HALF_READ"  # the half-budget read, one of reads (spec sections 8, 21 D3): to be filled 88
+reads = [20, 44, 88, 132, 176]    # RUN0_READS (spec sections 8, 20, 21 D3): FILLED 2 Dec 2026 by the D3 rule from 176 updates
+half_read = 88                     # the half-budget read, one of reads (spec sections 8, 21 D3): FILLED 2 Dec 2026 (the 0.5 read)
 read_seed = 170320                 # run 0's own read starts (spec section 8)
 read_games = 1000
 
@@ -197,4 +197,4 @@ best_script = "guard_mirror_z"     # BEST_2V1 (spec section 9; the preflight rec
 defended_ci_low_min = 0.5
 no_drop_margin = 0.03              # M_MARGIN (spec section 2, lead's call under R71, owner to review)
 pass_seeds = 2
-held_line = { file = "configs/ste_hg/held12_2v1.json", sha256 = "FILL_HELD12_SHA" }   # spec section 21 D1: to be filled with the sha256 of B12's run of record at 2v1, committed as that file
+held_line = { file = "configs/ste_hg/held12_2v1.json", sha256 = "4208ffbfe2acfde5e252f3ae73d28d6c2cd4c5b4fd970e5709246ac229a7fd18" }   # spec section 21 D1: FILLED 2 Dec 2026: B12's run of record at 2v1 (runs/2026-12-02_ste_hg_b12_2v1, every control PASS), copied with one change: the host name replaced by rtx5090-workstation (privacy rule); run file sha256 cd6eca28f56a

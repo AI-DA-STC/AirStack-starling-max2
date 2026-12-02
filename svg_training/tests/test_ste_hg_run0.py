@@ -19,7 +19,7 @@ import pytest
 
 from svg_training.ste import exploit
 
-from _ste_hg_tools import GATES, MICRO_EVAL, micro_text, pilot_json, scratch_shared, set_line, write
+from _ste_hg_tools import GATES, MICRO_EVAL, micro_text, pilot_json, scratch_shared, set_line, unfilled_text, write
 from _ste_tools import SCRIPTS
 
 sys.path.insert(0, str(SCRIPTS))
@@ -94,8 +94,14 @@ def test_t3_the_reads_are_checked_at_load(tmp_path):
         text = set_line(set_line(base, "reads", reads), "half_read", half)
         with pytest.raises(ValueError, match=r"run0\.(reads|half_read)"):
             exploit.load_gates(write(tmp_path / "g.toml", text))
-    g = exploit.load_gates(GATES["2v1"])                        # the real file before the pilot: FILL marks
-    assert {"[trainer] game_steps_per_run", "[run0] reads", "[run0] half_read"} <= set(exploit.unfilled(g))
+    pilot = {"[trainer] game_steps_per_run", "[run0] reads", "[run0] half_read"}
+    for size in GATES:
+        g = exploit.load_gates(GATES[size])                     # the real file after the FILL (section 21 D2, D3)
+        assert (g.run0["reads"], g.run0["half_read"]) == ([20, 44, 88, 132, 176], 88)
+        assert not pilot & set(exploit.unfilled(g))
+        assert driver.planned_updates(g) == 176 and exploit.guard_run0_reads_problem(g, 176) is None
+        g = exploit.load_gates(write(tmp_path / f"{size}.toml", unfilled_text(size, held=False)))   # pre-FILL: marks
+        assert pilot == set(exploit.unfilled(g))
 
 
 @pytest.mark.parametrize("old, new", [
@@ -147,17 +153,21 @@ def test_t3_the_preflight_names_the_arm(tmp_path):
 
 
 def test_t3_the_fill_marks_refuse_run0_and_runs_but_not_the_pilot(tmp_path):
-    gates = exploit.load_gates(GATES["2v1"])
-    text = GATES["2v1"].read_text().replace('device = "cuda"', 'device = "cpu"')
-    path = write(tmp_path / "g.toml", text)
-    gates = exploit.load_gates(path)
-    for mode in (("--run0", "--arm", "R0a", "--pilot-json", str(pilot_json(tmp_path))),
-                 ("--variant", "blocking_s1", "--side", "guard", "--pilot-json", str(pilot_json(tmp_path)))):
-        args = driver.parse(["--gates", str(path), "--run-dir", str(tmp_path / "r"), "--cap-h", "1", *mode])
-        reason = driver.preflight(args, gates)
-        assert reason is not None and "not filled" in reason and "game_steps_per_run" in reason, (mode, reason)
-    args = driver.parse(["--gates", str(path), "--run-dir", str(tmp_path / "p"), "--cap-h", "1", "--pilot"])
-    assert driver.preflight(args, gates) is None
+    """The real 2v1 file with its FILL marks put back (in tmp_path): the pre-FILL state with every mark, and the
+    pilot's marks alone (the held line filled as committed)."""
+    base = GATES["2v1"].read_text().replace('device = "cuda"', 'device = "cpu"')
+    for name, held in (("all", True), ("pilot", False)):
+        path = write(tmp_path / f"{name}.toml", unfilled_text("2v1", held=held, text=base))
+        gates = exploit.load_gates(path)
+        assert set(exploit.PILOT_FILLS) <= set(exploit.unfilled(gates)), name
+        for mode in (("--run0", "--arm", "R0a", "--pilot-json", str(pilot_json(tmp_path))),
+                     ("--variant", "blocking_s1", "--side", "guard", "--pilot-json", str(pilot_json(tmp_path)))):
+            args = driver.parse(["--gates", str(path), "--run-dir", str(tmp_path / "r"), "--cap-h", "1", *mode])
+            reason = driver.preflight(args, gates)
+            assert reason is not None and "not filled" in reason and "game_steps_per_run" in reason, (name, mode,
+                                                                                                    reason)
+        args = driver.parse(["--gates", str(path), "--run-dir", str(tmp_path / "p"), "--cap-h", "1", "--pilot"])
+        assert driver.preflight(args, gates) is None, name
 
 
 def test_t3_the_last_read_must_be_the_budgets_last_update(tmp_path):

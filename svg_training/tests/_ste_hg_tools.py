@@ -5,7 +5,10 @@ the real file's. Numbers of a micro run test the code path, never a result.
 
 The held line (spec section 21, D1): ``micro_text`` fills ``[hg] held_line`` with a synthetic held-12 file of the micro
 game count (``held_file``: every cell at every game held, so the closed-loop marks stay the lower and every mark is the
-real file's), since the real file's FILL mark refuses run 0 and the runs; ``held=False`` keeps the FILL mark."""
+real file's); ``held=False`` puts the held line's FILL mark back (the state B12 runs in, before the FILL).
+
+The FILL (spec section 21 D1-D3, 2 Dec 2026) filled the real files: ``unfilled_text`` puts the FILL marks back into a
+copy of a real file (the pre-FILL state), so the refusals of unfilled marks stay tested."""
 import hashlib
 import json
 import re
@@ -27,6 +30,27 @@ def set_line(text: str, key: str, value: str, first: str = r"[^\n]*") -> str:
     found = pattern.findall(text)
     assert len(found) == 1, (key, found)
     return pattern.sub(f"{key} = {value}", text, count=1)
+
+
+# The pre-FILL marks of exploit.PILOT_FILLS (spec section 20).
+PILOT_UNFILL = {"game_steps_per_run": '"FILL_GAME_STEPS"', "reads": '"FILL_RUN0_READS"',
+                "half_read": '"FILL_RUN0_HALF_READ"'}
+HELD_UNFILL = "FILL_HELD12_SHA"                              # the pre-FILL mark of exploit.HELD_FILLS (section 21 D1)
+
+
+def unfill_held(text: str, size: str) -> str:
+    """The gate text with ``[hg] held_line`` back at its pre-FILL value: the committed file named, its sha256 a mark."""
+    return set_line(text, "held_line", f'{{ file = "configs/ste_hg/held12_{size}.json", sha256 = "{HELD_UNFILL}" }}')
+
+
+def unfilled_text(size: str, pilot: bool = True, held: bool = True, text: str | None = None) -> str:
+    """The real gate file of ``size`` (or ``text``) with the FILL marks put back, as it stood before the FILL: the
+    pilot's three (``pilot``) and the held line's sha256 (``held``)."""
+    text = GATES[size].read_text() if text is None else text
+    if pilot:
+        for key, mark in PILOT_UNFILL.items():
+            text = set_line(text, key, mark)
+    return unfill_held(text, size) if held else text
 
 
 def held_doc(size: str, games: int = MICRO_EVAL, held: dict | None = None, top: dict | None = None) -> dict:
@@ -62,7 +86,8 @@ def with_held(text: str, path: Path, sha256: str | None = None) -> str:
 def micro_text(size: str, updates: int = 3, reads: str = "[1, 2, 3]", half_read: int = 3, held: bool = True,
                **extra: str) -> str:
     """The real gate file of ``size`` cut to a CPU micro run of ``updates`` updates, run 0 read at ``reads``; with
-    ``held``, its held line filled with a synthetic file (``held_file``, in a fresh temporary folder)."""
+    ``held``, its held line filled with a synthetic file (``held_file``, in a fresh temporary folder); without, its held
+    line's sha256 a FILL mark (``unfill_held``)."""
     text = GATES[size].read_text()
     text = set_line(text, "device", '"cpu"')
     text = set_line(text, "eval_games", str(MICRO_EVAL))
@@ -80,8 +105,8 @@ def micro_text(size: str, updates: int = 3, reads: str = "[1, 2, 3]", half_read:
     for key, value in extra.items():
         text = set_line(text, key, value)
     if held:
-        text = with_held(text, held_file(Path(tempfile.mkdtemp(prefix="hg_held_")), size))
-    return text
+        return with_held(text, held_file(Path(tempfile.mkdtemp(prefix="hg_held_")), size))
+    return unfill_held(text, size)
 
 
 def write(path: Path, text: str) -> Path:

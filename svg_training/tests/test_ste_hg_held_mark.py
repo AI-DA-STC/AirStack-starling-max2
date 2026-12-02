@@ -3,7 +3,9 @@ amendment before the FILL, 2 Dec 2026): the run 0 marks and the C-2v1 no-drop li
 account. Each run 0 arm's mark = min(closed-loop mark, HELD12 share of the same mark script in the same cell - the arm's
 margin); the C-2v1 no-drop line = min(BAR_2V1 - M_MARGIN, HELD12 share of BEST_2V1 in its worst gated cell - M_MARGIN).
 HELD12 is B12's run of record (``scripts/ste_hg_held_line.py``), committed and pinned by sha256 in ``[hg] held_line``;
-computed by code, never typed. A FILL_ mark refuses run 0 and the runs until filled (the pilot still runs). CPU only."""
+computed by code, never typed. A FILL_ mark refuses run 0 and the runs until filled (the pilot still runs); the real
+files are filled (2 Dec 2026), so the refusals run on copies with the mark put back (``_ste_hg_tools.unfilled_text``).
+CPU only."""
 import json
 import sys
 
@@ -12,7 +14,7 @@ import pytest
 from svg_training.ste import exploit
 
 from _ste_hg_tools import (GATES, MICRO_EVAL, held_doc, held_file, micro_text, pilot_json, scratch_shared, set_line,
-                           with_held, write)
+                           unfilled_text, with_held, write)
 from _ste_tools import SCRIPTS
 
 sys.path.insert(0, str(SCRIPTS))
@@ -31,11 +33,30 @@ def loaded():
 
 
 # ================================================================================================ the gate key
-def test_d1_both_gate_files_name_their_held_line_and_leave_its_sha_unfilled(loaded):
-    for size, (gates, _) in loaded.items():
-        assert gates.hg["held_line"] == {"file": f"configs/ste_hg/held12_{size}.json", "sha256": "FILL_HELD12_SHA"}
-        assert "[hg] held_line.sha256" in exploit.unfilled(gates)
-        assert exploit.HELD_FILLS == ("[hg] held_line.sha256",)
+def test_d1_both_gate_files_name_their_held_line_and_pin_its_sha(loaded):
+    """The FILL (section 21 D1, 2 Dec 2026): each file pins its committed held line (B12's run of record) by its sha256;
+    the loader accepts it, and the marks and the no-drop line follow from it by code: R0a 587, R0b 344 (the closed loop
+    is the lower), R0c 324 of 1,000, the C-2v1 no-drop line 0.515."""
+    assert exploit.HELD_FILLS == ("[hg] held_line.sha256",)
+    marks = {}
+    for size, (gates, ref) in loaded.items():
+        line = gates.hg["held_line"]
+        assert line["file"] == f"configs/ste_hg/held12_{size}.json"
+        assert line["sha256"] == exploit.sha256_file(exploit.ROOT / line["file"])
+        assert "[hg] held_line.sha256" not in exploit.unfilled(gates)
+        doc = exploit.load_held_line(gates)
+        assert doc["kind"] == exploit.HELD_LINE_KIND and doc["size"] == size and doc["games"] == N
+        assert doc["machine"]["host"] == "rtx5090-workstation"           # the privacy rule: no user name committed
+        for arm in gates.run0["arms"]:
+            mark = exploit.run0_mark(ref, gates, arm, held=doc)
+            rd = exploit.guard_read((0, N), (mark["k"], mark["n"]), (0, N), gates.run0["margin"],
+                                    closed=(mark["closed"]["k"], mark["closed"]["n"]), source=mark["source"])
+            marks[arm] = (rd["min_holds"], mark["n"], mark["source"])
+    assert marks == {"R0a": (587, N, exploit.MARK_HELD12), "R0b": (344, N, exploit.MARK_CLOSED),
+                     "R0c": (324, N, exploit.MARK_HELD12)}
+    gates, ref = loaded["2v1"]
+    line = exploit.hg_no_drop_line(gates, ref, exploit.load_held_line(gates))
+    assert line["line"] == pytest.approx(0.515) and line["min_holds"] == 515 and line["source"] == exploit.MARK_HELD12
 
 
 def test_d1_the_cells_the_held_line_needs(loaded):
@@ -78,9 +99,13 @@ def test_d1_a_filled_and_matching_held_line_loads(tmp_path):
     assert "[hg] held_line.sha256" not in exploit.unfilled(gates)
 
 
-def test_d1_an_unfilled_held_line_is_refused_by_the_loader(loaded):
-    with pytest.raises(ValueError, match="not filled"):
-        exploit.load_held_line(loaded["2v1"][0])
+def test_d1_an_unfilled_held_line_is_refused_by_the_loader(tmp_path):
+    """The real file with its held line's FILL mark put back (the pre-FILL state, in tmp_path)."""
+    for size in GATES:
+        gates = exploit.load_gates(write(tmp_path / f"{size}.toml", unfilled_text(size, pilot=False)))
+        assert exploit.unfilled(gates) == list(exploit.HELD_FILLS)
+        with pytest.raises(ValueError, match="not filled"):
+            exploit.load_held_line(gates)
 
 
 def test_d1_a_sha_mismatch_and_a_missing_file_are_refused(tmp_path):
@@ -199,8 +224,9 @@ def _args(path, tmp, *mode):
 
 
 def test_d1_an_unfilled_held_line_refuses_run0_and_runs_but_not_the_pilot(tmp_path):
-    path = write(tmp_path / "g.toml", micro_text("2v1", held=False))
+    path = write(tmp_path / "g.toml", micro_text("2v1", held=False))          # the held line's FILL mark put back
     gates = exploit.load_gates(path)
+    assert exploit.unfilled(gates) == list(exploit.HELD_FILLS)
     for mode in (("--run0", "--arm", "R0a", "--pilot-json", str(pilot_json(tmp_path))),
                  ("--variant", "blocking_s1", "--side", "guard", "--pilot-json", str(pilot_json(tmp_path)))):
         reason = driver.preflight(_args(path, tmp_path, *mode), gates)

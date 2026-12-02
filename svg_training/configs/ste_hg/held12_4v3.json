@@ -1,0 +1,455 @@
+{
+ "kind": "hg_held_line",
+ "what": "HG B12, the held-script line (spec ste_learning/drafts/TRAIN_HG_SPEC.md sections 5, 12, 18 row 10, 21 D1; scripts/ste_hg_held_line.py): BEST_4V3 against the gated set and each run 0 mark script in its cell, the Guard command held 12 ticks and at hold 1, against the closed-loop reference cell; observed in the training simulator",
+ "simulator": "training simulator, tier 1 (fast engine; Starling layer: commander copy, safety filter on every pair, fitted PX4 response, exploratory); blocking game, tag off (R68, R69); position noise on (R70)",
+ "size": "4v3",
+ "games": 1000,
+ "hold_ticks": 12,
+ "device": "cuda",
+ "position_noise": "on",
+ "noise_label": null,
+ "gates_sha256": "2f9f9dc0e1966f81159aff3111f657a846b7f14c192839b94a5ea8a5c1f140bb",
+ "gate_file": "configs/ste_hg/route1_4v3_gates.toml",
+ "reference_sha256": "d59ccfa138432e257ded2a4f58b3ed9d79ae04ed6d8ca0257aa7f0685bc1c68f",
+ "start_sha256": "07642c5e52325bb348542f1663a1beed03df608f3a8d151ab334a2ec43b1dc45",
+ "reference_label": "L2.9 (T123)",
+ "game": {
+  "file": "configs/ste_l2/blocking_1p15_noise.toml",
+  "sha256": "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf"
+ },
+ "ticks_cap": 2400,
+ "best_script": "guard_mark_edge_z",
+ "gated_set": [
+  "strike_straight",
+  "strike_flank",
+  "strike_high",
+  "strike_low",
+  "strike_sacrifice",
+  "strike_converge"
+ ],
+ "controls": {
+  "ctl_hold1_band": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "every cell's hold count in its band at hold 1 (3.5 SD of the difference, floor 10 games); guard_mark_edge_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 131 v reference 128 (band 53); hold count only: reaches 869 v 872, 31 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 516 v reference 516 (band 79); hold count only: reaches 484 v 484, 72 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 291 v reference 288 (band 71); hold count only: reaches 709 v 712, 29 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 280 v reference 280 (band 71); hold count only: reaches 720 v 720, 34 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_sacrifice: ok (band (3.5 SD of the difference, floor 10 games): holds 481 v reference 510 (band 79); hold count only: reaches 519 v 490, 209 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_converge: ok (band (3.5 SD of the difference, floor 10 games): holds 880 v reference 885 (band 50); hold count only: reaches 120 v 115, 5 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 400 v reference 394 (band 77); hold count only: reaches 600 v 606, 44 of 1000 games differ in outcome (INFO, not compared))"
+  },
+  "ctl_paired_starts": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "1 start set(s), reference 07642c5e5232"
+  },
+  "tags_one_for_one": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "0 games not one for one of 7000"
+  },
+  "no_nonfinite_actions": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "0 non-finite actions"
+  },
+  "ctl_paired_starts_held": {
+   "status": "PASS",
+   "phase": "held",
+   "detail": "1 start set(s), reference 07642c5e5232"
+  },
+  "tags_one_for_one_held": {
+   "status": "PASS",
+   "phase": "held",
+   "detail": "0 games not one for one of 7000"
+  },
+  "no_nonfinite_actions_held": {
+   "status": "PASS",
+   "phase": "held",
+   "detail": "0 non-finite actions"
+  }
+ },
+ "cells": [
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "roles": [
+    "BEST_4V3 v the gated set (no-drop line, decision-rate INFO)"
+   ],
+   "closed": {
+    "k": 128,
+    "n": 1000,
+    "rate": 0.128,
+    "ci": [
+     0.10870719327761863,
+     0.15014001927065596
+    ]
+   },
+   "hold1": {
+    "k": 131,
+    "n": 1000,
+    "rate": 0.131,
+    "ci": [
+     0.1114921732164529,
+     0.15333207794030335
+    ],
+    "band": 53,
+    "k_ref": 128,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 122,
+    "n": 1000,
+    "rate": 0.122,
+    "ci": [
+     0.10314842422860387,
+     0.1437447111027074
+    ]
+   },
+   "held_minus_closed": -0.006,
+   "held_v_hold1": {
+    "both": 119,
+    "held_only": 3,
+    "hold1_only": 12,
+    "neither": 866,
+    "differ": 474,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_flank",
+   "roles": [
+    "BEST_4V3 v the gated set (no-drop line, decision-rate INFO)"
+   ],
+   "closed": {
+    "k": 516,
+    "n": 1000,
+    "rate": 0.516,
+    "ci": [
+     0.48502358387647304,
+     0.5468539553687625
+    ]
+   },
+   "hold1": {
+    "k": 516,
+    "n": 1000,
+    "rate": 0.516,
+    "ci": [
+     0.48502358387647304,
+     0.5468539553687625
+    ],
+    "band": 79,
+    "k_ref": 516,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 514,
+    "n": 1000,
+    "rate": 0.514,
+    "ci": [
+     0.48302753849609636,
+     0.5448653083434848
+    ]
+   },
+   "held_minus_closed": -0.002,
+   "held_v_hold1": {
+    "both": 493,
+    "held_only": 21,
+    "hold1_only": 23,
+    "neither": 463,
+    "differ": 235,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_high",
+   "roles": [
+    "BEST_4V3 v the gated set (no-drop line, decision-rate INFO)"
+   ],
+   "closed": {
+    "k": 288,
+    "n": 1000,
+    "rate": 0.288,
+    "ci": [
+     0.26078655043579313,
+     0.31683605456483643
+    ]
+   },
+   "hold1": {
+    "k": 291,
+    "n": 1000,
+    "rate": 0.291,
+    "ci": [
+     0.2636892970075237,
+     0.3199103466015876
+    ],
+    "band": 71,
+    "k_ref": 288,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 251,
+    "n": 1000,
+    "rate": 0.251,
+    "ci": [
+     0.22511335376043584,
+     0.2787924417355867
+    ]
+   },
+   "held_minus_closed": -0.037,
+   "held_v_hold1": {
+    "both": 247,
+    "held_only": 4,
+    "hold1_only": 44,
+    "neither": 705,
+    "differ": 543,
+    "closest_differ": 999
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_low",
+   "roles": [
+    "BEST_4V3 v the gated set (no-drop line, decision-rate INFO)"
+   ],
+   "closed": {
+    "k": 280,
+    "n": 1000,
+    "rate": 0.28,
+    "ci": [
+     0.2530532224981304,
+     0.3086306128798815
+    ]
+   },
+   "hold1": {
+    "k": 280,
+    "n": 1000,
+    "rate": 0.28,
+    "ci": [
+     0.2530532224981304,
+     0.3086306128798815
+    ],
+    "band": 71,
+    "k_ref": 280,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 215,
+    "n": 1000,
+    "rate": 0.215,
+    "ci": [
+     0.19065300972996616,
+     0.2415283224642765
+    ]
+   },
+   "held_minus_closed": -0.065,
+   "held_v_hold1": {
+    "both": 211,
+    "held_only": 4,
+    "hold1_only": 69,
+    "neither": 716,
+    "differ": 575,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_sacrifice",
+   "roles": [
+    "BEST_4V3 v the gated set (no-drop line, decision-rate INFO)",
+    "run 0 R0c mark"
+   ],
+   "closed": {
+    "k": 510,
+    "n": 1000,
+    "rate": 0.51,
+    "ci": [
+     0.4790369283267418,
+     0.5408865337015304
+    ]
+   },
+   "hold1": {
+    "k": 481,
+    "n": 1000,
+    "rate": 0.481,
+    "ci": [
+     0.45016399995300416,
+     0.5119814221932788
+    ],
+    "band": 79,
+    "k_ref": 510,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 374,
+    "n": 1000,
+    "rate": 0.374,
+    "ci": [
+     0.34454556765087635,
+     0.40441881079289416
+    ]
+   },
+   "held_minus_closed": -0.136,
+   "held_v_hold1": {
+    "both": 310,
+    "held_only": 64,
+    "hold1_only": 171,
+    "neither": 455,
+    "differ": 513,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_converge",
+   "roles": [
+    "BEST_4V3 v the gated set (no-drop line, decision-rate INFO)"
+   ],
+   "closed": {
+    "k": 885,
+    "n": 1000,
+    "rate": 0.885,
+    "ci": [
+     0.8637364095483508,
+     0.9033168785401287
+    ]
+   },
+   "hold1": {
+    "k": 880,
+    "n": 1000,
+    "rate": 0.88,
+    "ci": [
+     0.8583905000527202,
+     0.8987010570216231
+    ],
+    "band": 50,
+    "k_ref": 885,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 883,
+    "n": 1000,
+    "rate": 0.883,
+    "ci": [
+     0.8615966700317587,
+     0.9014719256510663
+    ]
+   },
+   "held_minus_closed": -0.002,
+   "held_v_hold1": {
+    "both": 879,
+    "held_only": 4,
+    "hold1_only": 1,
+    "neither": 116,
+    "differ": 83,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "roles": [
+    "run 0 R0b mark"
+   ],
+   "closed": {
+    "k": 394,
+    "n": 1000,
+    "rate": 0.394,
+    "ci": [
+     0.3641750348651464,
+     0.42463626763516854
+    ]
+   },
+   "hold1": {
+    "k": 400,
+    "n": 1000,
+    "rate": 0.4,
+    "ci": [
+     0.37007424033937747,
+     0.43069113937790077
+    ],
+    "band": 77,
+    "k_ref": 394,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 404,
+    "n": 1000,
+    "rate": 0.404,
+    "ci": [
+     0.37400966629366145,
+     0.4347250982349257
+    ]
+   },
+   "held_minus_closed": 0.01,
+   "held_v_hold1": {
+    "both": 388,
+    "held_only": 16,
+    "hold1_only": 12,
+    "neither": 584,
+    "differ": 512,
+    "closest_differ": 1000
+   }
+  }
+ ],
+ "machine": {
+  "host": "rtx5090-workstation",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "torch": "2.7.0+cu128",
+  "python": "3.11.18"
+ },
+ "code": {
+  "first": {
+   "commit": "d8908176d960c9765adcfff703e16a79f6576631",
+   "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "changes": []
+ },
+ "effective_s": 465.45834970474243,
+ "cap_h": 0.3,
+ "of_record": true,
+ "marks_preview": {
+  "run0": {
+   "R0b": {
+    "cell": [
+     "guard_field_z",
+     "strike_straight"
+    ],
+    "k": 394,
+    "n": 1000,
+    "source": "closed loop",
+    "closed": {
+     "k": 394,
+     "n": 1000
+    },
+    "held12": {
+     "k": 404,
+     "n": 1000
+    },
+    "margin": 0.05,
+    "used_threshold": 0.34400000000000003,
+    "closed_threshold": 0.34400000000000003
+   },
+   "R0c": {
+    "cell": [
+     "guard_mark_edge_z",
+     "strike_sacrifice"
+    ],
+    "k": 374,
+    "n": 1000,
+    "source": "held 12 ticks",
+    "closed": {
+     "k": 510,
+     "n": 1000
+    },
+    "held12": {
+     "k": 374,
+     "n": 1000
+    },
+    "margin": 0.05,
+    "used_threshold": 0.324,
+    "closed_threshold": 0.46
+   }
+  },
+  "no_drop": null,
+  "note": "INFO: what spec section 21 D1 gives with this file as [hg] held_line (exploit.run0_mark, exploit.hg_no_drop_line); the gate reads the committed, pinned file only"
+ },
+ "complete": true
+}

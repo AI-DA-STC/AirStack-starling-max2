@@ -4,17 +4,22 @@ item B10: the two gate files ``configs/ste_hg/route1_2v1_gates.toml`` (C-2v1, th
 
 Both files load; L5.1's recipe is copied value for value (as tests/test_ste_l3_pipeline_gates.py pins its four files):
 ``[trainer]``, ``[learner]`` and ``[controls]`` equal ``configs/ste_l3/velocity_gates.toml``'s except
-``game_steps_per_run`` (a FILL mark until the pilot), ``side_overrides`` (the Guard's {}: the Strike side is not trained),
-the game and B11's band keys; the game is L2.9's noisy blocking game (section 5) and the R70 scan passes; the seeds,
-pool, held-out scripts, run 0 arms and section 10's gate keys are the spec's (sections 3, 4, 7, 8, 10); the values the
-pilot fills are FILL marks the driver refuses until filled (section 20); the two files differ only where the sizes do.
+``game_steps_per_run`` (filled after the pilot, section 21 D2), ``side_overrides`` (the Guard's {}: the Strike side
+is not trained), the game and B11's band keys; the game is L2.9's noisy blocking game (section 5) and the R70 scan
+passes; the seeds, pool, held-out scripts, run 0 arms and section 10's gate keys are the spec's (sections 3, 4, 7, 8,
+10); the values the pilot and B12 fill (sections 20, 21) are filled with section 21's values, and a copy with the
+FILL marks put back lists them; the two files differ only where the sizes do.
 """
+import hashlib
+import math
 import tomllib
 
 import pytest
 
 from svg_training.ste import exploit, noise_rule
 from svg_training.ste.config import load_ste_learning
+
+from _ste_hg_tools import unfilled_text, write
 
 HG = exploit.ROOT / "configs" / "ste_hg"
 FILES = {"2v1": HG / "route1_2v1_gates.toml", "4v3": HG / "route1_4v3_gates.toml"}
@@ -75,22 +80,40 @@ def test_the_band_replay_keys_are_the_specs(gates):
         assert g.controls["replay_band_sd"] == 3.5 and g.controls["replay_band_floor_games"] == 10
 
 
-def test_the_pilot_values_are_fill_marks_the_driver_refuses(gates):
+def test_the_pilot_values_are_filled_and_an_unfilled_copy_lists_its_fill_marks(gates, tmp_path):
+    """Section 21 (the FILL, 2 Dec 2026): the real files have no mark left; the same file with the marks put back (the
+    pre-FILL state, in tmp_path) lists exactly the pilot's three and the held line (the driver's refusals:
+    tests/test_ste_hg_run0.py and tests/test_ste_hg_held_mark.py)."""
+    assert sorted(exploit.PILOT_FILLS) == sorted(FILLS)
     for size, g in gates.items():
-        assert exploit.unfilled(g) == FILLS + list(exploit.HELD_FILLS), size       # section 21 D1: the held line
-        assert sorted(exploit.PILOT_FILLS) == sorted(FILLS)
+        assert exploit.unfilled(g) == [], size
+        copy = exploit.load_gates(write(tmp_path / f"{size}.toml", unfilled_text(size)))
+        assert exploit.unfilled(copy) == FILLS + list(exploit.HELD_FILLS), size     # section 21 D1: the held line
 
 
-def test_each_fill_key_names_the_value_section_21_fills_and_d5():
-    """Spec section 21 D2, D3 (the values beside each FILL key, filled by the lead after the pilot) and D5 (the 4v3
-    header names its own cap)."""
-    want = {"game_steps_per_run": "1_107_296_256", "reads": "[20, 44, 88, 132, 176]", "half_read": "filled 88",
-            "held_line": "B12's run of record"}
+def test_each_fill_key_names_the_value_section_21_fills_and_d5(gates):
+    """Spec section 21 D1, D2, D3 (the values the lead filled after the pilot and B12) and D5 (the 4v3 header names its
+    own cap): 176 updates of the recipe, the reads by the D3 rule, the held line pinned to its committed file; no FILL_
+    mark is left outside a comment."""
+    updates = 176
     for size, path in FILES.items():
+        d, g = raw(size), gates[size]
+        assert d["trainer"]["game_steps_per_run"] == 1_107_296_256
+        t = d["trainer"]
+        assert t["game_steps_per_run"] == updates * t["rollouts"] * t["decision_ticks"] * t["num_games"]
+        assert d["run0"]["reads"] == [20, 44, 88, 132, 176] and d["run0"]["half_read"] == 88
+        assert d["run0"]["reads"] == [math.ceil(updates * f) for f in (0.11, 0.25, 0.5, 0.75, 1.0)]   # the D3 rule
+        assert exploit.guard_run0_reads_problem(g, updates) is None
+        held = d["hg"]["held_line"]
+        assert held["file"] == f"configs/ste_hg/held12_{size}.json"
+        assert held["sha256"] == hashlib.sha256((exploit.ROOT / held["file"]).read_bytes()).hexdigest()
         lines = path.read_text().splitlines()
-        for key, value in want.items():
+        assert [x for x in lines if "FILL_" in x.split("#", 1)[0]] == [], size
+        for key, value in {"game_steps_per_run": "1_107_296_256", "reads": "[20, 44, 88, 132, 176]",
+                           "half_read": "88", "held_line": held["sha256"]}.items():
             line = next(x for x in lines if x.startswith(f"{key} = "))
-            assert "FILL_" in line and value in line.split("#", 1)[1] and "21 D" in line, (size, line)
+            code, comment = line.split("#", 1)
+            assert value in code and "FILLED" in comment and "21 D" in comment, (size, line)
         assert f"CAP_{size.upper()}" in path.read_text()
     assert "CAP_2V1" not in FILES["4v3"].read_text()
 

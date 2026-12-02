@@ -67,8 +67,8 @@ LS1_TASK_CAP_GPU_H = {"LS1.0": 1.0, "LS1.1": 3.0, "LS1.2": 2.0, "LS1.3": 0.0, "L
 # for the cap limit , just train whatever"): one phase key "HG" and one section [budget_hg]; the task caps are the lead's
 # (PROPOSED placeholders until the pilot, "lead's cap, no owner limit (R71)"), the phase cap their sum (a number the
 # launcher needs, not a limit). A cap the lead moves changes this dict in the same commit.
-HG_TASK_CAP_GPU_H = {"HG.0": 1.0, "HG.1": 2.0, "HG.2": 6.0, "HG.3": 1.0, "HG.4": 1.0, "HG.5": 0.5}
-HG_CAP_GPU_H = 11.5
+HG_TASK_CAP_GPU_H = {"HG.0": 1.0, "HG.1": 8.0, "HG.2": 6.0, "HG.3": 1.0, "HG.4": 1.0, "HG.5": 0.5}
+HG_CAP_GPU_H = 17.5
 
 GOOD = SETTINGS_FILE.read_text()
 
@@ -666,7 +666,7 @@ def test_the_hg_budget():
                            task_cap_gpu_h=tuple(HG_TASK_CAP_GPU_H.items()))
     assert TASK_IDS["HG"] == tuple(HG_TASK_CAP_GPU_H) == ("HG.0", "HG.1", "HG.2", "HG.3", "HG.4", "HG.5")
     assert list(tomllib.loads(GOOD)["budget_hg"]["task_cap_gpu_h"]) == list(TASK_IDS["HG"])      # the file's order
-    assert hg.task_caps_total_gpu_h() == hg.phase_cap_gpu_h == 11.5
+    assert hg.task_caps_total_gpu_h() == hg.phase_cap_gpu_h == 17.5
     assert cfg.budget_of("HG.2") is hg and cfg.cap_gpu_h("HG.2") == 6.0 and phase_of("HG.1") == "HG"
     assert [b.section for b in cfg.later_budgets[:3]] == ["budget_l1_l2", "budget_l3_l4_l5_l6", "budget_ls"]
     assert cfg.track.phase == "L1" and cfg.budget_in_work().section == "budget_l1_l2"

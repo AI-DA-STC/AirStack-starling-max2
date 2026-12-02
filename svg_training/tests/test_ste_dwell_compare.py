@@ -292,6 +292,17 @@ def test_c_dwell_r76_a_drifted_sweep_game_within_the_cell_limit_passes_and_is_co
     assert d["original_clause"] == "FAIL" and d["sweep_limit_share"] == 0.5
 
 
+def test_c_dwell_r76_counts_per_cell_not_per_batch(case, monkeypatch):
+    """One drifted game in each of two cells (2 games per cell, limit widened to 1 game per cell): each cell is within
+    its limit, so it passes; a count over the whole batch (2 > 1) would fail it (QC note, 3 Dec 2026)."""
+    monkeypatch.setattr(cmp, "DWELL_SWEEP_SHARE", 0.5)
+    _early_sweep_game(case, game=0)                                               # cell 0
+    _early_sweep_game(case, game=3)                                               # cell 1
+    assert run(case) == cmp.EXIT_DONE
+    d = report(case)["checks"]["C-dwell N=40"]
+    assert d["status"] == "PASS" and d["sweep_early"] == 2 and d["sweep_cells_over"] == []
+
+
 def test_c_dwell_r76_a_cell_over_the_limit_fails(case):
     assert cmp.DWELL_SWEEP_SHARE == 0.01                                          # R76: as C-mono's limit
     _early_sweep_game(case)                                                       # 1 of 2 games: over 1 %

@@ -1,0 +1,765 @@
+{
+ "what": "Height clips (owner request, 2 Dec 2026): five games that show height, from tier-1 runs with position noise (the main arm), each replayed from its run's own recorded batch and checked equal to the record; rule: among the cell's qualifying games (the recorded games with the wanted outcome; for (d) and (e), with no hold, the games with the longest recorded end tick), the largest height movement: per drone the range of its height (max z - min z) over the ticks it is in the game, the game's movement = the largest drone range; ties: the larger sum of the drone ranges, then the lower game index",
+ "picks": "runs/2026-12-02_ste_height_clips/picks.json",
+ "commit": "cac5918c326d",
+ "settings": "ste_video.toml",
+ "hold_stride": 4,
+ "playback_speed_x": 0.5,
+ "realtime": {
+  "on": true,
+  "fps": 20,
+  "max_mb": 45.0,
+  "speed_x": 1.0,
+  "end_hold_s": 2.0,
+  "end_hold_frames": 40
+ },
+ "only": null,
+ "cameras": [
+  "top",
+  "3d",
+  "side"
+ ],
+ "side_guides_m": [
+  0.5,
+  1.0,
+  1.5
+ ],
+ "estimate": {
+  "frames_to_render": 9695,
+  "realtime_frames_to_encode": 9895,
+  "games": 5,
+  "render_launches": 2,
+  "expected_s": 4227.6,
+  "ask_gpu_h": 1.77,
+  "costs": {
+   "fixed_s_per_launch": 90.0,
+   "render_s_per_frame_camera": 0.1,
+   "render_s_per_game_camera": 1.0,
+   "encode_s_per_frame": 0.03,
+   "margin": 1.5
+  }
+ },
+ "groups": [
+  {
+   "size": "2v1",
+   "stems": [
+    "2v1_hold_guard_mirror_z_v_strike_high_g320",
+    "2v1_hold_guard_mirror_z_v_strike_low_g318",
+    "2v1_reach_guard_mirror_v_strike_high_g920"
+   ]
+  },
+  {
+   "size": "4v3",
+   "stems": [
+    "4v3_hold_guard_mark_edge_z_v_strike_high_g966",
+    "4v3_hold_guard_mark_edge_z_v_strike_low_g359"
+   ]
+  }
+ ],
+ "entries": [
+  {
+   "stem": "2v1_hold_guard_mirror_z_v_strike_high_g320",
+   "size": "2v1",
+   "outcome": "hold",
+   "guard": "guard_mirror_z",
+   "strike": "strike_high",
+   "game": 320,
+   "npz": "runs/2026-12-02_ste_height_clips/trajectories/2v1_hold_guard_mirror_z_v_strike_high_g320.npz",
+   "tier": 1,
+   "end_tick": 2400,
+   "end_s": 120.0,
+   "stride": 4,
+   "frames": 601,
+   "speed_x": 2.0,
+   "caption": "2v1, guard_mirror_z v strike_high, hold, game 320: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 2x real time (every 4th tick drawn); not a flight",
+   "render_stride": 1,
+   "render_frames": 2401,
+   "realtime": {
+    "files": {
+     "top": "2v1_hold_guard_mirror_z_v_strike_high_g320_top_realtime.mp4",
+     "3d": "2v1_hold_guard_mirror_z_v_strike_high_g320_3d_realtime.mp4",
+     "side": "2v1_hold_guard_mirror_z_v_strike_high_g320_side_realtime.mp4"
+    },
+    "game_frames": 2401,
+    "end_hold_frames": 40,
+    "frames": 2441,
+    "fps": 20,
+    "game_s": 120.05,
+    "duration_s": 122.05,
+    "caption": "2v1, guard_mirror_z v strike_high, hold, game 320: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+   },
+   "frames_file": "work/frames/2v1_hold_guard_mirror_z_v_strike_high_g320.npz",
+   "files": {
+    "top": {
+     "mp4": "2v1_hold_guard_mirror_z_v_strike_high_g320_top.mp4",
+     "mp4_mb": 2.35,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 480,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "2v1_hold_guard_mirror_z_v_strike_high_g320_top.gif",
+      "mb": 4.14,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "2v1, guard_mirror_z v strike_high, hold, game 320: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "2v1_hold_guard_mirror_z_v_strike_high_g320_top_realtime.mp4",
+      "mb": 4.72,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror_z v strike_high, hold, game 320: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "3d": {
+     "mp4": "2v1_hold_guard_mirror_z_v_strike_high_g320_3d.mp4",
+     "mp4_mb": 2.56,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 560,
+      "fps": 10,
+      "colours": 128,
+      "speed": 1.0,
+      "file": "2v1_hold_guard_mirror_z_v_strike_high_g320_3d.gif",
+      "mb": 4.98,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "2v1, guard_mirror_z v strike_high, hold, game 320: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "2v1_hold_guard_mirror_z_v_strike_high_g320_3d_realtime.mp4",
+      "mb": 5.15,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror_z v strike_high, hold, game 320: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "side": {
+     "mp4": "2v1_hold_guard_mirror_z_v_strike_high_g320_side.mp4",
+     "mp4_mb": 0.86,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 800,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "2v1_hold_guard_mirror_z_v_strike_high_g320_side.gif",
+      "mb": 4.48,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "2v1, guard_mirror_z v strike_high, hold, game 320: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "2v1_hold_guard_mirror_z_v_strike_high_g320_side_realtime.mp4",
+      "mb": 1.9,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror_z v strike_high, hold, game 320: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    }
+   },
+   "result": "Guard team holds: 0-for-0 tags, 2 Guards left"
+  },
+  {
+   "stem": "2v1_hold_guard_mirror_z_v_strike_low_g318",
+   "size": "2v1",
+   "outcome": "hold",
+   "guard": "guard_mirror_z",
+   "strike": "strike_low",
+   "game": 318,
+   "npz": "runs/2026-12-02_ste_height_clips/trajectories/2v1_hold_guard_mirror_z_v_strike_low_g318.npz",
+   "tier": 1,
+   "end_tick": 2400,
+   "end_s": 120.0,
+   "stride": 4,
+   "frames": 601,
+   "speed_x": 2.0,
+   "caption": "2v1, guard_mirror_z v strike_low, hold, game 318: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 2x real time (every 4th tick drawn); not a flight",
+   "render_stride": 1,
+   "render_frames": 2401,
+   "realtime": {
+    "files": {
+     "top": "2v1_hold_guard_mirror_z_v_strike_low_g318_top_realtime.mp4",
+     "3d": "2v1_hold_guard_mirror_z_v_strike_low_g318_3d_realtime.mp4",
+     "side": "2v1_hold_guard_mirror_z_v_strike_low_g318_side_realtime.mp4"
+    },
+    "game_frames": 2401,
+    "end_hold_frames": 40,
+    "frames": 2441,
+    "fps": 20,
+    "game_s": 120.05,
+    "duration_s": 122.05,
+    "caption": "2v1, guard_mirror_z v strike_low, hold, game 318: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+   },
+   "frames_file": "work/frames/2v1_hold_guard_mirror_z_v_strike_low_g318.npz",
+   "files": {
+    "top": {
+     "mp4": "2v1_hold_guard_mirror_z_v_strike_low_g318_top.mp4",
+     "mp4_mb": 2.35,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 560,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "2v1_hold_guard_mirror_z_v_strike_low_g318_top.gif",
+      "mb": 4.97,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "2v1, guard_mirror_z v strike_low, hold, game 318: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "2v1_hold_guard_mirror_z_v_strike_low_g318_top_realtime.mp4",
+      "mb": 4.78,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror_z v strike_low, hold, game 318: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "3d": {
+     "mp4": "2v1_hold_guard_mirror_z_v_strike_low_g318_3d.mp4",
+     "mp4_mb": 2.38,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 560,
+      "fps": 10,
+      "colours": 128,
+      "speed": 1.0,
+      "file": "2v1_hold_guard_mirror_z_v_strike_low_g318_3d.gif",
+      "mb": 4.89,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "2v1, guard_mirror_z v strike_low, hold, game 318: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "2v1_hold_guard_mirror_z_v_strike_low_g318_3d_realtime.mp4",
+      "mb": 4.79,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror_z v strike_low, hold, game 318: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "side": {
+     "mp4": "2v1_hold_guard_mirror_z_v_strike_low_g318_side.mp4",
+     "mp4_mb": 0.88,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 800,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "2v1_hold_guard_mirror_z_v_strike_low_g318_side.gif",
+      "mb": 4.36,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "2v1, guard_mirror_z v strike_low, hold, game 318: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "2v1_hold_guard_mirror_z_v_strike_low_g318_side_realtime.mp4",
+      "mb": 1.97,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror_z v strike_low, hold, game 318: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    }
+   },
+   "result": "Guard team holds: 0-for-0 tags, 2 Guards left"
+  },
+  {
+   "stem": "2v1_reach_guard_mirror_v_strike_high_g920",
+   "size": "2v1",
+   "outcome": "reach",
+   "guard": "guard_mirror",
+   "strike": "strike_high",
+   "game": 920,
+   "npz": "runs/2026-12-02_ste_height_clips/trajectories/2v1_reach_guard_mirror_v_strike_high_g920.npz",
+   "tier": 1,
+   "end_tick": 90,
+   "end_s": 4.5,
+   "stride": 1,
+   "frames": 91,
+   "speed_x": 0.5,
+   "caption": "2v1, guard_mirror v strike_high, reach, game 920: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight",
+   "render_stride": 1,
+   "render_frames": 91,
+   "realtime": {
+    "files": {
+     "top": "2v1_reach_guard_mirror_v_strike_high_g920_top_realtime.mp4",
+     "3d": "2v1_reach_guard_mirror_v_strike_high_g920_3d_realtime.mp4",
+     "side": "2v1_reach_guard_mirror_v_strike_high_g920_side_realtime.mp4"
+    },
+    "game_frames": 91,
+    "end_hold_frames": 40,
+    "frames": 131,
+    "fps": 20,
+    "game_s": 4.55,
+    "duration_s": 6.55,
+    "caption": "2v1, guard_mirror v strike_high, reach, game 920: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+   },
+   "frames_file": "work/frames/2v1_reach_guard_mirror_v_strike_high_g920.npz",
+   "files": {
+    "top": {
+     "mp4": "2v1_reach_guard_mirror_v_strike_high_g920_top.mp4",
+     "mp4_mb": 0.41,
+     "crf": 23,
+     "mp4_speed_x": 0.5,
+     "mp4_frames": 111,
+     "gif": {
+      "width": 640,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "2v1_reach_guard_mirror_v_strike_high_g920_top.gif",
+      "mb": 4.57,
+      "frames": 111,
+      "frame_step": 1,
+      "speed_x": 0.5,
+      "caption": "2v1, guard_mirror v strike_high, reach, game 920: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight"
+     },
+     "realtime": {
+      "file": "2v1_reach_guard_mirror_v_strike_high_g920_top_realtime.mp4",
+      "mb": 0.27,
+      "crf": 23,
+      "game_frames": 91,
+      "end_hold_frames": 40,
+      "frames": 131,
+      "fps": 20,
+      "game_s": 4.55,
+      "duration_s": 6.55,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror v strike_high, reach, game 920: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "3d": {
+     "mp4": "2v1_reach_guard_mirror_v_strike_high_g920_3d.mp4",
+     "mp4_mb": 0.43,
+     "crf": 23,
+     "mp4_speed_x": 0.5,
+     "mp4_frames": 111,
+     "gif": {
+      "width": 800,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "2v1_reach_guard_mirror_v_strike_high_g920_3d.gif",
+      "mb": 4.53,
+      "frames": 111,
+      "frame_step": 1,
+      "speed_x": 0.5,
+      "caption": "2v1, guard_mirror v strike_high, reach, game 920: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight"
+     },
+     "realtime": {
+      "file": "2v1_reach_guard_mirror_v_strike_high_g920_3d_realtime.mp4",
+      "mb": 0.29,
+      "crf": 23,
+      "game_frames": 91,
+      "end_hold_frames": 40,
+      "frames": 131,
+      "fps": 20,
+      "game_s": 4.55,
+      "duration_s": 6.55,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror v strike_high, reach, game 920: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "side": {
+     "mp4": "2v1_reach_guard_mirror_v_strike_high_g920_side.mp4",
+     "mp4_mb": 0.19,
+     "crf": 23,
+     "mp4_speed_x": 0.5,
+     "mp4_frames": 111,
+     "gif": {
+      "width": 800,
+      "fps": 10,
+      "colours": 128,
+      "speed": 1.0,
+      "file": "2v1_reach_guard_mirror_v_strike_high_g920_side.gif",
+      "mb": 3.17,
+      "frames": 111,
+      "frame_step": 1,
+      "speed_x": 0.5,
+      "caption": "2v1, guard_mirror v strike_high, reach, game 920: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight"
+     },
+     "realtime": {
+      "file": "2v1_reach_guard_mirror_v_strike_high_g920_side_realtime.mp4",
+      "mb": 0.14,
+      "crf": 23,
+      "game_frames": 91,
+      "end_hold_frames": 40,
+      "frames": 131,
+      "fps": 20,
+      "game_s": 4.55,
+      "duration_s": 6.55,
+      "speed_x": 1.0,
+      "caption": "2v1, guard_mirror v strike_high, reach, game 920: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    }
+   },
+   "result": "Strike team reaches the zone at 4.5 s"
+  },
+  {
+   "stem": "4v3_hold_guard_mark_edge_z_v_strike_high_g966",
+   "size": "4v3",
+   "outcome": "hold",
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_high",
+   "game": 966,
+   "npz": "runs/2026-12-02_ste_height_clips/trajectories/4v3_hold_guard_mark_edge_z_v_strike_high_g966.npz",
+   "tier": 1,
+   "end_tick": 2400,
+   "end_s": 120.0,
+   "stride": 4,
+   "frames": 601,
+   "speed_x": 2.0,
+   "caption": "4v3, guard_mark_edge_z v strike_high, hold, game 966: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 2x real time (every 4th tick drawn); not a flight",
+   "render_stride": 1,
+   "render_frames": 2401,
+   "realtime": {
+    "files": {
+     "top": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_top_realtime.mp4",
+     "3d": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_3d_realtime.mp4",
+     "side": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_side_realtime.mp4"
+    },
+    "game_frames": 2401,
+    "end_hold_frames": 40,
+    "frames": 2441,
+    "fps": 20,
+    "game_s": 120.05,
+    "duration_s": 122.05,
+    "caption": "4v3, guard_mark_edge_z v strike_high, hold, game 966: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+   },
+   "frames_file": "work/frames/4v3_hold_guard_mark_edge_z_v_strike_high_g966.npz",
+   "files": {
+    "top": {
+     "mp4": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_top.mp4",
+     "mp4_mb": 2.84,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 480,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_top.gif",
+      "mb": 4.04,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "4v3, guard_mark_edge_z v strike_high, hold, game 966: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_top_realtime.mp4",
+      "mb": 5.66,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_high, hold, game 966: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "3d": {
+     "mp4": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_3d.mp4",
+     "mp4_mb": 2.85,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 560,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_3d.gif",
+      "mb": 4.47,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "4v3, guard_mark_edge_z v strike_high, hold, game 966: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_3d_realtime.mp4",
+      "mb": 5.62,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_high, hold, game 966: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "side": {
+     "mp4": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_side.mp4",
+     "mp4_mb": 0.91,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 800,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_side.gif",
+      "mb": 4.6,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "4v3, guard_mark_edge_z v strike_high, hold, game 966: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_high_g966_side_realtime.mp4",
+      "mb": 2.0,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_high, hold, game 966: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    }
+   },
+   "result": "Guard team holds: 0-for-0 tags, 4 Guards left"
+  },
+  {
+   "stem": "4v3_hold_guard_mark_edge_z_v_strike_low_g359",
+   "size": "4v3",
+   "outcome": "hold",
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_low",
+   "game": 359,
+   "npz": "runs/2026-12-02_ste_height_clips/trajectories/4v3_hold_guard_mark_edge_z_v_strike_low_g359.npz",
+   "tier": 1,
+   "end_tick": 2400,
+   "end_s": 120.0,
+   "stride": 4,
+   "frames": 601,
+   "speed_x": 2.0,
+   "caption": "4v3, guard_mark_edge_z v strike_low, hold, game 359: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 2x real time (every 4th tick drawn); not a flight",
+   "render_stride": 1,
+   "render_frames": 2401,
+   "realtime": {
+    "files": {
+     "top": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_top_realtime.mp4",
+     "3d": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_3d_realtime.mp4",
+     "side": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_side_realtime.mp4"
+    },
+    "game_frames": 2401,
+    "end_hold_frames": 40,
+    "frames": 2441,
+    "fps": 20,
+    "game_s": 120.05,
+    "duration_s": 122.05,
+    "caption": "4v3, guard_mark_edge_z v strike_low, hold, game 359: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+   },
+   "frames_file": "work/frames/4v3_hold_guard_mark_edge_z_v_strike_low_g359.npz",
+   "files": {
+    "top": {
+     "mp4": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_top.mp4",
+     "mp4_mb": 2.73,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 480,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_top.gif",
+      "mb": 4.01,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "4v3, guard_mark_edge_z v strike_low, hold, game 359: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_top_realtime.mp4",
+      "mb": 5.47,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_low, hold, game 359: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "3d": {
+     "mp4": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_3d.mp4",
+     "mp4_mb": 2.98,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 560,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_3d.gif",
+      "mb": 3.73,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "4v3, guard_mark_edge_z v strike_low, hold, game 359: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_3d_realtime.mp4",
+      "mb": 5.88,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_low, hold, game 359: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "side": {
+     "mp4": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_side.mp4",
+     "mp4_mb": 1.59,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 720,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_side.gif",
+      "mb": 4.33,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "4v3, guard_mark_edge_z v strike_low, hold, game 359: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_low_g359_side_realtime.mp4",
+      "mb": 3.15,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_low, hold, game 359: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    }
+   },
+   "result": "Guard team holds: 0-for-0 tags, 4 Guards left"
+  }
+ ],
+ "render": [
+  {
+   "launch": 0,
+   "stems": [
+    "2v1_hold_guard_mirror_z_v_strike_high_g320",
+    "2v1_hold_guard_mirror_z_v_strike_low_g318",
+    "2v1_reach_guard_mirror_v_strike_high_g920"
+   ],
+   "exit": 0,
+   "seconds": 995.2,
+   "isaac": "isaaclab-2.3.2",
+   "starling_usd": "starling2max.usd",
+   "starling_usd_sha256": "ae57650efa56dfd32b551903c5126fe0219832800b160ab0b92231308b13a1a5",
+   "settings_sha256": "cdf0b3141a79d8a3a8635e0977d2633c61a8aa3d78759c866cd476f1ee28913e",
+   "working_tree": "clean",
+   "resolution": [
+    1280,
+    720
+   ]
+  },
+  {
+   "launch": 1,
+   "stems": [
+    "4v3_hold_guard_mark_edge_z_v_strike_high_g966",
+    "4v3_hold_guard_mark_edge_z_v_strike_low_g359"
+   ],
+   "exit": 0,
+   "seconds": 1002.7,
+   "isaac": "isaaclab-2.3.2",
+   "starling_usd": "starling2max.usd",
+   "starling_usd_sha256": "ae57650efa56dfd32b551903c5126fe0219832800b160ab0b92231308b13a1a5",
+   "settings_sha256": "cdf0b3141a79d8a3a8635e0977d2633c61a8aa3d78759c866cd476f1ee28913e",
+   "working_tree": "clean",
+   "resolution": [
+    1280,
+    720
+   ]
+  }
+ ],
+ "complete": true,
+ "clip_failures": [],
+ "clips_made": 30,
+ "realtime_made": 15,
+ "wall_s": 2276.7
+}

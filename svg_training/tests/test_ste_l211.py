@@ -8,12 +8,46 @@ refuse the run until the pilot fills the projection, draw L2.9's starts per size
 CPU at test sizes with every control passing (builder item 2). Observed in the training simulator."""
 from __future__ import annotations
 
+import argparse
+import copy
+import dataclasses
+import json
+import re
+import sys
 import time
+import tomllib
+from pathlib import Path
 
 import pytest
+import torch
 
-from svg_training.ste import budget, pauses, shared
+from svg_training.ste import budget, exploit, noise_rule, pauses, shared, sweep
 from svg_training.ste.config import load_ste_learning, phase_of
+from svg_training.ste.run_contract import EXIT_DONE
+
+ROOT = sweep.ROOT
+sys.path.insert(0, str(ROOT / "scripts"))
+import ste_sweep_l011 as driver  # noqa: E402
+
+L2 = ROOT / "configs" / "ste_l2"
+NS = (40, 20, 10)
+MAIN = {n: L2 / f"dwell_n{n}_gates.toml" for n in NS}
+PILOT = L2 / "dwell_pilot_gates.toml"
+L29 = L2 / "ratio_noise_gates.toml"
+L29_PILOT = L2 / "ratio_noise_pilot_gates.toml"
+TASK = {40: "L2.11.2", 20: "L2.11.3", 10: "L2.11.4"}
+BLOCKING = {n: f"configs/ste_l2/blocking_1p15_noise_dwell{n}.toml" for n in NS}
+ZONE = {n: f"configs/ste_l2/zone_2p4_tag_off_dwell{n}.toml" for n in NS}
+PARENTS = {**{BLOCKING[n]: "configs/ste_l2/blocking_1p15_noise.toml" for n in NS},
+           **{ZONE[n]: "configs/ste_l011/zone_2p4_tag_off.toml" for n in NS}}
+PARENT_SHA = {"configs/ste_l2/blocking_1p15_noise.toml": "6c784001", "configs/ste_l011/zone_2p4_tag_off.toml": "86613ffd"}
+RATIO = "configs/ste_l2/ratio_1p15_tag_off.toml"
+SIZES = [f"{n}v{x}" for x in (1, 2, 3) for n in range(1, 6)]
+L29_SIZE_ORDER = ["r5v3", "r1v1", "r2v1", "r3v1", "r4v1", "r5v1", "r1v2", "r2v2", "r3v2", "r4v2", "r5v2", "r1v3", "r2v3",
+                  "r3v3", "r4v3"]
+ORDER = ["ctl_k1_2v1", "ctl_k1_3v2", "ctl_reach_fires_1v1", "ctl_reach_fires_5v3", "ctl_stand_still_1v1",
+         "ctl_stand_still_5v3", "r4v3", "r3v2", "ctl_same_seed",
+         *[g for g in L29_SIZE_ORDER if g not in ("r4v3", "r3v2")]]
 
 
 # ================================================================================================ the budget (item 5)
@@ -43,3 +77,214 @@ def test_an_l211_launch_is_accepted_and_its_hours_are_booked_to_budget_l211(empt
         budget.check_launch("L2.11.0", 0.5)                                    # 0.25 used + 0.5 > the 0.5 line
     for task, line in (("L2.11.1", 0.2), ("L2.11.2", 1.8), ("L2.11.3", 1.8), ("L2.11.4", 1.8), ("L2.11.5", 1.0)):
         assert budget.check_launch(task, line).task_cap_gpu_h == line
+
+
+# ================================================================================================ the game files (item 2)
+def _toml(rel: str) -> dict:
+    return tomllib.loads((ROOT / rel).read_text())
+
+
+@pytest.mark.parametrize("rel", sorted(PARENTS), ids=lambda r: Path(r).name)
+def test_each_dwell_game_file_is_its_parent_but_for_win_steps_in_zone(rel):
+    n = int(re.search(r"dwell(\d+)", rel).group(1))
+    parent = PARENTS[rel]
+    assert exploit.sha256_file(ROOT / parent).startswith(PARENT_SHA[parent])    # the spec's parents, unchanged
+    want = copy.deepcopy(_toml(parent))
+    want["partner_rules"]["win_steps_in_zone"] = n
+    assert _toml(rel) == want
+    cfg = sweep.load_game_cfg(ROOT / rel, local_dir=None, use_local=False)[0]
+    assert cfg.rules.win_steps_in_zone == n and cfg.tag.mode == "off"
+    assert noise_rule.game_file_noise_on(_toml(rel)) == ("blocking" in rel)     # main noisy, reach-fires noiseless
+
+
+def test_only_the_dwell_files_say_anything_but_one_tick():
+    """Every committed game file keeps win_steps_in_zone = 1 but the six L2.11 files (N = 10, 20, 40)."""
+    other = set()
+    for path in (ROOT / "configs").rglob("*.toml"):
+        if "local" in path.parts:
+            continue
+        rules = tomllib.loads(path.read_text()).get("partner_rules", {})
+        if rules.get("win_steps_in_zone", 1) != 1:
+            other.add(str(path.relative_to(ROOT)))
+    assert other == set(PARENTS)
+
+
+# ================================================================================================ the gate files (item 2)
+@pytest.mark.parametrize("path", [*MAIN.values(), PILOT], ids=lambda p: p.name)
+def test_each_gate_file_loads_pins_its_games_and_passes_the_r70_rule(path):
+    g = sweep.load_gates(path)
+    assert not sweep.game_file_problems(g)
+    assert all(ref.sha256 == exploit.sha256_file(ROOT / ref.file) for ref in g.games.values())
+    assert g.run["kind"] == "INFO" and g.run["device"] == "cuda"
+    l29 = sweep.load_gates(L29)
+    for key in ("seed", "games_per_cell", "cells_per_batch", "ticks_cap", "cap_check_every_ticks", "require_projection",
+                "position_noise"):
+        assert g.run[key] == l29.run[key], key                                   # L2.9's batch shape and seed
+    assert sweep.position_noise(g) == "on" and sweep.noise_label(g) is None
+    assert noise_rule.scan_gate_file(path, ROOT) == []
+    assert sweep.noise_problems(g) == [] and driver.noise_refusal(path, g) is None
+    quiet = set(g.run.get("noiseless_game_files", []))
+    for name, ref in g.games.items():
+        assert noise_rule.game_file_noise_on(_toml(ref.file)) == (name not in quiet)
+    assert all(gr.role == "control" for gr in g.groups if gr.game in quiet)
+    assert g.players == l29.players and g.controls == l29.controls
+    if path != PILOT:                                                            # a pilot's shortlist is its "base"
+        assert g.shortlist == l29.shortlist
+
+
+@pytest.mark.parametrize("n", NS)
+def test_the_main_files_games_tasks_and_budget_lines(n):
+    g = sweep.load_gates(MAIN[n])
+    assert {k: v.file for k, v in g.games.items()} == {"blocking": BLOCKING[n], "ratio": RATIO, "zone_2p4_tag_off": ZONE[n]}
+    assert g.games["ratio"] == sweep.load_gates(L29).games["ratio"]              # K1: T114's noiseless game, N = 1
+    assert g.run["noiseless_game_files"] == ["ratio", "zone_2p4_tag_off"]
+    assert g.run["task"] == TASK[n] and driver.gates_cap_h(g) == 1.8               # the run's [budget_l211] line
+    assert sweep.variant_cfg(g, "blocking").rules.win_steps_in_zone == n
+    assert sweep.variant_cfg(g, "zone_2p4_tag_off").rules.win_steps_in_zone == n
+    assert sweep.variant_cfg(g, "ratio").rules.win_steps_in_zone == 1
+    assert g.read == sweep.load_gates(L29).read and g.pilot == sweep.load_gates(L29).pilot
+    assert noise_rule.scan_gate_files(ROOT) == [] and not {str(p.relative_to(ROOT)) for p in MAIN.values()} & set(
+        noise_rule.FROZEN_GATE_FILES)
+
+
+@pytest.mark.parametrize("n", NS)
+def test_every_size_plays_l29s_cells_in_l29s_batches(n):
+    """Per size the planned batches equal L2.9's cell lists (the pairing with T123, the N = 1 arm, by construction)."""
+    mine = {p.spec.name: p for p in sweep.build_plan(sweep.load_gates(MAIN[n]))}
+    l29 = {p.spec.name: p for p in sweep.build_plan(sweep.load_gates(L29))}
+    for size in SIZES:
+        a, b = mine[f"r{size}"], l29[f"r{size}"]
+        assert a.spec.size == b.spec.size and a.spec.game == b.spec.game == "blocking" and a.spec.role == "sweep"
+        assert list(a.cells) == list(b.cells) and [list(x) for x in a.batches] == [list(x) for x in b.batches]
+        assert len(a.batches) == 1
+    assert sum(len(mine[f"r{s}"].cells) for s in SIZES) == 990
+
+
+@pytest.mark.parametrize("n", NS)
+def test_the_groups_run_in_the_specs_order_all_protected_with_its_control_changes(n):
+    g = sweep.load_gates(MAIN[n])
+    plan = sweep.build_plan(g)
+    assert [p.spec.name for p in plan] == ORDER and sorted(g.cut["protected"]) == sorted(ORDER)
+    assert not [p for p in plan if p.spec.role == "sensitivity"]                  # L2.9's INFO arms removed
+    l29 = sweep.load_gates(L29)
+    for name in ("ctl_k1_2v1", "ctl_k1_3v2", "ctl_stand_still_1v1", "ctl_stand_still_5v3"):
+        assert g.group(name) == l29.group(name), name
+    for name in ("ctl_reach_fires_1v1", "ctl_reach_fires_5v3"):
+        assert g.group(name) == dataclasses.replace(l29.group(name), ticks=300), name   # 200 -> 300 (spec)
+    assert g.group("ctl_same_seed") == dataclasses.replace(l29.group("ctl_same_seed"), of_group="r3v2")
+    ctl = {p.spec.name: (sweep.group_game(g, p.spec), len(p.cells)) for p in plan if p.spec.role == "control"}
+    assert ctl["ctl_same_seed"] == (("blocking", "3v2"), 72)
+    assert ctl["ctl_reach_fires_1v1"] == (("zone_2p4_tag_off", "1v1"), 1)
+    assert g.clips["group"] == "r4v3" and g.clips["games"] == 2
+    assert [tuple(c) for c in g.clips["cells"]] == [("guard_mark_edge_z", "strike_straight"),
+                                                    ("guard_field_z", "strike_sacrifice"), ("guard_field", "strike_straight")]
+    r4v3 = {p.spec.name: p for p in plan}["r4v3"]
+    assert all(tuple(c) in r4v3.cells for c in g.clips["cells"])
+    assert {k: v for k, v in g.clips.items() if k not in ("cells", "group")} == \
+        {k: v for k, v in l29.clips.items() if k not in ("cells", "group")}
+
+
+@pytest.mark.parametrize("n", NS)
+def test_the_projection_is_empty_and_the_driver_refuses_the_run(n, tmp_path):
+    g = sweep.load_gates(MAIN[n])
+    assert g.projection == {"seconds_per_batch_tick": {}} and g.run["require_projection"] is True
+    args = argparse.Namespace(gates=MAIN[n], run_dir=tmp_path / "run", cap_h=1.8, pilot=False, expect_gates_sha256=None)
+    reason = driver.preflight(args, g)
+    assert reason is not None and "fill it from the pilot" in reason
+
+
+def test_the_cap_rule_counts_45000_batch_ticks():
+    """Spec "Cap per N run": 15 x 2,400 + same seed 2,400 + K1 4,800 + reach fires 600 + stand still 1,200 = 45,000."""
+    for path in MAIN.values():
+        g = sweep.load_gates(path)
+        plan = sweep.build_plan(g)
+        assert sum(p.spec.ticks_cap(g.run) * len(p.batches) for p in plan) == 45000
+        unit = [{"size": s, "cells": 72, "seconds_per_tick": 1.0} for s in SIZES]
+        grid = driver.project_grid(g, unit)
+        assert grid[0]["projected_s"] == pytest.approx(45000.0) and not grid[0]["missing_sizes"]
+
+
+def test_the_pilot_file_times_n40_with_the_main_files_players_and_pilot(tmp_path):
+    pilot = sweep.load_gates(PILOT)
+    assert pilot.run["task"] == "L2.11.1" and driver.gates_cap_h(pilot) == 0.2
+    assert pilot.group("base").game == "blocking" and pilot.games["blocking"].file == BLOCKING[40]
+    l29p = sweep.load_gates(L29_PILOT)
+    assert {k: v for k, v in pilot.run.items() if k != "task"} == {k: v for k, v in l29p.run.items() if k != "task"}
+    assert [dataclasses.replace(gr, level="") for gr in pilot.groups] == [dataclasses.replace(gr, level="") for gr in l29p.groups]
+    assert (pilot.pilot, pilot.players, pilot.clips, pilot.cut) == (l29p.pilot, l29p.players, l29p.clips, l29p.cut)
+    for path in MAIN.values():
+        main = sweep.load_gates(path)
+        assert pilot.pilot == main.pilot and pilot.players == main.players and pilot.games["blocking"] == \
+            sweep.load_gates(MAIN[40]).games["blocking"]
+        assert pilot.clips["reserve_s"] == main.clips["reserve_s"]
+    assert len(driver.pilot_cells(pilot)) == 72
+    args = argparse.Namespace(gates=PILOT, run_dir=tmp_path / "run", cap_h=0.2, pilot=True, expect_gates_sha256=None)
+    assert driver.preflight(args, pilot) in (None, "the gate file plays on cuda and PyTorch sees no GPU")
+
+
+@pytest.mark.parametrize("size", ["2v1", "3v2", "4v3"])
+def test_the_dwell_files_draw_l29s_starts(size):
+    """Every game file played at a size (K1's, L2.9's main and the three dwell files) draws the same starts: the dwell key
+    does not touch the start draw, so paired_starts holds in each run and C-pair holds against T123 (CPU draw)."""
+    l29 = sweep.load_gates(L29)
+    n_g, n_s = sweep.parse_size(size)
+    starts = []
+    for gates, name in [(l29, "ratio"), (l29, "blocking"), *[(sweep.load_gates(MAIN[n]), "blocking") for n in NS]]:
+        game = sweep.SweepGame(sweep.variant_cfg(gates, name), 2, 8, n_g, n_s, "cpu", int(gates.run["seed"]), 0.0)
+        game.reset()
+        starts.append(game.pos_m[:8].clone())
+    assert all(torch.equal(starts[0], s) for s in starts[1:])
+
+
+# ================================================================================================ end to end (CPU)
+def _tiny(tmp_path: Path, n: int = 40) -> Path:
+    """The N-file at test sizes (CPU, 2 games per cell, 60-tick sweep games, a placeholder projection): the code path,
+    never a result. K1 keeps the full 2,400-tick game (bands widened to the 2 games played) and the reach-fires controls
+    keep their 300 ticks (a dwell of N ticks needs them: the Strike drone must fly in, then stay N ticks)."""
+    text = MAIN[n].read_text()
+    for old, new in {'device = "cuda"': 'device = "cpu"', "games_per_cell = 1000": "games_per_cell = 2",
+                     "ticks_cap = 2400                   # = the game": "ticks_cap = 60   # smoke",
+                     "cap_check_every_ticks = 100": "cap_check_every_ticks = 2"}.items():
+        assert old in text, old
+        text = text.replace(old, new)
+    for old, new in {"expect_max = 5\n": "expect_max = 2\nticks = 2400\n",
+                     "expect_min = 766 ": "expect_min = 0 ", "expect_max = 870\n": "expect_max = 2\nticks = 2400\n"}.items():
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    text = text.replace("\nticks = 600", "\nticks = 20")
+    head = "\n[projection.seconds_per_batch_tick]\n"
+    assert text.count(head) == 1
+    text = text.replace(head, head + "".join(f'"{s}" = 0.05\n' for s in SIZES))
+    out = tmp_path / MAIN[n].name
+    out.write_text(text)
+    return out
+
+
+@pytest.fixture(scope="module")
+def tiny_run(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("l211")
+    mp = pytest.MonkeyPatch()
+    mp.setenv(shared.SHARED_ENV, str(tmp / "shared"))
+    mp.setenv(shared.LEGACY_LOGS_ENV, "")
+    out = tmp / "run"
+    try:
+        code = driver.main(["--gates", str(_tiny(tmp)), "--run-dir", str(out), "--cap-h", "1", "--no-clips"])
+    finally:
+        mp.undo()
+    return code, out
+
+
+def test_the_n40_file_runs_on_the_cpu_with_every_control_passing(tiny_run):
+    code, out = tiny_run
+    assert code == EXIT_DONE
+    result = json.loads((out / "results.json").read_text())
+    assert result["controls_all_pass"], result["controls"]
+    for name in ("ctl_reach_fires_1v1", "ctl_reach_fires_5v3", "ctl_stand_still_1v1", "ctl_stand_still_5v3",
+                 "ctl_same_seed", "ctl_k1_2v1", "ctl_k1_3v2", "paired_starts", "no_tags"):
+        assert result["controls"][name]["status"] == "PASS", (name, result["controls"][name])
+    assert result["meta"]["position_noise"] == "on"
+    groups = {g["name"]: g for g in result["groups"]}
+    assert [g["name"] for g in result["groups"]] == ORDER
+    assert all(len(groups[f"r{s}"]["rows"]) == (54 if s.endswith("v1") else 72) for s in SIZES)
+    code_json = json.loads((out / "code.json").read_text())
+    assert len(code_json["first"]["commit"]) == 40 and code_json["changes"] == []   # C-code reads it (freeze note 1)

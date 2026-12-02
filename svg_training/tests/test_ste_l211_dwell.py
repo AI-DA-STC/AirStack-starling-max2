@@ -80,11 +80,13 @@ def test_whole_numbers_from_one_are_built(n_ticks):
     assert not game.zone_ticks.any()
 
 
-def test_committed_game_files_keep_one_tick():
-    """Every committed game file still says 1 (the L2.11 sweep values live in its own files, part 2)."""
+def test_committed_game_files_keep_one_tick_but_the_l211_files():
+    """Every committed game file still says 1, but the L2.11 sweep's own six files (tests/test_ste_l211.py checks those
+    against their parents)."""
     for path in sorted((ROOT / "configs").rglob("*.toml")):
-        text = path.read_text()
-        for line in text.splitlines():
+        if "_dwell" in path.name:
+            continue
+        for line in path.read_text().splitlines():
             if line.strip().startswith("win_steps_in_zone"):
                 assert line.split("=")[1].split("#")[0].strip() == "1", path
 

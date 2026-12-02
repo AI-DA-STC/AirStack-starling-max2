@@ -4,13 +4,41 @@ INTERNAL · the lab's AI-assistant hand-over notes: where the work stands, what 
 
 > **How to use this file.** Read it at the start of a session, after [../../CLAUDE.md](../../CLAUDE.md).
 > §4 is the current state, §5 is what is waiting on people. Update both before you stop.
-> Last updated: 2 December 2026 (~06:45), on the RTX 5090, overnight session (R71 recorded; L2.10 and L2.9 run, recorded, reviewed, clips made; training spec TRAIN_HG_SPEC frozen; run-0 build in progress on branch hg-build)
+> Last updated: 2 December 2026 (~14:15), on the RTX 5090 (HG run 0 done: FAIL in every arm under win-only and under decision 6 = B; the HG task ends at A for this recipe by R72; waiting on the owner's choice of next step)
 
 ## 0. Resume here (for a new session or another Claude account)
 
 Everything needed is in this folder; nothing depends on the previous chat. Claude's user memory (`~/.claude/…`) and
 the private NUS workspace (`~/ma_skills-self-play/`, 5090 only) do **not** travel with git: if this file and a memory
 note disagree, this file wins.
+
+### 2 December 2026 (~14:15, RTX 5090) — HG RUN 0 DONE: FAIL IN EVERY ARM, WIN-ONLY AND B; THE TASK ENDS AT A (R72); WAITING ON THE OWNER'S CHOICE (read this first)
+
+Follows the ~06:45 entry below (L2.10, L2.9, training spec frozen, run-0 build running). Today, in order:
+- **Build merged** (branch `hg-build`, QC and the full suite first); **HG.0 pilot** (`pilot_4v3`, `pilot_4v3_b`, `pilot_2v1`; the first
+  4v3 pilot stopped at its 0.2 cap, HG.0's cap went 0.3 to 1.0 and it was re-run; T125, 1,706 s).
+- **B12 held-script line and spec §21** (HG.3, T126, 550 s): marks set from the scripts played with the command held 12 ticks;
+  gate files frozen at `9bf98c15` (marks R0a 587, R0b 344, R0c 324 of 1,000).
+- **Run 0 win-only** (T127): R0a, R0b, R0c, two seeds each, FAIL x3 (0 or 2 holds of 1,000 at the half read, update 88); every
+  control PASS; 13,936 effective s (3.87 h).
+- **Decision 6 (R72) = B**: the Guard distance reward (`shaping_weight` 1.0), new shaped gate files `206419f6` (2v1 `cfdcd679`,
+  4v3 `fcd3c19c`), commit `5890aaad` (HG.1 cap 8.0 to 16.0, the lead's, no owner limit).
+- **Run 0 under B** (T128): FAIL x3; 0 / 0 / 0 holds of 1,000 at updates 20 / 44 / 88 in every run; every control PASS; six jobs
+  12,445 effective s (3.46 h); the last, `b_r0b_fu` (seed 170412), ended 14:05:48 (exit 0). Mean training game length at update 88
+  (INFO) 6.1 s (R0a), 5.1 s (R0b), 9.1-9.2 s (R0c): shorter than win-only for R0a and R0c, equal for R0b.
+- **Result:** by R72 every arm that fails B on both seeds goes to A (the scripts are the answer for this recipe); R0a FAIL means
+  no main or control run (spec §14 rule 2). Not evidence that no training method can hold. Scripts defend 2v1; 4v3 is open.
+- **Record** `records/2026-12-02_ste_hg_run0_record.md` (T125-T128), **not yet reviewed**; its evidence folder lacks `b_r0b_fu`'s
+  CSV rows and clips (the run folder has them). Status: `ste_learning/status/STATUS_LATEST.md`.
+- **Budget:** HG.0 1.0, HG.1 16.0, phase cap 25.5 (`[budget_hg]`); used about 8.0 GPU-h effective today (HG.0 0.47, HG.3 0.15,
+  HG.1 7.33).
+- **Suite rule:** always 8 workers (`-n 8`, R60); two tests can fail only under load and pass alone:
+  `test_record_steps.py::test_trap_at_each_stage[virtual_stick...HUP...]` and `test_ste_l210.py::test_nothing_written_outside_the_run_folders` (CLAUDE.md).
+- **Worktrees** `hg-build`, `hg-b12`, `hg-shaped`: merged and removable on the owner's word (not removed).
+- **Next: the owner's choice of next step.** The lead's proposal, not decided: (1) accept the scripts and move on; (2) a different
+  learner set-up for the Guard team, e.g. imitation of the scripts then fine-tune, as LS1 did for the Strike side (recommended:
+  it starts from a team that holds 37-64 % when slowed); (3) an easier curriculum (shorter game, then 120 s), needs a build;
+  (4) revisit the game itself (4v3 with 3 attackers may be undefendable at these speeds and sizes).
 
 ### 2 December 2026 (~06:45) — RTX 5090 overnight: L2.10 + L2.9 DONE; training spec frozen; run-0 build RUNNING (read this first)
 
@@ -1289,6 +1317,8 @@ agents and skills for the work. Since then S0, S1 and S2 have been built and run
 
 ## 4. Current state
 
+**2 December 2026 ~14:15:** STE height guards: L2.8, L2.10, L2.9 and HG run 0 done; run 0 FAIL in every arm (win-only and decision 6 = B), so by R72 the HG task ends at A for this recipe; the owner chooses the next step (§0, top entry). Older state below is from 25 November and before.
+
 **25 November 2026 ~14:00:** STE track: L0–L3 done, the L3–L6 pipeline check done (both routes PIPELINE WORKS, T73–T89); route 3 (the learned-skills route) adopted (R35), no GPU-hour cap and the aim a useful policy (R39), the heads trained on the skill network (R40), self-play before LS3 (R41): the workflow v3 has had its design review (folded in); the build waits on the owner's word; nothing built or run. The newest §0 entry is the current state; the table below is older.
 
 **State on 18 November 2026** (details in §0 and the results pages):
@@ -1388,6 +1418,8 @@ stay out of git; real flights of a contact policy should start with a virtual co
 - The repository holds no Strike vs Guard game code.
 
 ## 5. Open items
+
+**2 December 2026 ~14:15:** the owner's choice of the next HG step (§0, top entry: scripts only, imitation then fine-tune, easier curriculum, or revisit the game); the review of the run-0 record; removal of the worktrees `hg-build`, `hg-b12`, `hg-shaped` on the owner's word.
 
 **25 November 2026:** the owner's confirmation of the lead's reading of R39 (no cap: scope and the announce rule); the word for the route 3 build after the design review; the LS1 pass limits, set by the owner after the noise-floor read (R38); the held-out set; the learner v2 note (after LS1, R37); L7 is the owner's gate; NEAR-962; the Crazyflie commanded gaps. Older items below.
 

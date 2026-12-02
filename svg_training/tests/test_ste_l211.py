@@ -185,13 +185,43 @@ def test_the_groups_run_in_the_specs_order_all_protected_with_its_control_change
         {k: v for k, v in l29.clips.items() if k not in ("cells", "group")}
 
 
+# The pilot (L2.11.1, runs/2026-12-02_ste_l211_pilot, RTX 5090 only, at C0 62171337): seconds per tick at 72 cells x 1.5,
+# rounded up to three decimals (MEASURED; spec "Pilot, caps and GPU-hours"); one table, the same in the three files.
+FILLED = {"1v1": 0.057, "2v1": 0.064, "3v1": 0.076, "4v1": 0.089, "5v1": 0.116, "1v2": 0.063, "2v2": 0.076, "3v2": 0.088,
+          "4v2": 0.110, "5v2": 0.237, "1v3": 0.073, "2v3": 0.086, "3v3": 0.103, "4v3": 0.218, "5v3": 0.308}
+
+
+def _emptied(path: Path, tmp_path: Path) -> Path:
+    """A copy of a main file with its projection table emptied again, as the file was written before the pilot."""
+    head, tail = path.read_text().split("\n[projection.seconds_per_batch_tick]\n", 1)
+    rest = tail.split("\n[", 1)
+    out = tmp_path / path.name
+    out.write_text(head + "\n[projection.seconds_per_batch_tick]\n" + ("\n[" + rest[1] if len(rest) > 1 else ""))
+    return out
+
+
 @pytest.mark.parametrize("n", NS)
-def test_the_projection_is_empty_and_the_driver_refuses_the_run(n, tmp_path):
+def test_the_projection_is_the_pilots_and_the_driver_refuses_the_run_without_it(n, tmp_path):
+    """2 Dec 2026: the pilot filled the three main files' tables before their first launch (as L2.9's,
+    tests/test_ste_l29.py); the refusal is now checked on a copy with the table emptied again."""
     g = sweep.load_gates(MAIN[n])
-    assert g.projection == {"seconds_per_batch_tick": {}} and g.run["require_projection"] is True
-    args = argparse.Namespace(gates=MAIN[n], run_dir=tmp_path / "run", cap_h=1.8, pilot=False, expect_gates_sha256=None)
+    assert g.projection == {"seconds_per_batch_tick": FILLED} and g.run["require_projection"] is True
+    emptied = _emptied(MAIN[n], tmp_path)
+    g = sweep.load_gates(emptied)
+    assert g.projection == {"seconds_per_batch_tick": {}}
+    args = argparse.Namespace(gates=emptied, run_dir=tmp_path / "run", cap_h=1.8, pilot=False, expect_gates_sha256=None)
     reason = driver.preflight(args, g)
     assert reason is not None and "fill it from the pilot" in reason
+
+
+@pytest.mark.parametrize("n", NS)
+def test_each_runs_cap_from_the_pilot_is_within_its_1p8_line(n):
+    """Spec "Cap per N run": the driver's projection of the whole plan with the filled table, x 1.1 + 600 s, rounded up
+    to 0.1 h, must be at most the run's task line (1.8 GPU-h)."""
+    g = sweep.load_gates(MAIN[n])
+    pts = [{"size": s, "cells": 72, "seconds_per_tick": v} for s, v in g.projection["seconds_per_batch_tick"].items()]
+    cap = driver.project_grid(g, pts)[0]["with_margin_gpu_h"]
+    assert 0 < cap <= 1.8
 
 
 def test_the_cap_rule_counts_45000_batch_ticks():
@@ -253,10 +283,13 @@ def _tiny(tmp_path: Path, n: int = 40) -> Path:
         assert text.count(old) == 1, old
         text = text.replace(old, new)
     text = text.replace("\nticks = 600", "\nticks = 20")
+    out = tmp_path / MAIN[n].name
+    out.write_text(text)
+    (tmp_path / "emptied").mkdir(exist_ok=True)
+    text = _emptied(out, tmp_path / "emptied").read_text()     # the pilot's table out, the smoke's rates in
     head = "\n[projection.seconds_per_batch_tick]\n"
     assert text.count(head) == 1
     text = text.replace(head, head + "".join(f'"{s}" = 0.05\n' for s in SIZES))
-    out = tmp_path / MAIN[n].name
     out.write_text(text)
     return out
 

@@ -1,0 +1,1354 @@
+{
+ "kind": "hg_held_matrix",
+ "format": 1,
+ "what": "HG-I B12x, the held-12 matrix (spec ste_learning/drafts/TRAIN_HG_IMIT_SPEC.md sections 2, 5 and 7 step 1; scripts/ste_hg_held_line.py --matrix): every teacher candidate against the gated set, the Guard command held 12 ticks and at hold 1, against the closed-loop reference cell; the teachers picked by code; scripts only (a measurement, no training, no clips); observed in the training simulator",
+ "synthetic": false,
+ "simulator": "training simulator, tier 1 (fast engine; Starling layer: commander copy, safety filter on every pair, fitted PX4 response, exploratory); blocking game, tag off (R68, R69); position noise on (R70)",
+ "size": "2v1",
+ "games": 1000,
+ "hold_ticks": 12,
+ "device": "cuda",
+ "position_noise": "on",
+ "noise_label": null,
+ "gates_sha256": "169eda2ef81c1a3e9c101fc14431bf24c6cc94446798efa8ac2737bcc313b017",
+ "gate_file": "configs/ste_hg/route1_2v1_gates.toml",
+ "reference_sha256": "a01ff1179d3ef24d5b158e02a85c3564f145c318807ae01909c74d9b07da5cc9",
+ "start_sha256": "1767997e08ff6b7e5a44b5b0384345faf77c5b3be509f330856f7b92ec82c9e3",
+ "reference_label": "L2.9 (T123)",
+ "game": {
+  "file": "configs/ste_l2/blocking_1p15_noise.toml",
+  "sha256": "6c784001020162d14172942ce5913b04662aa35d0ea719e2cce4792458893ecf"
+ },
+ "ticks_cap": 2400,
+ "gated_set": [
+  "strike_straight",
+  "strike_flank",
+  "strike_high",
+  "strike_low"
+ ],
+ "inclusion": {
+  "within_games": 50,
+  "rule": "a height script is always a candidate; a parent script is one when, in any gated cell, its closed-loop hold count is the best of every Guard script or within 50 games of it (spec section 2)",
+  "closed_best": {
+   "strike_straight": {
+    "k": 1000,
+    "n": 1000,
+    "guards": [
+     "guard_mirror_z"
+    ]
+   },
+   "strike_flank": {
+    "k": 1000,
+    "n": 1000,
+    "guards": [
+     "guard_mirror_z"
+    ]
+   },
+   "strike_high": {
+    "k": 926,
+    "n": 1000,
+    "guards": [
+     "guard_mirror_z"
+    ]
+   },
+   "strike_low": {
+    "k": 830,
+    "n": 1000,
+    "guards": [
+     "guard_mirror_z"
+    ]
+   }
+  },
+  "parents": {
+   "guard_mirror": {
+    "admitted": true,
+    "cells": [
+     "strike_flank"
+    ]
+   },
+   "guard_mark_edge": {
+    "admitted": true,
+    "cells": [
+     "strike_flank"
+    ]
+   },
+   "guard_field": {
+    "admitted": true,
+    "cells": [
+     "strike_flank"
+    ]
+   },
+   "guard_mark_inside": {
+    "admitted": false,
+    "cells": []
+   },
+   "guard_parked_centre": {
+    "admitted": false,
+    "cells": []
+   },
+   "guard_parked_ring": {
+    "admitted": false,
+    "cells": []
+   }
+  }
+ },
+ "candidates": [
+  {
+   "guard": "guard_mirror_z",
+   "kind": "height",
+   "why": "height script (always a candidate)"
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "kind": "height",
+   "why": "height script (always a candidate)"
+  },
+  {
+   "guard": "guard_field_z",
+   "kind": "height",
+   "why": "height script (always a candidate)"
+  },
+  {
+   "guard": "guard_mirror",
+   "kind": "parent",
+   "why": "parent within 50 games of the best: strike_flank 987 v best 1000"
+  },
+  {
+   "guard": "guard_mark_edge",
+   "kind": "parent",
+   "why": "parent within 50 games of the best: strike_flank 998 v best 1000"
+  },
+  {
+   "guard": "guard_field",
+   "kind": "parent",
+   "why": "parent within 50 games of the best: strike_flank 990 v best 1000"
+  }
+ ],
+ "controls": {
+  "ctl_hold1_band": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "every cell's hold count in its band at hold 1 (3.5 SD of the difference, floor 10 games); guard_mirror_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 1000 v reference 1000 (band 10); hold count only: reaches 0 v 0, 0 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 1000 v reference 1000 (band 10); hold count only: reaches 0 v 0, 0 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 929 v reference 926 (band 41); hold count only: reaches 71 v 74, 111 of 1000 games differ in outcome (INFO, not compared)); guard_mirror_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 835 v reference 830 (band 59); hold count only: reaches 165 v 170, 151 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 997 v reference 996 (band 10); hold count only: reaches 3 v 4, 5 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 987 v reference 993 (band 14); hold count only: reaches 13 v 7, 20 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 835 v reference 840 (band 58); hold count only: reaches 165 v 160, 161 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 745 v reference 735 (band 70); hold count only: reaches 255 v 265, 130 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 997 v reference 998 (band 10); hold count only: reaches 3 v 2, 5 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 991 v reference 995 (band 12); hold count only: reaches 9 v 5, 12 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 840 v reference 840 (band 58); hold count only: reaches 160 v 160, 156 of 1000 games differ in outcome (INFO, not compared)); guard_field_z v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 762 v reference 738 (band 69); hold count only: reaches 238 v 262, 118 of 1000 games differ in outcome (INFO, not compared)); guard_mirror v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 6 v reference 10 (band 16); hold count only: reaches 994 v 990, 16 of 1000 games differ in outcome (INFO, not compared)); guard_mirror v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 984 v reference 987 (band 18); hold count only: reaches 16 v 13, 27 of 1000 games differ in outcome (INFO, not compared)); guard_mirror v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)); guard_mirror v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 36 v reference 35 (band 29); hold count only: reaches 964 v 965, 67 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 998 v reference 998 (band 10); hold count only: reaches 2 v 2, 4 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)); guard_mark_edge v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)); guard_field v strike_straight: ok (band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)); guard_field v strike_flank: ok (band (3.5 SD of the difference, floor 10 games): holds 994 v reference 990 (band 16); hold count only: reaches 6 v 10, 14 of 1000 games differ in outcome (INFO, not compared)); guard_field v strike_high: ok (band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared)); guard_field v strike_low: ok (band (3.5 SD of the difference, floor 10 games): holds 0 v reference 0 (band 10); hold count only: reaches 1000 v 1000, 0 of 1000 games differ in outcome (INFO, not compared))"
+  },
+  "ctl_paired_starts": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "1 start set(s), reference 1767997e08ff"
+  },
+  "tags_one_for_one": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "0 games not one for one of 24000"
+  },
+  "no_nonfinite_actions": {
+   "status": "PASS",
+   "phase": "hold1",
+   "detail": "0 non-finite actions"
+  },
+  "ctl_paired_starts_held": {
+   "status": "PASS",
+   "phase": "held",
+   "detail": "1 start set(s), reference 1767997e08ff"
+  },
+  "tags_one_for_one_held": {
+   "status": "PASS",
+   "phase": "held",
+   "detail": "0 games not one for one of 24000"
+  },
+  "no_nonfinite_actions_held": {
+   "status": "PASS",
+   "phase": "held",
+   "detail": "0 non-finite actions"
+  }
+ },
+ "cells": [
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 1000,
+    "n": 1000,
+    "rate": 1.0,
+    "ci": [
+     0.9961731014136095,
+     1.0
+    ]
+   },
+   "hold1": {
+    "k": 1000,
+    "n": 1000,
+    "rate": 1.0,
+    "ci": [
+     0.9961731014136095,
+     1.0
+    ],
+    "band": 10,
+    "k_ref": 1000,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 1000,
+    "n": 1000,
+    "rate": 1.0,
+    "ci": [
+     0.9961731014136095,
+     1.0
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 1000,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 0,
+    "differ": 0,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 1000,
+    "n": 1000,
+    "rate": 1.0,
+    "ci": [
+     0.9961731014136095,
+     1.0
+    ]
+   },
+   "hold1": {
+    "k": 1000,
+    "n": 1000,
+    "rate": 1.0,
+    "ci": [
+     0.9961731014136095,
+     1.0
+    ],
+    "band": 10,
+    "k_ref": 1000,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 1000,
+    "n": 1000,
+    "rate": 1.0,
+    "ci": [
+     0.9961731014136095,
+     1.0
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 1000,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 0,
+    "differ": 0,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 926,
+    "n": 1000,
+    "rate": 0.926,
+    "ci": [
+     0.908094233760596,
+     0.9406452486437995
+    ]
+   },
+   "hold1": {
+    "k": 929,
+    "n": 1000,
+    "rate": 0.929,
+    "ci": [
+     0.9113859810064908,
+     0.9433305400063863
+    ],
+    "band": 41,
+    "k_ref": 926,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 637,
+    "n": 1000,
+    "rate": 0.637,
+    "ci": [
+     0.606723866851864,
+     0.666227562935465
+    ]
+   },
+   "held_minus_closed": -0.289,
+   "held_v_hold1": {
+    "both": 637,
+    "held_only": 0,
+    "hold1_only": 292,
+    "neither": 71,
+    "differ": 362,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mirror_z",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 830,
+    "n": 1000,
+    "rate": 0.83,
+    "ci": [
+     0.8054654615645428,
+     0.8520087853684394
+    ]
+   },
+   "hold1": {
+    "k": 835,
+    "n": 1000,
+    "rate": 0.835,
+    "ci": [
+     0.8107202824572156,
+     0.8567156954899028
+    ],
+    "band": 59,
+    "k_ref": 830,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 545,
+    "n": 1000,
+    "rate": 0.545,
+    "ci": [
+     0.5140218675128997,
+     0.5756337116143252
+    ]
+   },
+   "held_minus_closed": -0.285,
+   "held_v_hold1": {
+    "both": 545,
+    "held_only": 0,
+    "hold1_only": 290,
+    "neither": 165,
+    "differ": 453,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 996,
+    "n": 1000,
+    "rate": 0.996,
+    "ci": [
+     0.9897602795701941,
+     0.9984434370321067
+    ]
+   },
+   "hold1": {
+    "k": 997,
+    "n": 1000,
+    "rate": 0.997,
+    "ci": [
+     0.9912168282105721,
+     0.9989792345945557
+    ],
+    "band": 10,
+    "k_ref": 996,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 998,
+    "n": 1000,
+    "rate": 0.998,
+    "ci": [
+     0.9927370411104123,
+     0.9994513678975429
+    ]
+   },
+   "held_minus_closed": 0.002,
+   "held_v_hold1": {
+    "both": 997,
+    "held_only": 1,
+    "hold1_only": 0,
+    "neither": 2,
+    "differ": 2,
+    "closest_differ": 999
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 993,
+    "n": 1000,
+    "rate": 0.993,
+    "ci": [
+     0.9856215030730511,
+     0.996605174920768
+    ]
+   },
+   "hold1": {
+    "k": 987,
+    "n": 1000,
+    "rate": 0.987,
+    "ci": [
+     0.9778853478989854,
+     0.9923872528778702
+    ],
+    "band": 14,
+    "k_ref": 993,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 974,
+    "n": 1000,
+    "rate": 0.974,
+    "ci": [
+     0.9621759154980226,
+     0.9821961846420791
+    ]
+   },
+   "held_minus_closed": -0.019,
+   "held_v_hold1": {
+    "both": 969,
+    "held_only": 5,
+    "hold1_only": 18,
+    "neither": 8,
+    "differ": 31,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 840,
+    "n": 1000,
+    "rate": 0.84,
+    "ci": [
+     0.8159826014957384,
+     0.861415107465516
+    ]
+   },
+   "hold1": {
+    "k": 835,
+    "n": 1000,
+    "rate": 0.835,
+    "ci": [
+     0.8107202824572156,
+     0.8567156954899028
+    ],
+    "band": 58,
+    "k_ref": 840,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 609,
+    "n": 1000,
+    "rate": 0.609,
+    "ci": [
+     0.5783929481543383,
+     0.6387727879538286
+    ]
+   },
+   "held_minus_closed": -0.231,
+   "held_v_hold1": {
+    "both": 609,
+    "held_only": 0,
+    "hold1_only": 226,
+    "neither": 165,
+    "differ": 388,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 735,
+    "n": 1000,
+    "rate": 0.735,
+    "ci": [
+     0.7067841462790525,
+     0.7614172113853439
+    ]
+   },
+   "hold1": {
+    "k": 745,
+    "n": 1000,
+    "rate": 0.745,
+    "ci": [
+     0.7170828966141466,
+     0.771041923078522
+    ],
+    "band": 70,
+    "k_ref": 735,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 549,
+    "n": 1000,
+    "rate": 0.549,
+    "ci": [
+     0.5180298338358857,
+     0.5795951301026481
+    ]
+   },
+   "held_minus_closed": -0.186,
+   "held_v_hold1": {
+    "both": 549,
+    "held_only": 0,
+    "hold1_only": 196,
+    "neither": 255,
+    "differ": 445,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 998,
+    "n": 1000,
+    "rate": 0.998,
+    "ci": [
+     0.9927370411104123,
+     0.9994513678975429
+    ]
+   },
+   "hold1": {
+    "k": 997,
+    "n": 1000,
+    "rate": 0.997,
+    "ci": [
+     0.9912168282105721,
+     0.9989792345945557
+    ],
+    "band": 10,
+    "k_ref": 998,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 997,
+    "n": 1000,
+    "rate": 0.997,
+    "ci": [
+     0.9912168282105721,
+     0.9989792345945557
+    ]
+   },
+   "held_minus_closed": -0.001,
+   "held_v_hold1": {
+    "both": 997,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 3,
+    "differ": 3,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 995,
+    "n": 1000,
+    "rate": 0.995,
+    "ci": [
+     0.9883488743952387,
+     0.9978624960042348
+    ]
+   },
+   "hold1": {
+    "k": 991,
+    "n": 1000,
+    "rate": 0.991,
+    "ci": [
+     0.982983992177176,
+     0.9952579934109885
+    ],
+    "band": 12,
+    "k_ref": 995,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 986,
+    "n": 1000,
+    "rate": 0.986,
+    "ci": [
+     0.9766377520234698,
+     0.9916425025505587
+    ]
+   },
+   "held_minus_closed": -0.009,
+   "held_v_hold1": {
+    "both": 979,
+    "held_only": 7,
+    "hold1_only": 12,
+    "neither": 2,
+    "differ": 21,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 840,
+    "n": 1000,
+    "rate": 0.84,
+    "ci": [
+     0.8159826014957384,
+     0.861415107465516
+    ]
+   },
+   "hold1": {
+    "k": 840,
+    "n": 1000,
+    "rate": 0.84,
+    "ci": [
+     0.8159826014957384,
+     0.861415107465516
+    ],
+    "band": 58,
+    "k_ref": 840,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 611,
+    "n": 1000,
+    "rate": 0.611,
+    "ci": [
+     0.5804130878059748,
+     0.6407373407078465
+    ]
+   },
+   "held_minus_closed": -0.229,
+   "held_v_hold1": {
+    "both": 611,
+    "held_only": 0,
+    "hold1_only": 229,
+    "neither": 160,
+    "differ": 385,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field_z",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (height: height script (always a candidate))"
+   ],
+   "closed": {
+    "k": 738,
+    "n": 1000,
+    "rate": 0.738,
+    "ci": [
+     0.709871862427285,
+     0.7643065338455931
+    ]
+   },
+   "hold1": {
+    "k": 762,
+    "n": 1000,
+    "rate": 0.762,
+    "ci": [
+     0.7346338110423086,
+     0.7873608940984228
+    ],
+    "band": 69,
+    "k_ref": 738,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 549,
+    "n": 1000,
+    "rate": 0.549,
+    "ci": [
+     0.5180298338358857,
+     0.5795951301026481
+    ]
+   },
+   "held_minus_closed": -0.189,
+   "held_v_hold1": {
+    "both": 549,
+    "held_only": 0,
+    "hold1_only": 213,
+    "neither": 238,
+    "differ": 449,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mirror",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 987 v best 1000)"
+   ],
+   "closed": {
+    "k": 10,
+    "n": 1000,
+    "rate": 0.01,
+    "ci": [
+     0.005440695309270557,
+     0.01830966530539216
+    ]
+   },
+   "hold1": {
+    "k": 6,
+    "n": 1000,
+    "rate": 0.006,
+    "ci": [
+     0.0027526315709082315,
+     0.013028344232445605
+    ],
+    "band": 16,
+    "k_ref": 10,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 7,
+    "n": 1000,
+    "rate": 0.007,
+    "ci": [
+     0.0033948250792319975,
+     0.01437849692694906
+    ]
+   },
+   "held_minus_closed": -0.003,
+   "held_v_hold1": {
+    "both": 3,
+    "held_only": 4,
+    "hold1_only": 3,
+    "neither": 990,
+    "differ": 735,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mirror",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 987 v best 1000)"
+   ],
+   "closed": {
+    "k": 987,
+    "n": 1000,
+    "rate": 0.987,
+    "ci": [
+     0.9778853478989854,
+     0.9923872528778702
+    ]
+   },
+   "hold1": {
+    "k": 984,
+    "n": 1000,
+    "rate": 0.984,
+    "ci": [
+     0.9741677180358003,
+     0.9901278441325737
+    ],
+    "band": 18,
+    "k_ref": 987,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 997,
+    "n": 1000,
+    "rate": 0.997,
+    "ci": [
+     0.9912168282105721,
+     0.9989792345945557
+    ]
+   },
+   "held_minus_closed": 0.01,
+   "held_v_hold1": {
+    "both": 982,
+    "held_only": 15,
+    "hold1_only": 2,
+    "neither": 1,
+    "differ": 18,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mirror",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 987 v best 1000)"
+   ],
+   "closed": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "hold1": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ],
+    "band": 10,
+    "k_ref": 0,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 0,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 1000,
+    "differ": 458,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mirror",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 987 v best 1000)"
+   ],
+   "closed": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "hold1": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ],
+    "band": 10,
+    "k_ref": 0,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 0,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 1000,
+    "differ": 192,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 998 v best 1000)"
+   ],
+   "closed": {
+    "k": 35,
+    "n": 1000,
+    "rate": 0.035,
+    "ci": [
+     0.025272112485012703,
+     0.0482869032003305
+    ]
+   },
+   "hold1": {
+    "k": 36,
+    "n": 1000,
+    "rate": 0.036,
+    "ci": [
+     0.026115418024352906,
+     0.0494359438638175
+    ],
+    "band": 29,
+    "k_ref": 35,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 38,
+    "n": 1000,
+    "rate": 0.038,
+    "ci": [
+     0.027808845539615407,
+     0.05172720875420944
+    ]
+   },
+   "held_minus_closed": 0.003,
+   "held_v_hold1": {
+    "both": 33,
+    "held_only": 5,
+    "hold1_only": 3,
+    "neither": 959,
+    "differ": 616,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 998 v best 1000)"
+   ],
+   "closed": {
+    "k": 998,
+    "n": 1000,
+    "rate": 0.998,
+    "ci": [
+     0.9927370411104123,
+     0.9994513678975429
+    ]
+   },
+   "hold1": {
+    "k": 998,
+    "n": 1000,
+    "rate": 0.998,
+    "ci": [
+     0.9927370411104123,
+     0.9994513678975429
+    ],
+    "band": 10,
+    "k_ref": 998,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 993,
+    "n": 1000,
+    "rate": 0.993,
+    "ci": [
+     0.9856215030730511,
+     0.996605174920768
+    ]
+   },
+   "held_minus_closed": -0.005,
+   "held_v_hold1": {
+    "both": 992,
+    "held_only": 1,
+    "hold1_only": 6,
+    "neither": 1,
+    "differ": 8,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 998 v best 1000)"
+   ],
+   "closed": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "hold1": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ],
+    "band": 10,
+    "k_ref": 0,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 0,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 1000,
+    "differ": 638,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_mark_edge",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 998 v best 1000)"
+   ],
+   "closed": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "hold1": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ],
+    "band": 10,
+    "k_ref": 0,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 0,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 1000,
+    "differ": 288,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field",
+   "strike": "strike_straight",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 990 v best 1000)"
+   ],
+   "closed": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "hold1": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ],
+    "band": 10,
+    "k_ref": 0,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 0,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 1000,
+    "differ": 675,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field",
+   "strike": "strike_flank",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 990 v best 1000)"
+   ],
+   "closed": {
+    "k": 990,
+    "n": 1000,
+    "rate": 0.99,
+    "ci": [
+     0.981690334694608,
+     0.9945593046907295
+    ]
+   },
+   "hold1": {
+    "k": 994,
+    "n": 1000,
+    "rate": 0.994,
+    "ci": [
+     0.9869716557675544,
+     0.9972473684290918
+    ],
+    "band": 16,
+    "k_ref": 990,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 983,
+    "n": 1000,
+    "rate": 0.983,
+    "ci": [
+     0.9729438156287651,
+     0.9893594003367818
+    ]
+   },
+   "held_minus_closed": -0.007,
+   "held_v_hold1": {
+    "both": 981,
+    "held_only": 2,
+    "hold1_only": 13,
+    "neither": 4,
+    "differ": 19,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field",
+   "strike": "strike_high",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 990 v best 1000)"
+   ],
+   "closed": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "hold1": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ],
+    "band": 10,
+    "k_ref": 0,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 0,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 1000,
+    "differ": 710,
+    "closest_differ": 1000
+   }
+  },
+  {
+   "guard": "guard_field",
+   "strike": "strike_low",
+   "roles": [
+    "teacher candidate (parent: parent within 50 games of the best: strike_flank 990 v best 1000)"
+   ],
+   "closed": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "hold1": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ],
+    "band": 10,
+    "k_ref": 0,
+    "status": "PASS"
+   },
+   "held": {
+    "k": 0,
+    "n": 1000,
+    "rate": 0.0,
+    "ci": [
+     0.0,
+     0.003826898586390522
+    ]
+   },
+   "held_minus_closed": 0.0,
+   "held_v_hold1": {
+    "both": 0,
+    "held_only": 0,
+    "hold1_only": 0,
+    "neither": 1000,
+    "differ": 291,
+    "closest_differ": 1000
+   }
+  }
+ ],
+ "machine": {
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "torch": "2.7.0+cu128",
+  "python": "3.11.18"
+ },
+ "code": {
+  "first": {
+   "commit": "0b3cf305108bc281f023c58356b6847e39ad1e54",
+   "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "changes": []
+ },
+ "effective_s": 152.65485382080078,
+ "cap_h": 0.15,
+ "teachers": {
+  "rule": "S/C: the maximin of the worst held-12 hold over the gated set (sweep._maximin: ties to the higher worst Wilson lower bound, then candidate order); M: per gated cell the highest held-12 hold (ties: candidate order); M is S when it gives the S teacher in every cell (spec section 2)",
+  "maximin": {
+   "guard": "guard_mark_edge_z",
+   "worst_strike": "strike_low",
+   "worst_k": 549,
+   "n": 1000,
+   "worst_ci_low": 0.5180298338358857
+  },
+  "per_cell": {
+   "strike_straight": {
+    "guard": "guard_mirror_z",
+    "k": 1000,
+    "n": 1000
+   },
+   "strike_flank": {
+    "guard": "guard_mirror_z",
+    "k": 1000,
+    "n": 1000
+   },
+   "strike_high": {
+    "guard": "guard_mirror_z",
+    "k": 637,
+    "n": 1000
+   },
+   "strike_low": {
+    "guard": "guard_mark_edge_z",
+    "k": 549,
+    "n": 1000
+   }
+  },
+  "m_is_s": false,
+  "worst_of": {
+   "guard_mirror_z": {
+    "strike": "strike_low",
+    "k": 545,
+    "n": 1000
+   },
+   "guard_mark_edge_z": {
+    "strike": "strike_low",
+    "k": 549,
+    "n": 1000
+   },
+   "guard_field_z": {
+    "strike": "strike_low",
+    "k": 549,
+    "n": 1000
+   },
+   "guard_mirror": {
+    "strike": "strike_high",
+    "k": 0,
+    "n": 1000
+   },
+   "guard_mark_edge": {
+    "strike": "strike_high",
+    "k": 0,
+    "n": 1000
+   },
+   "guard_field": {
+    "strike": "strike_straight",
+    "k": 0,
+    "n": 1000
+   }
+  },
+  "arms": {
+   "c2v1": "guard_mark_edge_z"
+  }
+ },
+ "of_record": true,
+ "complete": true
+}

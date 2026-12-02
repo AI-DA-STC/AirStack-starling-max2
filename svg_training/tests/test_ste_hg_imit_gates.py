@@ -82,10 +82,12 @@ def test_the_files_load_with_their_arm_size_rule_and_base(gates):
 def test_exactly_the_spec_fill_keys(gates):
     """Spec section 7 row 5: the FILL keys are the I epochs, the hidden sizes and the I caps (and the matrix pin of FILL
     step 1); nothing else is a FILL mark."""
+    after_step1 = [k for k in FILLS if k != "[teacher] matrix_sha256"]       # FILL step (1) done 2 Dec 2026 (HG-I.0)
+    assert len(after_step1) == len(FILLS) - 1
     for g in gates.values():
-        assert imitate.unfilled(g) == FILLS
+        assert imitate.unfilled(g) == after_step1
         text = FILES[g.arm].read_text()
-        assert len(re.findall(r'= "FILL_', text)) == len(FILLS)
+        assert len(re.findall(r'= "FILL_', text)) == len(after_step1)
 
 
 def test_the_files_share_one_template(gates):
@@ -95,7 +97,7 @@ def test_the_files_share_one_template(gates):
         d = json.loads(json.dumps(g.data))
         for k in ("arm", "size", "base_gates", "base_gates_sha256"):
             d["run"].pop(k)
-        d["teacher"].pop("rule"), d["teacher"].pop("matrix")
+        d["teacher"].pop("rule"), d["teacher"].pop("matrix"), d["teacher"].pop("matrix_sha256")   # per size since FILL step (1)
         d.pop("seeds"), d.pop("hg", None)
         d["videos"].pop("hard_cells"), d["controls"].pop("k6_strike"), d["controls"].pop("zero_hold_max_games", None)
         d["caps"].pop("pilot_gpu_h")

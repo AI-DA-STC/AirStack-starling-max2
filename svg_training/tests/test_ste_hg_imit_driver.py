@@ -384,10 +384,12 @@ def test_refusals(tmp_path):
 
 
 def test_the_real_files_refuse_until_filled(tmp_path):
-    """The committed I files carry FILL marks: the driver refuses them (the matrix pin first), on any device."""
+    """The committed I files carry FILL marks (FILL step (1), the matrix pin, done 2 Dec 2026; step (2) open): the
+    driver refuses a run of record on them, on any device, and nothing is written."""
     for arm in ("C", "S", "M"):
         assert driver.main(["--gates", str(IMIT / FILE_OF[arm]), "--run-dir", str(tmp_path / arm), "--cap-h", "0.1",
-                            "--device", "cpu", "--pilot"]) == driver.EXIT_REFUSED
+                            "--device", "cpu", "--seed-digit", "0"]) == driver.EXIT_REFUSED
+        assert not (tmp_path / arm).exists() or not any((tmp_path / arm).iterdir())
 
 
 @pytest.mark.parametrize("noise", [False, True])

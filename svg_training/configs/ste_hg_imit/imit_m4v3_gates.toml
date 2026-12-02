@@ -42,7 +42,7 @@ cap_check_every_ticks = 100
 # matrix file's. Its numbers are bars (scripts on L2.9's starts), never training data.
 rule = "M"
 matrix = "configs/ste_hg_imit/held12_matrix_4v3.json"
-matrix_sha256 = "FILL_after_HG-I.0"   # FILL step (1): B12x's run of record, committed byte for byte
+matrix_sha256 = "44ffd81a43ebbf6a13daed311e191d29174f6ed6fe02455ca68263667079a4c6"   # FILLED 2 Dec 2026 (step 1): HG-I.0's run of record (runs/2026-12-02_ste_hgi_matrix_4v3, every control PASS), committed byte for byte (host-free)
 
 [data]
 # Spec section 2 (PROPOSED; sizes checked by the I pilot): per round 8,192 training games for 2,400 ticks (games restart

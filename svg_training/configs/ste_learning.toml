@@ -153,3 +153,21 @@ phase_cap_gpu_h = 76.2    # PROPOSED (lead's cap, no owner limit (R71); spec sec
 "HG-I.5" = 0.5            # PROPOSED (lead's cap, no owner limit (R71); spec section 7: about 0.5): tier 2 cross-check
 "HG-I.6" = 1.0            # PROPOSED (lead's cap, no owner limit (R71); spec section 7: about 0.5-1.0): 3-D clips with real-time MP4s
 "HG-I.7" = 0.2            # PROPOSED (lead's cap, no owner limit (R71); spec section 7: about 0.1-0.2): re-render of the 2 Dec 3-D clips
+
+# L2.11 strike-dwell sweep (owner ruling R75, 2 Dec 2026: "yes run the strike dwell sweep first"; spec
+# ste_learning/drafts/L2_11_SPEC.md, frozen, builder item 5; the lead's decision under R71, no owner limit). One phase key
+# "L211" and this section, added with its test at step 0 before any GPU job. Each task line is a ceiling set once and
+# later only lowered; a run's own cap comes from the pilot (spec "Cap per N run") and must fit its line, else stop and
+# ask. Expected about 3.7 GPU-h. L1 stays the phase in work; an L2.11 launch is checked against this section.
+[budget_l211]
+phases = ["L211"]          # PROPOSED (lead's decision, spec builder item 5): one phase key for the L2.11 task
+closed = false             # PROPOSED (lead's decision, spec builder item 5): open for the pilot, N1-REPRO, the three runs and the clips
+phase_cap_gpu_h = 7.1      # PROPOSED (lead's cap, no owner limit (R71); spec builder item 5): the sum of the six task lines below
+
+[budget_l211.task_cap_gpu_h]
+"L2.11.0" = 0.5            # PROPOSED (lead's cap, no owner limit (R71); spec table: N1-REPRO expected 0.19, L2.9's same job 671 s): N1-REPRO, the merged build replays L2.9's r2v1, r3v2, r4v3 batches
+"L2.11.1" = 0.2            # PROPOSED (lead's cap, no owner limit (R71); spec table: expected 0.05, L2.9's pilot 154 s): pilot at N = 40, all 15 sizes at 72 cells
+"L2.11.2" = 1.8            # PROPOSED (lead's cap, no owner limit (R71); spec "Cap per N run": 45,000 batch-ticks at L2.9's filled table, 1.71 h): the N = 40 run
+"L2.11.3" = 1.8            # PROPOSED (lead's cap, no owner limit (R71); spec "Cap per N run", as L2.11.2): the N = 20 run
+"L2.11.4" = 1.8            # PROPOSED (lead's cap, no owner limit (R71); spec "Cap per N run", as L2.11.2): the N = 10 run
+"L2.11.5" = 1.0            # PROPOSED (lead's cap, no owner limit (R71); spec table: 0.26 replays + about 0.2 render, UNVERIFIED): 3-D replays (r4v3 of the N = 20 run and of T123) and render, real-time MP4

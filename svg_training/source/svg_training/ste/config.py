@@ -62,6 +62,10 @@ TASK_IDS: dict[str, tuple[str, ...]] = {
     # HG-I.5 tier 2, HG-I.6 3-D clips, HG-I.7 the re-render of the 2 Dec 3-D clips.
     "HG": ("HG.0", "HG.1", "HG.2", "HG.3", "HG.4", "HG.5", "HG-I.0", "HG-I.P-I", "HG-I.P-F", "HG-I.1", "HG-I.2",
            "HG-I.3", "HG-I.4", "HG-I.5", "HG-I.6", "HG-I.7"),
+    # L2.11 strike-dwell sweep (R75; spec ste_learning/drafts/L2_11_SPEC.md builder item 5, the lead's decision): one phase
+    # key and one budget section, [budget_l211]. L2.11.0 N1-REPRO, L2.11.1 pilot, L2.11.2-4 the N = 40, 20, 10 runs,
+    # L2.11.5 the 3-D clips. Whole IDs: "L2.11.2" is this phase's, not L2's (phase_of never takes a prefix).
+    "L211": ("L2.11.0", "L2.11.1", "L2.11.2", "L2.11.3", "L2.11.4", "L2.11.5"),
 }
 BUDGET_PHASES: tuple[str, ...] = ("L0",)    # the phases [budget] covers (its first name, kept for the L0 tools)
 _FIRST_BUDGET = "budget"

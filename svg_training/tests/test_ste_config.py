@@ -75,6 +75,11 @@ HG_TASK_CAP_GPU_H = {"HG.0": 1.0, "HG.1": 16.0, "HG.2": 6.0, "HG.3": 1.0, "HG.4"
 HG_I_TASK_CAP_GPU_H = {"HG-I.0": 0.5, "HG-I.P-I": 5.5, "HG-I.P-F": 1.5, "HG-I.1": 24.0, "HG-I.2": 6.5, "HG-I.3": 8.0,
                        "HG-I.4": 0.5, "HG-I.5": 0.5, "HG-I.6": 1.0, "HG-I.7": 0.2}
 HG_CAP_GPU_H = 76.2      # HG 28.0 + HG-I 48.2 (2 Dec: HG-I.P-I 1.5 -> 5.5, HG-I.1 5.0 -> 24.0); crosses the HG-I spec's 25 GPU-h notice line (owner told 2 Dec)
+# L2.11 strike-dwell sweep (R75; spec ste_learning/drafts/L2_11_SPEC.md builder item 5, the lead's decision): one phase key
+# "L211" and one section [budget_l211] after [budget_hg]; task lines PROPOSED, section cap 7.1 GPU-h (lead's cap, no
+# owner limit, R71). The lines are ceilings set once; later they are only lowered (this dict follows in the same commit).
+L211_TASK_CAP_GPU_H = {"L2.11.0": 0.5, "L2.11.1": 0.2, "L2.11.2": 1.8, "L2.11.3": 1.8, "L2.11.4": 1.8, "L2.11.5": 1.0}
+L211_CAP_GPU_H = 7.1
 
 GOOD = SETTINGS_FILE.read_text()
 
@@ -118,7 +123,7 @@ def test_committed_file_loads_with_the_plans_numbers():
 def test_l01_holds_process_settings_only():
     """No game section here (L0.8 created configs/ste_game.toml; L0.9 added [tag] there)."""
     assert set(tomllib.loads(GOOD)) == {"track", "budget", "budget_l1_l2", "budget_l3_l4_l5_l6", "budget_ls",
-                                        "budget_hg"}
+                                        "budget_hg", "budget_l211"}   # L2.11 (2 Dec 2026): [budget_l211] added
     assert [f.name for f in dataclasses.fields(SteLearningCfg)] == ["track", "budget", "later_budgets"]
 
 
@@ -142,7 +147,8 @@ def test_the_l1_and_l2_budget_of_gate_g0():
     assert cfg.budget_of("L2.1") is later and cfg.cap_gpu_h("L2.1") == 0.0 and phase_of("L2.1") == "L2"   # CPU screen
     assert cfg.budget_of("L2.7") is later and cfg.cap_gpu_h("L2.7") == 1.2 and phase_of("L2.7") == "L2"   # R68 ratio test
     assert cfg.budget_in_work() is later and cfg.budgets() == (cfg.budget, later, cfg.later_budgets[1],
-                                                               cfg.later_budgets[2], cfg.later_budgets[3])
+                                                               cfg.later_budgets[2], cfg.later_budgets[3],
+                                                               cfg.later_budgets[4])   # L2.11: [budget_l211] last
     assert cfg.budget_of("L1.9") is later and cfg.budget_of("L0.12") is cfg.budget
     assert cfg.cap_gpu_h("L1.9") == 1.6 and cfg.cap_gpu_h("L1.3") == 0.0 and cfg.cap_gpu_h("L0.12") == 13.0
     assert cfg.budget.cap_gpu_h("L0.11") == 0.5                                 # L0's caps stay readable
@@ -552,8 +558,8 @@ def test_every_value_line_carries_a_status_label_and_source():
     assert len(lines) == leaves(tomllib.loads(GOOD)) == (4 + len(L0_TASK_CAP_GPU_H) + 3 + len(L1_TASK_CAP_GPU_H)
                                                         + len(L2_TASK_CAP_GPU_H) + 3 + len(L3_L6_TASK_CAP_GPU_H)
                                                         + 3 + len(LS1_TASK_CAP_GPU_H) + 3 + len(HG_TASK_CAP_GPU_H)
-                                                        + len(HG_I_TASK_CAP_GPU_H))
-    assert unlabelled(GOOD) == []
+                                                        + len(HG_I_TASK_CAP_GPU_H) + 3 + len(L211_TASK_CAP_GPU_H))
+    assert unlabelled(GOOD) == []                                                   # L2.11: + [budget_l211]'s 3 + 6
 
 
 def test_the_label_check_fails_a_line_without_a_label():
@@ -681,10 +687,35 @@ def test_the_hg_budget():
     assert cfg.budget_of("HG-I.1") is hg and cfg.cap_gpu_h("HG-I.P-I") == 5.5 and phase_of("HG-I.7") == "HG"
     assert [b.section for b in cfg.later_budgets[:3]] == ["budget_l1_l2", "budget_l3_l4_l5_l6", "budget_ls"]
     assert cfg.track.phase == "L1" and cfg.budget_in_work().section == "budget_l1_l2"
-    lines = GOOD.split("[budget_hg]", 1)[1].splitlines()
+    lines = GOOD.split("[budget_hg]", 1)[1].split("[budget_l211]", 1)[0].splitlines()   # L2.11: [budget_hg] alone
     caps = [x for x in lines if x.startswith(('"HG.', '"HG-I.', "phase_cap_gpu_h"))]
     assert len(caps) == 17 and all("lead's cap, no owner limit (R71)" in x for x in caps), caps
     for unknown in ("HG.6", "HG", "HG1.0", "HG-I.8", "HG-I"):
+        with pytest.raises(KeyError, match=re.escape(unknown)):
+            cfg.budget_of(unknown)
+
+
+def test_the_l211_budget():
+    """[budget_l211] (spec ste_learning/drafts/L2_11_SPEC.md builder item 5, the lead's decision under R71): phase key
+    "L211" with L2.11.0 N1-REPRO, L2.11.1 pilot, L2.11.2-4 the N = 40, 20, 10 runs and L2.11.5 the 3-D clips; open; the
+    section cap 7.1 = the task lines' sum; appended after [budget_hg], so the earlier later sections keep their indices;
+    L1 stays the phase in work. Task IDs are whole IDs: "L2.11.2" is in phase L211, not L2 (phase_of never takes a prefix)."""
+    cfg, _ = load_ste_learning()
+    dwell = cfg.later_budgets[4]
+    assert dwell == BudgetCfg(section="budget_l211", phases=("L211",), closed=False, phase_cap_gpu_h=L211_CAP_GPU_H,
+                              task_cap_gpu_h=tuple(L211_TASK_CAP_GPU_H.items()))
+    assert TASK_IDS["L211"] == tuple(L211_TASK_CAP_GPU_H) == tuple(f"L2.11.{i}" for i in range(6))
+    assert list(tomllib.loads(GOOD)["budget_l211"]["task_cap_gpu_h"]) == list(TASK_IDS["L211"])  # the file's order
+    assert dwell.task_caps_total_gpu_h() == dwell.phase_cap_gpu_h == 7.1                         # added in decimal
+    assert phase_of("L2.11.2") == "L211" and cfg.budget_of("L2.11.2") is dwell and cfg.cap_gpu_h("L2.11.2") == 1.8
+    assert cfg.cap_gpu_h("L2.11.0") == 0.5 and cfg.cap_gpu_h("L2.11.1") == 0.2 and cfg.cap_gpu_h("L2.11.5") == 1.0
+    assert [b.section for b in cfg.later_budgets[:4]] == ["budget_l1_l2", "budget_l3_l4_l5_l6", "budget_ls", "budget_hg"]
+    assert cfg.track.phase == "L1" and cfg.budget_in_work().section == "budget_l1_l2"
+    assert list(tomllib.loads(GOOD))[-1] == "budget_l211"                                         # after [budget_hg]
+    lines = GOOD.split("[budget_l211]", 1)[1].splitlines()
+    caps = [x for x in lines if x.startswith(('"L2.11.', "phase_cap_gpu_h"))]
+    assert len(caps) == 7 and all("lead's cap, no owner limit (R71)" in x for x in caps), caps
+    for unknown in ("L2.11", "L2.11.6", "L211", "L2.11.0.1"):
         with pytest.raises(KeyError, match=re.escape(unknown)):
             cfg.budget_of(unknown)
 

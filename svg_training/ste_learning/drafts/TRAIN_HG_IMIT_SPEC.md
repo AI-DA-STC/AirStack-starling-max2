@@ -1,11 +1,14 @@
-INTERNAL · spec of ruling R73 option 1 (the Guard team first copies the height scripts, then trains further), written before any of its runs · DRAFT by the architect (Opus 5.5), CPU reading only, 2 Dec 2026; review round 1 applied (table at the end), not frozen · links: [TRAIN_HG_SPEC.md](TRAIN_HG_SPEC.md) (§3-§22, reused here), [HG_DECISION6.md](HG_DECISION6.md), [record HG run 0](../../records/2026-12-02_ste_hg_run0_record.md), [record L2.9](../../records/2026-12-02_ste_l29_ratio_noise_record.md), [record LS1.1/LS1.2](../../records/2026-11-26_ste_ls1_distil_read_record.md), [record LS1-R](../../records/2026-11-30_ste_ls1r_build_1p15_record.md), [LS1_REDESIGN.md](LS1_REDESIGN.md), [DISCUSSION](../DISCUSSION_2026-11-19_20.md) R70-R73
+INTERNAL · spec of ruling R73 option 1 (the Guard team first copies the height scripts, then trains further), written before any of its runs · DRAFT by the architect (Opus 5.5), CPU reading only, 2 Dec 2026; review rounds 1 and 2 applied (tables at the end), the lead's decisions of 2 Dec 2026 written in, not frozen · links: [TRAIN_HG_SPEC.md](TRAIN_HG_SPEC.md) (§3-§22, reused here), [HG_DECISION6.md](HG_DECISION6.md), [record HG run 0](../../records/2026-12-02_ste_hg_run0_record.md), [record L2.9](../../records/2026-12-02_ste_l29_ratio_noise_record.md), [record LS1.1/LS1.2](../../records/2026-11-26_ste_ls1_distil_read_record.md), [record LS1-R](../../records/2026-11-30_ste_ls1r_build_1p15_record.md), [LS1_REDESIGN.md](LS1_REDESIGN.md), [DISCUSSION](../DISCUSSION_2026-11-19_20.md) R70-R73
 
 # Route 1 height guard, imitation then fine-tune (R73 option 1): spec
 
-**Status: DRAFT v2, 2 Dec 2026.** Written on branch `hg-imit` (from `development` `2ad0d4b6`). Nothing built, launched
-or run. Review round 1 done: the advisor's read (an Opus agent briefed with the full context, not the built-in tool,
-R70 session rules; verdict GO WITH CHANGES) and one Sonnet review (numbers and sources, then completeness); every
-point answered in "Review round 1" at the end. Next: the lead's review, then FROZEN for the build. Labels: FIXED (a
+**Status: DRAFT v3, for the lead's freeze, 2 Dec 2026.** Written on branch `hg-imit` (from `development` `2ad0d4b6`).
+Nothing of this spec launched or run; B-V1 (the real-time 3-D MP4s) is built and merged on `development` (`e43c8dfe`,
+§6, §7). Review round 1: the advisor's read (an Opus agent briefed with the full context, not the built-in tool, R70
+session rules; verdict GO WITH CHANGES) and one Sonnet review. Review round 2 (decision-changing spec, so two
+reviewers, R22 "scaled"; lead's decision 3): a numbers/sources review and a completeness review of v2. The lead's
+decisions of 2 Dec 2026 (C's deciding gate, MP4s in git, caps, the F guards, the video end hold) are written in. Every
+point is answered in the two review tables at the end. Next: the lead's freeze, then the build. Labels: FIXED (a
 ruling or the code), MEASURED (a record or a committed file), PROPOSED (with a reason), OPEN (the lead's or the
 owner's, named), UNVERIFIED (not checked). Paths are from `svg_training/`. Training simulator, tier 1 (fast engine,
 Starling layer on, position noise on), the blocking game, unless said; observed in the training simulator only;
@@ -15,8 +18,9 @@ hold ≥ 0.50); in prose this spec says "hold the zone" (STANDARDS §2).
 ## Plain summary (for the owner)
 1. Run 0 failed because the trained Guard team never once saw a hold in training (0 holds in 56.9 million ended
    training games over all 11 logged jobs), so it never learned what a hold looks like. This plan starts it from a copy
-   of the hand-written height scripts instead, which already hold many games, so holds happen in training from about
-   the seventh update on (every training game starts at the same moment and a hold takes the full 120 s).
+   of the hand-written height scripts instead, which already hold many games, so holds happen in training from the
+   seventh update on (every training game starts at the same moment and a hold takes the full 120 s; at 4v3 about
+   6,400 holds over the pool in the first 120 s of games, all arriving in update 7, then in bursts).
 2. Step I (copy): the Guard network learns to give the script's command at each 0.6 s decision. It must play as well as
    the script does at that 0.6 s rate before anything else runs (2v1: 637 and 545 of 1,000 in the two hard cells).
    This step is run and read first, before the practice step is even built.
@@ -25,11 +29,13 @@ hold ≥ 0.50); in prose this spec says "hold the zone" (STANDARDS §2).
    toward the script fades out by a quarter of the run).
 4. 2v1 is the control (the scripts already hold the zone there; the control asks "no drop"); 4v3 is the question: does
    practice lift the copy to "defended" (at least 531 of 1,000 against every Strike script at once), where no script
-   gets (best 122 at 0.6 s)?
+   gets (best measured 122 at 0.6 s)?
 5. Plainly: "defended" at 4v3 is unlikely. The likeliest results are "the copy keeps the script's level, practice adds
-   nothing" or "practice helped, short of 'defended'"; the plan reads both as results, written down now.
-6. Estimate about 18 GPU-h, about 22 with every follow-up seed (no owner limit, R71); every 3-D clip also gets the
-   full game as a real-time MP4, and the four 3-D clips of 2 Dec are re-rendered that way (R73).
+   nothing" (KEEP-ONLY) or "practice helped, short of 'defended'" (PARTIAL at the first test run, then "helped" at
+   three seeds); the plan reads each as a result, with its next step, written down now.
+6. Estimate about 18 GPU-h, about 21-22 with every follow-up seed (no owner limit, R71); every 3-D clip also gets the
+   full game as a real-time MP4 (committed to git, the last frame held 2 s so the result can be read), and the 3-D
+   clips of 2 Dec are re-rendered that way (R73).
 
 ## 1. Question and scope
 **Question.** At 4v3 (the training size, `TRAIN_SIZES`, TRAIN_HG_SPEC §3) does a route 1 Guard team (velocity
@@ -42,7 +48,7 @@ drop below its held-12 no-drop line.
 **Scope (FIXED unless marked).**
 - Tier 1, position noise on (R70 (1); game `configs/ste_l2/blocking_1p15_noise.toml`, sha256 `6c784001…`, TRAIN_HG_SPEC
   §5), the blocking game, tag off (R68, R69), 120 s clock.
-- Observation v0.1 (71 numbers, true state; `core/observations.py:16-18`; TRAIN_HG_SPEC §5 and test T7): the copy and the
+- Observation v0.1 (71 numbers, true state; `core/observations.py:18-19`; TRAIN_HG_SPEC §5 and test T7): the copy and the
   teacher read the same tensor. Decision rate 0.6 s (`ste/exploit.py:936` `HeldPlayer`, hold 12), as run 0.
 - Opponents: the gated pool of TRAIN_HG_SPEC §4 (2v1 straight, flank, high, low; 4v3 those plus sacrifice, converge),
   uniform; strike_late_low and strike_late_high held out of data and training, scored as an INFO line (decision 3A).
@@ -58,9 +64,13 @@ cells) and 122 to 883 (4v3, guard_mark_edge_z), `configs/ste_hg/held12_*.json`. 
 in a share of its training games, so the win-only reward carries information. **When the first hold can occur
 (FIXED by the code):** every training game starts at tick 0 together and `DecisionEnv` restarts only games that have
 ended, with no stagger (`ste/exploit_train.py:70-150`); an update is 32 decisions × 12 ticks = 384 ticks, so no hold
-can end before update 7 (2,400 / 384 = 6.25 updates). The advisor's estimate for S's weakest cell (strike_straight,
-1/6 of 16,384 games, held-12 share 0.122) is about 150-270 holds an update from then on (PROPOSED, not MEASURED; the
-F pilot logs it).
+can end before update 7 (2,400 / 384 = 6.25 updates). **How many (PROPOSED arithmetic, not MEASURED; the F pilot logs
+it):** at the held-12 shares with mean actions, S's weakest cell (strike_straight, 1/6 of 16,384 games, share 0.122)
+gives about 16,384 / 6 × 0.122 ≈ 330 holds per game length (6.25 updates), and the whole 4v3 pool (shares 0.122, 0.514,
+0.251, 0.215, 0.374, 0.883, sum 2.359) about 6,400. They arrive in bursts, not spread evenly: the first game length's
+holds all end in update 7 (the games started together); later bursts spread as games that ended early (reaches)
+restart at their own ticks. Averaged, about 53 holds an update in strike_straight and about 1,000 over the pool. Sampled
+actions at σ_F lower these (§4's σ rule bounds by how much).
 
 ## 2. Teacher
 **Candidates (PROPOSED; one candidate set for every arm).** The three height scripts guard_mirror_z, guard_mark_edge_z,
@@ -95,7 +105,7 @@ the scoring starts, as B12 and L2.9), never training data.
 
 - **One BEST is not enough at 4v3, and the mixture has a known catch.** The observation does not name the Strike
   script. The copy (a memoryless MLP) can tell Strike scripts apart only from what it sees: the Strike drones' relative
-  positions and velocities (slot fields 0-5, `core/observations.py:17`) and the time left. strike_sacrifice differs
+  positions and velocities (slot fields 0-5, `core/observations.py:18`) and the time left. strike_sacrifice differs
   from strike_straight from the first tick (Strike 0 flies at a Guard drone, the others circle,
   `opponents/scripted.py:382`); strike_high and strike_low differ by height. Where two Strike scripts look alike to the
   copy, the M labels conflict and a squared-error fit learns their average, weighted by the label shares: sacrifice is
@@ -188,9 +198,13 @@ teacher's games (DART).
   difference of two independent 1,000-game draws; floor 0.05, run 0's margin). For scale (p from the committed held-12
   lines): 2v1 50, 50, 65, 67; 4v3 S 50, 68, 59, 56, 65, 50. A perfect copy fails a cell with probability about 0.0013
   or less (normal approximation, one-sided), an arm of 6 cells about 0.008 or less. One-sided: a copy above its
-  teacher passes. **C only, in addition:** the copy's worst gated cell ≥ the C no-drop line, 515 of 1,000 (§5: the
-  control's binding gate; a perfect copy at 0.545 fails this about 0.027 of the time, binomial, computed for this
-  spec).
+  teacher passes. **Why 3 SD here and 3.5 SD in TRAIN_HG_SPEC §11:** §11's 3.5 SD is the band of a job-stopping
+  control (K1-r, K6: a failure is terminal for the job and a narrow band buys nothing); gate I is a gate with one
+  announced fix round, where a wider band would let a worse copy through (at 3.5 SD S's band against strike_flank
+  would be 79 games, not 68). The cost, 0.008 a 6-cell arm, is accepted and stated. **C only, in addition
+  (lead's decision, 2 Dec 2026):** the copy's worst gated cell ≥ the C no-drop line, 515 of 1,000 (§5: the control's
+  deciding gate, computed by code, `exploit.hg_no_drop_line`; a perfect copy at 0.545 fails this about 0.027 of the
+  time, binomial, computed for this spec).
 - What the band allows, stated: with the 50-game floor, S's copy may hold 72 against strike_straight where its teacher
   holds 122 and still pass. The fine-tune is therefore compared with the better of the copy and the teacher (§5), so a
   weak copy cannot make an imitation-only gain look like RL.
@@ -202,10 +216,18 @@ teacher's games (DART).
   where in the game the copy's command leaves the teacher's, by the stored decision states), then **one announced fix
   round** (the LS1 rule, R47): it may change the data sizes, the rounds and β, the epochs and learning rates, and the
   network's hidden sizes (then the fine-tune's hidden sizes change with it, announced: a recipe change from L5.1's); it
-  may not change the inputs, the labels, the teacher, `TOL` or the read starts. The second read uses the same gate-I
-  read starts (171501): a repeated look at one gate that does not move, stated in the record. A second FAIL is final for
-  that arm. C (2v1) FAIL final → every arm stops (the pipeline cannot copy even where the scripts hold the zone) and the
-  owner hears.
+  may not change the inputs, the labels, the teacher, `TOL` or the gate. A changed recipe value is a new version of the
+  arm's I gate file (FILL values changed, new sha256, committed and announced before the second read); every later
+  seed of that arm uses that version. The second read plays **fresh starts, 171606** (pre-registered here): the
+  diagnosis looked at the first read's games on 171501, so a re-read on those starts would lean toward passing. A
+  second FAIL is final for that arm. C (2v1) FAIL final → every arm stops (the pipeline cannot copy even where the
+  scripts hold the zone) and the owner hears.
+- **Gate I is read per seed; the fix round is the run 0 seed's only.** Every F seed starts from its own copy (§5), so
+  each seed's I job ends in its own gate I read (on 171501, the arm's I gate file of record). The run 0 seed (s = 0)
+  sets the recipe: its FAIL leads to the diagnosis and the one fix round above. Seeds 9 and 1-3 reuse the frozen I file
+  and recipe with no fix round: a seed whose copy fails gate I is a seed FAIL "copy failed"; its F job does not run;
+  at a main seed (1-3) it counts as a failing seed in the 2 of 3 (§5); at the follow-up seed (9) the arm word is
+  "copy failed at the follow-up" and the arm stops (§5, reported as rule 2's arm stop).
 
 ## 4. Fine-tune stage (F)
 **Start (PROPOSED).** The learner (`ste/exploit_train.Learner`, the velocity route, `exploit_train.py:213-237`) is
@@ -214,7 +236,7 @@ same seed's I job; its gate I PASS checked by code from its `results.json`, its 
 network from the F seed, and log-std = ln σ_F on every axis. A test pins that the loaded learner's mean actions equal
 the copy's on stored observations (within 1e-6) before update 1.
 
-**Two things stay frozen for the whole fine-tune (W, A and after):**
+**Two things stay frozen for the whole fine-tune (W, A and after; confirmed by the lead, 2 Dec 2026):**
 - **The log-std, at ln σ_F on all four axes** (`frozen_log_std_axes` = all four; the recipe freezes yaw only,
   `exploit_train.py:229-232`, with entropy 0). If σ grew, training holds would thin out and run 0's situation return.
 - **The observation scaler.** `MaskedIPPO` updates it on its live rows in epoch 0 of every update
@@ -226,11 +248,14 @@ the copy's on stored observations (within 1e-6) before update 1.
 **Exploration noise σ_F (PROPOSED rule, filled per arm from the F pilot).** Training rollouts sample the Gaussian;
 scoring uses mean actions. A copy that holds only with mean actions would again see no holds in training. Rule: of
 σ ∈ {0.20 (the recipe's ln σ = −1.6), 0.10, 0.05}, the largest whose stochastic copy (the arm's pilot copy, sampled,
-held 12, 1,000 games a cell on the pilot read starts 171603) keeps its worst gated cell within `TOL` of the mean-action
-copy's in the same batch (`TOL` as gate I, p = the mean-action copy's share in its worst cell). **Fallback:** if none
-does, σ = 0.02 under the same test; if that fails too, the arm stops before F, read "the copy holds only with mean
-actions" (decision table). Filled before any F run. Risk stated: a small σ_F and PPO's ratio clip limit how far the
-mean can move per update, so KEEP-ONLY (§5) is a real outcome.
+held 12, 1,000 games a cell on the pilot read starts 171603) holds, **in every gated cell**, at least the mean-action
+copy's count in the same batch minus `TOL` (gate I's cell rule; `TOL` with p = the mean-action copy's share in that
+cell). **Fallback:** if none does, σ = 0.02 under the same test; if that fails too, the arm stops before F, read "the
+copy holds only with mean actions" (decision table). Filled before any F run. **Limit, stated:** σ_F is set on the
+pilot copy and applied to every seed's own copy. Per seed, INFO and no extra games: during W (actor frozen, sampled at
+σ_F) each F job logs the training hold share per gated cell and flags any cell more than `TOL` (per 1,000) below its
+copy's gate I count; a flag is read beside FORGOT, it stops nothing. Risk stated: a small σ_F and PPO's ratio clip
+limit how far the mean can move per update, so KEEP-ONLY (§5) is a real outcome.
 
 **Optimizer (FIXED by skrl, so B-F1 changes it).** skrl 2.1.0 IPPO builds one Adam over the policy and value
 parameters together (`skrl/multi_agents/torch/ippo/ippo.py:139-147`) and clips the gradient norm (0.5) over both at
@@ -254,7 +279,7 @@ variance at the end of W.
 (PIRLNav's ramp; PROPOSED length), then stays at 3e-4 (L5.1's recipe, `configs/ste_l3/velocity_gates.toml`). The ramp
 is inside the 176 actor updates (actor updates u = 1..176 are counted after W; the ramp is u = 1..10).
 
-**Guard against forgetting: a pull toward the teacher that fades (chosen).** The PPO loss gains
+**Guard against forgetting: a pull toward the teacher that fades (chosen; U_λ = 44 confirmed by the lead, 2 Dec 2026).** The PPO loss gains
 λ_u · mean over live decision rows of ‖μ_θ(s) − a_teacher(s)‖², with a_teacher(s) the arm's teacher's command on the
 rollout's own decision states (computed in the environment at each decision and stored with the rollout; for M the
 teacher follows each game's pool draw), λ_u = λ0 · max(0, 1 − u / U_λ) over actor updates u, **U_λ = 44** (a quarter
@@ -305,17 +330,30 @@ L5.1's recipe as copied into `configs/ste_hg/route1_<size>_gates.toml` (16,384 g
 mini-batches, γ 0.99, λ 0.95, entropy 0, value loss 2.5, clips 0.2 / 0.2 / 0.5, `mask_absent`).
 
 ## 5. Gates (written now; frozen with the post-FILL sha256 before the first run of record they gate; never moved)
-Two gate files per size: the I file (gate I, frozen before the I runs of record) and the F file (F run 0 and the main
-gates, frozen before F run 0). Every rule below is written now; only the FILL values wait for the pilots.
+**Two gate files per arm** (review round 2: the FILL values are per arm, so the files are too): the I file
+`configs/ste_hg_imit/imit_<arm>_gates.toml` (gate I, frozen before the arm's I runs of record) and the F file
+`configs/ste_hg_imit/finetune_<arm>_gates.toml` (F run 0 and the main gates, frozen before F run 0), `<arm>` ∈ {`c2v1`,
+`s4v3`, `m4v3`}; each file has its own sha256, pinned in its runs. S and M share the 4v3 rules and the 4v3 matrix file,
+not the FILL values (σ_F, `U_W`, λ0, epochs, hidden sizes, the "helped required" flag). If M is S (§2), no M files are
+written. Every rule below is written now; only the FILL values wait for the pilots.
+
+**Every job class reads a gate file the R70 scan covers** (R70 point 1: noise on in every run with a gate file;
+`ste/noise_rule.scan_gate_files` scans every `*gates*.toml` under `configs/`, so the new folder is scanned with no new
+code; B-G1's test pins that it is). HG-I.0 (the B12x matrix) reads the frozen `configs/ste_hg/route1_<size>_gates.toml`
+as B12 did; the I pilot, the DAgger collection games and the I runs read the arm's I file; the F pilot (its σ check, W
+curve, λ0 reading and its naive and pull-only arms) and the F runs read the arm's F file (a pilot runs on the pre-FILL
+file under its `[pilot]` keys, as run 0's pilot did); tier 2 per B9. The 3-D clip and re-render jobs play no game (they
+draw stored trajectories of noise-on games). Every game of every job is noise-on; any noiseless play is INFO only and
+labelled; unit tests stay noiseless.
 
 **Seeds (PROPOSED; the block 171xxx is unused under `configs/`, `source/`, `scripts/`, `tests/`, `ste_learning/` and
 `records/`, checked by a word-bounded grep 2 Dec 2026).** Arm digit a: 1 = C (2v1), 2 = S (4v3), 3 = M (4v3). Seed
-digit s: 0 = the F run 0 seed, 9 = its follow-up, 1-3 = the main seeds. Each F seed starts from its own copy (its own I
-job), so a seed replicates the whole method.
+digit s: 0 = the F run 0 seed, 9 = its follow-up (S and M only, below), 1-3 = the main seeds. Each F seed starts from
+its own copy (its own I job and gate I read, §3), so a seed replicates the whole method.
 
 | Use | Seed |
 |---|---|
-| I data (starts, schedule, β draw, validation split, sampled-action noise) | `1711as` (e.g. C run 0 171110, follow-up 171119, main 171111-171113) |
+| I data (starts, schedule, β draw, validation split, sampled-action noise) | `1711as` (e.g. S run 0 171120, follow-up 171129, main 171121-171123) |
 | I fit | `1712as` |
 | F training (network init, action noise) | `1713as` |
 | F pool draw | `1714as` |
@@ -325,13 +363,16 @@ job), so a seed replicates the whole method.
 | I pilot data / I pilot fit | 171601 / 171602 |
 | Pilot read starts (size choice, pilot gate I, σ check, pilot arm reads) | 171603 |
 | F pilot training (init, action noise; the same for its three arms, so they are paired on init) / F pilot pool draw | 171604 / 171605 |
-| Spare (announced if used) | 171606-171609 |
+| Gate I second read after the fix round (§3; one set per size) | 171606 |
+| Spare (announced if used) | 171607-171609 |
 | Curve (256 games every 10 updates) | 171901 |
 | Clips | 171951 |
 | Scoring | L2.9's starts (seed 110000, reference files `configs/ste_hg/l29_r<size>_reference.npz`), main runs and controls only |
 
-A test (as `tests/test_ste_hg_shaped_gates.py` for 1704xx) checks the block stays unused elsewhere and that no seed of
-the files equals another or 110000.
+A new test in B-G1 (`tests/test_ste_hg_imit_gates.py`; the pattern of `tests/test_ste_hg_shaped_gates.py` for 1704xx)
+checks that the block stays unused outside the spec and the new files, that no seed of the files equals another or
+110000, and that the start files of the I data, the gate I reads (171501, 171606), the F run 0 reads (171502), the
+pilot reads (171603) and L2.9's scoring starts all have different sha256.
 
 **F run 0, per arm (C, S, M): does F keep the copy and beat both the copy and its teacher?** One seed per arm (s = 0),
 from its copy; reads at actor updates [10, 44, 88, 132, 176] (the first read after the ramp; then TRAIN_HG_SPEC §21
@@ -341,36 +382,67 @@ cell. `W_F`, `W_I`, `W_T` = the worst gated-cell hold of each in that read (for 
 cell's own teacher); `B` = max(`W_I`, `W_T`). `TOL` as gate I with p = the share in the cell of the player compared
 (`W_I`'s for FORGOT, `B`'s for PASS).
 
-| Seed result | Rule |
+**Seed words** (one per F run 0 seed; checked in this order at each read):
+
+| Seed word | Rule |
 |---|---|
 | FORGOT (stop) | at any read, `W_F` < `W_I` − `TOL` |
 | PASS (stop: run 0 asks only "does it learn") | at the first read with `W_F` ≥ `B` + `TOL` (a gain beyond the band over the better of copy and teacher) and no FORGOT before |
-| KEEP-ONLY (stop) | at the half read (88, 44 updates after the pull reached 0), `W_F` ≤ `B` (no gain at all, point estimates); or the final read reached with neither PASS nor FORGOT |
+| KEEP-ONLY at the half read (stop) | at read 88 (44 updates after the pull reached 0), `W_F` ≤ `B` (no gain at all, point estimates) |
+| PARTIAL (at the final read) | read 176 reached with no PASS or FORGOT, and the 95 % Newcombe interval (hybrid score, unpaired) of `W_F`'s share − `B`'s share has its lower bound above 0: a gain shown, short of the PASS band |
+| KEEP-ONLY at the final read | read 176 reached with no PASS, PARTIAL or FORGOT: no gain shown |
 
-Arm verdict: first seed PASS → arm PASS; otherwise arm INCONCLUSIVE and the follow-up seed (s = 9, its own copy) runs
-on the same rules; its result is the arm's (TRAIN_HG_SPEC §8 pattern, VALIDATION_QC §0 rules 5 and 6). The driver's
-cap-reserve INCONCLUSIVE is not a seed result (re-cap and resume, TRAIN_HG_SPEC §8). No positive control for F exists
-(no fine-tune with a known gain is available; C asks "no drop" by design): accepted and stated in the record.
+KEEP-ONLY means "no gain shown" in both places; a shown gain short of `B` + `TOL` is PARTIAL. **Limit, stated:** the
+half-read test is on point estimates of two minima, so it can stop a seed whose true gain is small but real (smaller
+than about one SD of the difference, about 15 games at S's worst cell, share about 0.12); such a gain is far below
+what PASS or "defended" need. **Repeated looks, stated (in the record too):** F run 0 reads up to five times on one start set
+(171502) and stops at the first PASS. For a seed with no true gain, one read passes with probability at most about
+0.0013 (3 SD, one-sided; `W_F` a minimum and `B` a maximum both push against a false PASS), five reads at most about
+0.007 (union bound). The gate I second read is on fresh starts (§3).
+
+**Arm words** (TRAIN_HG_SPEC §8 pattern; VALIDATION_QC §0 rules 5 and 6: FAIL before INCONCLUSIVE before PASS, a FAIL
+is final, INCONCLUSIVE only with its pre-registered follow-up seed):
+- **S and M:** seed 0 FORGOT → arm FORGOT, final for this recipe, no follow-up (a fix is a new recipe: a new seed block,
+  rules 3-4). Seed 0 PASS → arm PASS. Seed 0 PARTIAL or KEEP-ONLY → arm INCONCLUSIVE; the follow-up seed (s = 9, its own
+  I job and gate I read, no fix round) launches at once on the same rules (pre-registered: no reviewer read is needed to
+  launch it) and its seed word is the arm word (PASS, PARTIAL, KEEP-ONLY or FORGOT; or "copy failed at the follow-up",
+  §3).
+- **C (the control):** no INCONCLUSIVE and no follow-up seed. C's run 0 asks only "is the copy kept": seed 0 FORGOT →
+  arm FORGOT (rule 3); any other seed word → the C main runs launch, and the word (PASS, PARTIAL, KEEP-ONLY) is printed
+  as INFO.
+- The driver's cap-reserve INCONCLUSIVE is not a seed word (re-cap and resume, TRAIN_HG_SPEC §8). No positive control
+  for F exists (no fine-tune with a known gain is available; C asks "no drop" by design): accepted and stated in the
+  record.
+- **The F pilot's naive arm (§7).** If it does not drop beyond `TOL`, the record says the guards are not shown to be
+  needed; rules 3-4 read F run 0 FORGOT exactly as written all the same (the guards stay: one change at a time).
 
 **Main gates (reusing TRAIN_HG_SPEC §10, §21 D1; per seed, final checkpoint, mean actions, 1,000 games a cell on L2.9's
-starts; Wilson 95 %, `core/metrics.py`).** `W` = the trained team's worst hold over the gated set.
+starts; Wilson 95 %, `core/metrics.py`).** `W` = the trained team's worst hold over the gated set. A main seed whose copy
+failed gate I (§3) is a failing seed here ("copy failed").
 
 | Arm | Seed passes when | Size passes when |
 |---|---|---|
-| T-4v3, arm S and arm M, each read alone | (i) every control PASS; (ii) learned (lower bound above the zero twin's upper bound, `W`'s cell); (iii) **"defended": lower bound of `W` ≥ 0.50 (≥ 531 of 1,000)** | ≥ 2 of 3 seeds |
-| C-2v1 | (i), (ii) as above; (iv) **no drop** (binding): `W` ≥ the held-12 line of `exploit.hg_no_drop_line` (`ste/exploit.py:1593`) from the pinned `held12_2v1.json` = 545 − 30 = **515 of 1,000** (closed-loop 800 printed, INFO); (iii) "defended" printed, not gated | ≥ 2 of 3 seeds |
+| T-4v3, arm S and arm M, each read alone | (i) every control PASS; (ii) learned (lower bound above the zero twin's upper bound, `W`'s cell; the zero twin = the `zero` script against that cell's Strike script in the same batch, K6); (iii) **"defended": lower bound of `W` ≥ 0.50 (≥ 531 of 1,000)** | ≥ 2 of 3 seeds |
+| C-2v1 | (i), (ii) as above; (iv) **no drop** (deciding gate, lead's decision 2 Dec 2026): `W` ≥ the held-12 line of `exploit.hg_no_drop_line` (`ste/exploit.py:1593`) from the pinned `held12_2v1.json` = 545 − 30 = **515 of 1,000** (closed-loop 800 printed, INFO); (iii) "defended" printed only, not gated | ≥ 2 of 3 seeds |
 
-- **C's binding gate is (iv), as TRAIN_HG_SPEC §10 meant it** ("the binding gate is … (iv) at 2v1"; there (iii)
+- **C's deciding gate is (iv), as TRAIN_HG_SPEC §10 meant it** ("the binding gate is … (iv) at 2v1"; there (iii)
   followed from (iv) at 800). After §21 D1 lowered (iv) to 515, (iii) at 531 would bind against a teacher at 545: a
   perfect copy of the held-12 teacher fails (iii) in about 0.18 of seeds and 0.084 of sizes (binomial, computed for this
-  spec), and a copy at a true 0.53 about half the time. With (iv) binding, a perfect copy fails a seed about 0.027 of the
-  time and the size about 0.002 (binomial). This spec's gate files are new (`configs/ste_hg_imit/`); the frozen HG gate
-  files are not touched.
+  spec), and a copy at a true 0.53 about half the time. With (iv) deciding, a perfect copy fails a seed about 0.027 of
+  the time and the size about 0.002 (binomial). **Decided by the lead, 2 Dec 2026** (C-2v1: (iv) decides, (iii)
+  printed only; C's gate I also needs its worst cell ≥ 515). This changes TRAIN_HG_SPEC §10's C row for this spec's runs
+  only: this spec's gate files are new (`configs/ste_hg_imit/`); the frozen HG gate files are not touched.
+- **The 515 line is computed by code, not typed.** The C files' `[hg]` keys pin the frozen `held12_2v1.json` by sha256,
+  and `exploit.hg_no_drop_line` computes min(closed-loop line, held-12 line) for `BEST_2V1` (guard_mirror_z, L2.9's
+  maximin best), as for run 0. The line is "no drop below the best 2v1 script at the learner's rate"; it does not
+  depend on which candidate B12x makes the C teacher. If the C teacher is not guard_mirror_z, or its B12x worst cell is
+  below 545, the gate verdict code prints that worst cell beside the line and the record restates the false-fail rate
+  from it before the C I file is frozen (INFO; the line does not move).
 - **What each arm's PASS shows.** (ii) is vacuous for a copy start (the copy is already above the zero twin); it stays as
   the name of a FAIL's reason. **C tests "no drop" only: an unchanged copy passes, so C PASS is no evidence that F added
   anything.** At 4v3 (iii) alone shows a gain only if 531 is above every teacher's level: the gate verdict code checks,
   from the B12x matrix, that the arm's teacher's worst held-12 cell + `TOL` < 531 (expected: S 122, M about 374); if not,
-  "helped" (below) becomes a required part of that arm's PASS, written into the F gate file before F run 0.
+  "helped" (below) becomes a required part of that arm's PASS, written into that arm's F file before F run 0.
 - **Two 4v3 arms.** The 4v3 question reads "PASS" if arm S or arm M passes; the record names the arm. Two chances double
   a false pass at most; "defended" is an absolute bar (lower bound ≥ 0.50 in all six cells), far above both starts, so
   a false pass from noise is negligible next to that.
@@ -384,25 +456,29 @@ unpaired: the noise is not paired across batch rows) has its lower bound above 0
 and the teacher's", which is what "defended" needs.) "Hurt": the interval of `W_F` − `W_I` below 0 at ≥ 2 of 3 seeds.
 Otherwise "no change shown". **Copy twin (INFO, the null check):** each main job scores its copy a second time in other
 batch rows of the same batch (fresh noise); the copy-v-copy difference and its Newcombe interval are printed beside
-"helped" (expected inside the `TOL` band, interval containing 0; about 2.5 % of twins exclude 0 by chance). INFO, not a
-control: a 2.5 % false stop rate is too high for a job-stopping control.
+"helped" (expected inside the `TOL` band, interval containing 0; a two-sided 95 % interval excludes 0 in about 5 % of
+twins by chance, about 2.5 % on each side). INFO, not a control: a 5 % false stop rate is too high for a job-stopping
+control.
 
 **Stop rules (written now).**
 1. A failed control stops its job (exit 6, terminal); nothing after it at that size runs on that file.
-2. Gate I FAIL final in C → everything stops; in S or M → that arm stops.
-3. F run 0 C FORGOT (arm verdict) → every F stops (the guards against forgetting failed where the scripts hold the
-   zone); cause before fix; one fix at a time (the candidates in order: σ_F, `U_W`, λ0; each a new seed block and an
-   announced side-track addition).
-4. F run 0 S or M FORGOT → that arm stops, cause before fix as rule 3.
-5. F run 0 S or M KEEP-ONLY → that arm's main runs do not launch; the record reads "the copy keeps the teacher's level;
-   RL adds nothing at this budget" and the owner chooses (§8). C KEEP-ONLY does not stop the C main runs (the control
-   asks "no drop", not "gain").
+2. Gate I FAIL final at the run 0 seed (§3): in C → everything stops; in S or M → that arm stops. A copy that fails at
+   a later seed stops that seed only ("copy failed", §3), or the arm at the follow-up seed.
+3. C arm word FORGOT → every F stops (the guards against forgetting failed where the scripts hold the zone); cause before
+   fix; one fix at a time (the candidates in order: σ_F, `U_W`, λ0; each a new seed block and an announced side-track
+   addition).
+4. S or M arm word FORGOT → that arm stops, cause before fix as rule 3.
+5. S or M arm word KEEP-ONLY → that arm's main runs do not launch; the record reads "the copy keeps the teacher's level;
+   RL adds nothing at this budget" and the owner chooses (§8). Arm word PASS or PARTIAL → that arm's main runs launch
+   (the main gates and "helped" at three seeds read it). C: rule 3 only (above).
 6. Rules 3-5 are decision-changing results: the job stops at once (compute), but the arm word and what follows from it
    are read by **two reviewers** (a numbers/source check and a completeness check, given the sources) before it is
-   reported to the owner or acted on beyond the stop.
+   reported to the owner or acted on beyond the stop. Order: a seed 0 FORGOT is read at once (it is the arm word); a
+   seed 0 PARTIAL or KEEP-ONLY at S or M first launches the follow-up seed (pre-registered), and the reviewers read the
+   arm word when the follow-up has given it. A fix (rules 3-4) comes only after the reviewers' read and the cause.
 7. The σ_F rule finding no σ (§4) → that arm does not start F; read "the copy holds only with mean actions"; owner.
 8. A non-finite action, loss or weight stops the run (exit 5). The R70 noise rule refuses a gate file or a game before
-   any game (exit 2).
+   any game (exit 2); so does a gate file whose pinned matrix, copy or held-12 file has another sha256.
 9. A job reaching its cap stops (exit 3); the lead re-caps from the measured rate ("lead's cap, no owner limit (R71)")
    and resumes the same seed; a cap is not a gate. Projected total above 25 GPU-h: the lead tells the owner before the
    next launch (a notice, not a limit).
@@ -416,52 +492,76 @@ control: a 2.5 % false stop rate is too high for a job-stopping control.
 | K1-r | every F job; gate I job | `BEST_<size>`'s closed-loop cells replayed in band mode (TRAIN_HG_SPEC §11, B11) | within `REPLAY_TOL` of L2.9's counts | existing B11 tests, plus the I and F drivers' micro runs calling it |
 | K1-h | every gate I job and main F job; F run 0 reads (teacher in batch) | the teacher held 12 ticks on L2.9's starts in this job's batch | within the B11 band of the committed held-12 counts (B12 / B12x): pins that the held player here is B12's | `test_ste_hg_imit_driver.py` (band arithmetic on synthetic counts; the held player is `HeldPlayer(.., 12)`) |
 | K1-s | every job | start sha256 = the reference's; game file sha = §1's; noise on | equal | existing |
-| K6 | 2v1 jobs | the untrained (zero-mean) Guard v zero script; v strike_high ≤ 50 holds of 1,000 | as TRAIN_HG_SPEC §11 | existing |
+| K6 | every gate I and F job, both sizes (the main scoring batch carries the `zero` script in every gated cell: gate (ii)'s zero twin at 2v1 and 4v3) | the untrained (zero-mean) Guard v the `zero` script, counts within the band; at 2v1 v strike_high ≤ 50 holds of 1,000 | as TRAIN_HG_SPEC §11 (at 4v3 the zero holds are INFO there; the twin's counts feed (ii)) | existing |
 | I-oracle | gate I job (and a CPU test) | the teacher put in the copy's place (a "copy" whose `act` is the script, held 12) passes gate I; on CPU, noiseless and noise-on with identical batch rows, it equals the teacher game for game | PASS; equal | `test_ste_hg_imit_driver.py` |
-| I-zero | gate I job | the untrained zero-mean copy fails gate I in every cell where the teacher holds more than `TOL` | FAIL as stated (a known-bad copy is caught) | `test_ste_hg_imit_driver.py` (micro run) |
+| I-zero | gate I job | the untrained zero-mean copy read as a copy | gate I verdict FAIL overall (a known-bad copy is caught); per cell only where a committed count gives the answer: at 2v1 v strike_high (K6: zero ≤ 50, teacher's held-12 637 − `TOL` 65 = 572); other cells INFO | `test_ste_hg_imit_driver.py` (micro run) |
 | I-load | gate I job | the copy file loaded through the fine-tune's loader (`Learner` module layout, observation scaler) gives the fit's mean actions on stored states (≤ 1e-6): the copy pipeline, not only the read | equal | `test_ste_hg_imit_fit.py` |
 | I-labels | every I round | labels recomputed from the stored observations equal the stored labels (LS1's `ctl_labels_are_the_scripts`, `scripts/ste_ls1_distil.py:381`) | 0 rows differ | `test_ste_hg_imit_collect.py` |
 | I-reproduces | gate I (the gate itself) | the copy reproduces the teacher held 12 in every cell within `TOL` (C: and worst cell ≥ 515) | §3 | `test_ste_hg_imit_driver.py` |
 | F-start | every F job, before update 1 | loaded mean actions = the copy's (≤ 1e-6) on stored decision states | equal | `test_ste_hg_imit_learner.py` |
 | F-W | every F job, after W | actor parameters, log-std and observation scaler state (mean, variance, count) bit-identical before and after W; mean actions on stored states unchanged | equal | `test_ste_hg_imit_learner.py` |
 | driver set | every job | paired starts, one-for-one, no non-finite action, loss or weight (reads included) | PASS | existing |
+| V-rerender | HG-I.7, before any re-rendered clip is committed | per game, the re-render's `clips3d_picks.json` against the committed 2 Dec one (`records/evidence/2026-12-02_ste_{l210,l29}/clips3d/clips3d_picks.json`): same stem, outcome, end tick and result line; each real-time MP4 has end tick + 1 game frames (2,401 for a hold) plus the 40 end-hold frames at 20 frames/s | equal; else that clip is not committed and the record says why | B-V2's test (§7); the picks tool already refuses an outcome mismatch before Isaac (`ste_clips3d_picks.py:137-138` at `e43c8dfe`) and `encode_realtime` writes no file unless exactly the game's ticks were encoded (`ste_l5_clips3d.py:597-618` at `e43c8dfe`) |
 
-The I-oracle checks the read; I-load and F-start check the copy pipeline into the learner. F has no positive control
-(§5).
+The I-oracle checks the read; I-load and F-start check the copy pipeline into the learner; V-rerender checks the
+re-rendered clips against their record. F has no positive control (§5).
 
 **R70 noise rule (FIXED).** Every gate file says `[run] position_noise = "on"` and names only noise-on games;
-`ste/noise_rule.py` scans it (the B10 copy rule: values copied, not named files, TRAIN_HG_SPEC §7). Any noiseless play is
-INFO only and labelled; unit tests stay noiseless.
+`ste/noise_rule.py` scans it (the B10 copy rule: values copied, not named files, TRAIN_HG_SPEC §7). Every job class
+reads a scanned gate file (§5: the matrix job, the pilots, the DAgger collection games, the I and F runs); the clip and
+re-render jobs play no game. Any noiseless play is INFO only and labelled; unit tests stay noiseless.
 
-**Tier 2 (FIXED by decision 5A, TRAIN_HG_SPEC §13).** Before any trained or copied result goes on a reader page: per
-size the best seed by `W`, its copy and `BEST_<size>` on tier 2 against the pool and held-out scripts, 1,000 games a
-cell on the tier 1 starts; ≥ 0.10 below tier 1 `W`, or the word lost, labels the result "tier 1 only". Needs B9 (not
-built; its sub-spec also answers what the policy observes on tier 2). The runs do not wait for it; the page does.
+**Tier 2 (FIXED by decision 5A, TRAIN_HG_SPEC §13).** Before any trained or copied result goes on a reader page, and
+before a gain or "defended" is reported to the owner as a result (decision table rows marked "tier 2 first"; a stop
+is reported at once, without it): per size the best seed by `W`, its
+copy, its teacher held 12 and `BEST_<size>` on tier 2 against the pool and held-out scripts, 1,000 games a cell on the
+tier 1 starts. "Tier 1 only" when the tier 2 worst pool hold is ≥ 0.10 below tier 1 `W`, or the word is lost. **The
+word** is the result's tier 1 word for that player under the same rule, read again on tier 2: "defended" (iii), "helped"
+(against the copy's and teacher's tier 2 holds), "learned, not 'defended'"; for a copy-only result (an arm stopped at
+F, or KEEP-ONLY) the word is gate I's cell rule (copy within `TOL` of its teacher in every cell); a FAIL claims no
+gain, so only the 0.10 test applies. Both tests are on point estimates, as TRAIN_HG_SPEC §13 (reused, not changed;
+its seed pick bias stated there). Needs B9 (not built; its sub-spec, unwritten, answers what the policy observes on
+tier 2: OPEN, §9). The runs do not wait for it; the page and the owner's result report do.
 
 **Videos (STANDARDS §8; R73 (b)).**
 - **2-D, every run** (I and F; `viz/replay`, height panel on): I job: in the copy's worst cell and in each hard cell
   (2v1 strike_high, strike_low; 4v3 strike_straight, strike_sacrifice), the teacher held 12 and the copy on the same game
   index, one hold and one reach each where they exist (clip seed's starts). F jobs: as TRAIN_HG_SPEC §16, plus the copy
-  on the same index.
+  on the same index. **Checkpoints with videos (STANDARDS §8 "its final and its best"):** final = the last checkpoint
+  (update 176, or the read at which an F run 0 seed stopped); best = the checkpoint with the highest worst-cell hold on
+  the curve (171901, 256 games every 10 updates; ties to the later), for F run 0 the read with the highest `W_F`.
+  **Pilots:** the I pilot as an I job (both pilot copies and the teacher); the F pilot at each of its reads, per pilot
+  arm (the arm's checkpoint and the pilot copy on the same game index, worst cell). **HG-I.0** (the B12x matrix) is a
+  scripts-only measurement, not a training run: no clips, and its record says so. A job that ends without its videos
+  says so in its record and why.
 - **3-D, key games of each result** (`scripts/ste_clips3d_picks.py`, drawing with `scripts/make_ste_3d.py`'s renderer):
   per size, the best seed's worst gated cell (lowest-index hold and reach on L2.9's starts) for the F team, its copy and
   the teacher held 12 on the same game indices (3 players × 2 outcomes; at 4v3 both strike_straight and
   strike_sacrifice when either is the worst): about 12 games at 4v3, 6 at 2v1; for a FAIL result the same picks from the
   copy and the teacher. Two cameras (top, 3-D): about 24 MP4s at 4v3 and 12 at 2v1. Each as a GIF (may be sped up to
-  play on GitHub, its speed in the caption) **and the full game as an MP4 at real time**, committed beside the GIF
-  (R73 (b)).
-- **What "real time" means (build B-V1).** Today the picks path draws a hold every `tick_stride`-th tick (4 in L2.9)
-  and plays at `speed_x` 0.5 per drawn tick (`configs/ste_video.toml:49`; 0.5 × 4 = 2x real time,
-  `ste_clips3d_picks.py:23-26`), holds the last frame `hold_s` = 2 s (`:266`, `configs/ste_video.toml:51`) and encodes
-  under `mp4_max_mb` = 10 by raising the crf (`ste_l5_clips3d.py:495` `stream_mp4`, the ladder of
-  `bench/overlay.encode_mp4`). The real-time MP4: every tick drawn (stride 1) from tick 0 to the game's end, 20
-  frames/s exactly (speed 1x), frame count = the game's drawn ticks with **no trailing hold frames**; the size path may
-  raise the crf (quality) only and never drops a frame or changes the rate; its size cap is its own (`mp4_max_mb` = 10 is
-  too small for 2,400 frames, UNVERIFIED by how much), measured on the first one and reported before the rest are
-  committed (git size, OPEN for the lead). The GIF keeps today's path.
-- **The four 3-D clips of 2 Dec (L2.10, L2.9) are re-rendered this way (R73 (b)).** Their holds were drawn every 4th
-  tick, so this is a new Isaac render (stride 1) from their committed pick files and trajectories (the run folders are
-  on the RTX 5090 only), not a re-encode: a GPU job of its own (HG-I.7), after B-V1 and independent of the fine-tune.
+  play on GitHub, its speed in the caption) **and the full game as an MP4 at real time, committed to git beside the
+  GIF** (R73 (b); lead's decision, 2 Dec 2026).
+- **What "real time" means (B-V1: BUILT and merged on `development`, `a6060d01` and the QC fixes `e43c8dfe`;
+  `configs/ste_video.toml [realtime]`, lines 58-72 at `e43c8dfe`).** Every 3-D clip tool (`ste_clips3d_picks.py`,
+  `ste_l5_clips3d.py`, `ste_ls1_clips.py`, `make_ste_3d.py --encode`) also writes `<stem>_<camera>_realtime.mp4`: every
+  0.05 s tick drawn (stride 1) from tick 0 to the game's end, 20 frames/s (speed 1x; a hold is 2,401 game frames), then
+  **the last frame (the result banner) held `end_hold_s` = 2.0 s (40 frames) after the game, stated in the caption**
+  ("…, last frame held 2 s"; lead's decision, 2 Dec 2026: this replaces v2's "no trailing hold frames", since the
+  banner is drawn on the last tick only). Frame count = the game's ticks + 40. The size path raises the crf only (23,
+  then +4 while over `[realtime] max_mb` = 45, to 51; `stream_mp4`, `ste_l5_clips3d.py:510` at `e43c8dfe`) and never
+  drops a frame or changes the rate; if crf 51 is still over the cap, `encode_realtime` (`:597`) leaves no file, the
+  clip is listed with its `realtime_error`, and the record says so. Size: about 7 MB per 120 s game per camera (6.5-7.4
+  MB, MEASURED on a CPU re-encode of the L2.10 4v3 renders, the `[realtime]` comment), under the 45 MB cap; the first
+  re-render (HG-I.7) measures it on the real files and its record states it (lead's decision 2). Today's 2x MP4 and
+  GIF are unchanged (`[playback]` `speed_x` 0.5, `hold_s` 2 s, `mp4_max_mb` 10, `configs/ste_video.toml:49`, `:51`,
+  `:53`).
+- **The 3-D clips of 2 Dec (L2.10, L2.9) are re-rendered this way (R73 (b)).** Their holds were drawn every 4th tick, so
+  this is a new Isaac render (stride 1), not a re-encode: a GPU job of its own (HG-I.7), independent of the fine-tune.
+  The pick files are committed (`records/evidence/2026-12-02_ste_l210/read/pick3d.json`,
+  `records/evidence/2026-12-02_ste_l29/clips2d_extra/pick3d.json`); the trajectories they name are in `runs/` on the
+  RTX 5090 only (not in git), so HG-I.7 runs there. Count: R73 (b) says "the four 3-D clips"; the committed records
+  list 6 games each (12 games: 6 holds, 6 reaches; 24 real-time MP4s with two cameras). Control V-rerender (above)
+  before any file is committed.
 
 ## 7. Build list, order, GPU-hours, reuse
 Tests first, each new test written and failing before its change; one Sonnet QC per build step; everything inside
@@ -471,21 +571,23 @@ Tests first, each new test written and failing before its change; one Sonnet QC 
 | Step | # | Change | Files (PROPOSED) | Tests (PROPOSED names) |
 |---|---|---|---|---|
 | 1 | B12x | held-12 matrix mode: candidates × gated set, held 12 and hold-1 band, committed JSON, the inclusion rule (§2), one candidate set and order for every arm | `scripts/ste_hg_held_line.py` (extend) | `tests/test_ste_hg_held_matrix.py`: CPU micro matrix; rule picks (S maximin with `_maximin`'s ties, M per cell with ties by candidate order) on synthetic matrices; a parent within 50 games is added, one at 51 is not |
-| 2 | B-V1 | real-time 3-D MP4 mode (§6: stride 1, 20 frames/s, no trailing hold, crf-only size path, own size cap) beside the unchanged GIF | `scripts/ste_clips3d_picks.py`, `scripts/make_ste_3d.py` (encode step), `configs/ste_video.toml` (a real-time section) | existing 3-D tests extended (`tests/test_ste_clips3d_picks.py`, `test_make_ste_3d.py`, `test_ste_l5_clips3d.py`, `test_ste_post_clips3d.py`): on stored synthetic frames (CPU, no Isaac) the real-time MP4 has fps 20 exactly and frame count = drawn ticks (stride 1, no hold frames); a size cap forcing the ladder changes only the crf; the GIF path and the existing modes are unchanged |
+| 2 | B-V1 | **DONE: BUILT, QC'd and merged on `development` (`a6060d01`, `e43c8dfe`)**: real-time 3-D MP4s (§6: stride 1, 20 frames/s, the last frame held `end_hold_s` 2.0 s and said in the caption, crf-only size path under `[realtime] max_mb` 45, no file when the cap cannot be met) beside the unchanged MP4 and GIF, in all four 3-D tools | `configs/ste_video.toml`, `scripts/ste_clips3d_picks.py`, `scripts/ste_l5_clips3d.py`, `scripts/ste_ls1_clips.py`, `scripts/make_ste_3d.py`, `scripts/ste_l29_clips.py`, `viz/replay3d.py`, `viz/starling_look.py` (as merged) | as merged: `tests/test_ste_clips3d_picks.py`, `test_ste_l5_clips3d.py`, `test_make_ste_3d.py`, `test_ste_ls1_clips.py`, `test_ste_replay3d.py`, `test_starling_look.py` (every tick fed once and in order; the held result in the decoded file; the oversize clean-up). `hg-imit` was cut at `2ad0d4b6` and does not hold these commits yet: it takes `development` before HG-I.7 |
+| 2b | B-V2 | the V-rerender check (§6): compares a re-render's `clips3d_picks.json` with the committed 2 Dec one, game by game (stem, outcome, end tick, result; real-time game frames = end tick + 1, end-hold frames = 40); a mismatch → that clip is not committed | new `scripts/ste_clips3d_rerender_check.py` (CPU) | `tests/test_ste_clips3d_rerender_check.py`: equal records pass; each field changed alone fails; a missing real-time file fails |
 | 3 | B-I1 | teacher, collection and fit: S / M teacher from the matrix file; decision-tick rows (HeldPlayer phase), β-mixed flying with held-12 teacher and copy (copy games half mean, half σ = 0.10), live rows only, labels, the validation split; per-slot fit into `StandinPolicy.net` with the scaler from the rows; the epoch and hidden-size rules (§3) computed by code; the copy file in the learner's module layout with provenance (teacher, matrix sha, data sha256, gate sha) | new `source/svg_training/ste/imitate.py` | `tests/test_ste_hg_imit_collect.py` (rows only at tick % 12 == 0 from each game's start; labels = the teacher on the stored obs bit for bit; M labels follow the draw; no held-out script ever drawn; absent rows dropped; the validation games never in the fit; the sampled share at σ = 0.10); `tests/test_ste_hg_imit_fit.py` (a fit on a tiny synthetic linear teacher reaches near-zero loss; scaler from rows; I-load: the copy loads into `make_models`' policy and the `Learner` with equal mean actions; the epoch and size rules on synthetic curves and margins, ties included) |
-| 4 | B-I2 | the I driver under the run contract: rounds × (collect, fit) checkpointed (step = 2r + phase), atomic data files and sha256, resume, I-labels control, then the gate I read with I-oracle, I-zero, I-load, K1-r, K1-h, K1-s, K6, and the 2-D clips; `results.json` with the verdict; the I pilot mode (both sizes of network, the pilot read) | new `scripts/ste_hg_imit.py` | `tests/test_ste_hg_imit_driver.py`: CPU micro run at 2v1 and a 4v3 micro run (4 slots, `mask_absent`); resume mid-round equals an unbroken run; gate I arithmetic (`TOL` at p = 0, 1, 0.122, 0.545; a count at teacher − `TOL` passes, − `TOL` − 1 fails; C's 515 line at 514 / 515); the oracle passes, the zero copy fails; K1-h band on synthetic counts |
-| 5 | B-G1 | the I gate files `configs/ste_hg_imit/imit_{2v1,4v3}_gates.toml` (FILL keys: I epochs, hidden sizes, I caps); R70 scan; `[budget_hg]` task IDs HG-I.0 to HG-I.7 (lead's call under R71) | `configs/ste_hg_imit/`, `configs/ste_learning.toml`, `source/svg_training/ste/config.py` | `tests/test_ste_hg_imit_gates.py` (incl. a pin that every file under `configs/ste_hg/` keeps its sha256 and its resolved config); existing `tests/test_ste_config.py` extended; `tests/test_r70_noise_default.py` scans the new folder |
-| 6 | B-V (I part) | gate I verdict | new `source/svg_training/ste/hg_imit_verdict.py` | `tests/test_ste_hg_imit_verdict.py`: synthetic gate I results through every branch |
+| 4 | B-I2 | the I driver under the run contract: rounds × (collect, fit) checkpointed (step = 2r + phase), atomic data files and sha256, resume, I-labels control, then the gate I read with I-oracle, I-zero, I-load, K1-r, K1-h, K1-s, K6, and the 2-D clips; `results.json` with the verdict; the I pilot mode (both sizes of network, the pilot read) | new `scripts/ste_hg_imit.py` | `tests/test_ste_hg_imit_driver.py`: CPU micro run at 2v1 and a 4v3 micro run (4 slots, `mask_absent`); resume mid-round equals an unbroken run; gate I arithmetic (`TOL` at p = 0, 1, 0.122, 0.545; a count at teacher − `TOL` passes, − `TOL` − 1 fails; C's 515 line at 514 / 515, computed by `hg_no_drop_line` from the pinned file); the oracle passes, the zero copy fails overall (and at 2v1 v strike_high); K1-h band on synthetic counts; the fix round's second read refuses 171501 and plays 171606; a seed ≥ 1 or 9 has no fix round and writes "copy failed"; the I pilot mode (both network sizes, the pilot read on 171603, the epoch and size rules filled into the pilot's output, not into a gate file); the 2-D clips pair copy and teacher on the same game index |
+| 5 | B-G1 | the I gate files, one per arm, `configs/ste_hg_imit/imit_{c2v1,s4v3,m4v3}_gates.toml` (FILL keys: I epochs, hidden sizes, I caps; the C file's `[hg]` keys pin `held12_2v1.json`); R70 scan; `[budget_hg]` task IDs HG-I.0 to HG-I.7 (lead's call under R71) | `configs/ste_hg_imit/`, `configs/ste_learning.toml`, `source/svg_training/ste/config.py` | `tests/test_ste_hg_imit_gates.py` (a pin that every file under `configs/ste_hg/` keeps its sha256 and its resolved config; the seed test of §5: block 171xxx unused elsewhere, incl. 1717xx, no seed equal to another or 110000, the start files' sha256 all different, 171606 only for the second gate I read); existing `tests/test_ste_config.py` extended; `tests/test_r70_noise_default.py` finds the new files (its glob) and they pass |
+| 6 | B-V (I part) | gate I verdict | new `source/svg_training/ste/hg_imit_verdict.py` | `tests/test_ste_hg_imit_verdict.py`: synthetic gate I results through every branch (per seed: PASS, FAIL → fix round at s = 0, "copy failed" at s ≥ 1 and at 9) |
 | 7 | B-F1 | learner start from a copy: `[imit] clone` (file and sha256 at launch), `zero_mean_init = false` required, log-std = ln σ_F frozen on all axes, observation scaler frozen (key); two optimizer parameter groups; phase W (actor lr 0, policy loss out of the backward); phase A (ramp); the fading teacher pull in the PPO step (teacher label stored per decision row from the environment; M: draw → teacher lookup); the σ_F, `U_W` and λ0 rules computed by code | `source/svg_training/ste/exploit_train.py` (`Learner`, `DecisionEnv`), new `source/svg_training/ste/imit_ippo.py` (a `MaskedIPPO` subclass, `ste/masked_ippo.py:122`, `:130`) | `tests/test_ste_hg_imit_learner.py`: F-start equality; F-W (actor, log-std, scaler bit-identical; the actor's Adam moments untouched in W); ramp values; λ_u schedule (0 from u = 44); with λ = 0, no clone, one parameter group's settings and scaler update on, the update is bit-identical to `MaskedIPPO`'s (existing `tests/test_ste_l3_*` green); the pull's gradient on μ is 2λ(μ − a) per row and axis at a known drift; teacher labels stored for live rows only, absent slots masked, M's label following the draw; the σ_F (incl. the 0.02 fallback and the stop), `U_W` (incl. "not flat at 40" and the floor) and λ0 rules on synthetic inputs; a refused clone without gate I PASS |
-| 8 | B-F2 | F driver: `[imit]` keys, the F run 0 reads with copy and teacher in batch (FORGOT, PASS against `B`, KEEP-ONLY, follow-up seed), the main scoring batch with the copy and the copy twin, K1-h; the F pilot mode (W curve to 60, λ0 reading, σ check, the naive and pull-only arms) | `scripts/ste_exploit_l012.py`, `source/svg_training/ste/exploit.py` (loader keys) | `tests/test_ste_hg_imit_run0.py`: CPU micro run; each seed word from synthetic reads (PASS needs `B` + `TOL`, not `W_I` + `TOL`); arm verdict and follow-up; seed checks (block 171xxx incl. 1717xx, never 110000, no duplicate); existing run 0 tests green and the frozen HG gate files' resolved config unchanged |
-| 9 | B-G2 | the F gate files `configs/ste_hg_imit/finetune_{2v1,4v3}_gates.toml` (FILL keys: σ_F, `U_W`, λ0, F caps; "helped" required per arm if §5's check says so); recipe-pin test against `configs/ste_hg/route1_<size>_gates.toml` (equal except the `[imit]` section, `zero_mean_init`, `init_log_std`, `frozen_log_std_axes`, the scaler key, `hidden` if the I pilot chose [256, 256], seeds) | `configs/ste_hg_imit/` | `tests/test_ste_hg_imit_gates.py` extended |
-| 10 | B-V (F part) | F run 0 words, main gates (C binding (iv); reusing B5 if built, else built here), "helped" against `B` with Newcombe's interval, the copy twin, the 4v3 "(iii) shows a gain" check | `source/svg_training/ste/hg_imit_verdict.py` | `tests/test_ste_hg_imit_verdict.py`: synthetic results through every branch, including 2v1 at 514 / 515 (binding) and 530 / 531 (printed) |
+| 8 | B-F2 | F driver: `[imit]` keys, the F run 0 reads with copy and teacher in batch (seed words FORGOT, PASS against `B`, KEEP-ONLY, PARTIAL; arm words; the S / M follow-up seed; C without one), the main scoring batch with the copy, the copy twin and the `zero` twin in every gated cell, K1-h; the F pilot mode (W curve to 60, λ0 reading, σ check in every cell, the naive and pull-only arms); the W-phase hold-share flag (§4) | `scripts/ste_exploit_l012.py`, `source/svg_training/ste/exploit.py` (loader keys) | `tests/test_ste_hg_imit_run0.py`: CPU micro run; each seed word from synthetic reads (PASS needs `B` + `TOL`, not `W_I` + `TOL`; PARTIAL needs the Newcombe lower bound above 0 at read 176 only); arm words: S / M seed 0 FORGOT final with no follow-up, PARTIAL or KEEP-ONLY launches s = 9 whose word is the arm's, C never launches s = 9; controls K1-r, K1-h, K1-s, K6 and F-start before update 1; exit codes 2 (R70 refusal; a pinned matrix, copy or held-12 sha256 mismatch), 3 (cap), 5 (non-finite), 6 (control); rule 7 (no σ: the arm's F refuses to start); the pilot modes: naive (no W, no ramp, no pull) and pull-only (surrogate off) built from the F file with only those keys changed; the 2-D clips pair the F team, copy and teacher on the same game index; existing run 0 tests green and the frozen HG gate files' resolved config unchanged |
+| 9 | B-G2 | the F gate files, one per arm, `configs/ste_hg_imit/finetune_{c2v1,s4v3,m4v3}_gates.toml` (FILL keys: σ_F, `U_W`, λ0, F caps; "helped" required per arm if §5's check says so); recipe-pin test against `configs/ste_hg/route1_<size>_gates.toml` (equal except the `[imit]` section, `zero_mean_init`, `init_log_std`, `frozen_log_std_axes`, the scaler key, `hidden` if the I pilot chose [256, 256], seeds) | `configs/ste_hg_imit/` | `tests/test_ste_hg_imit_gates.py` extended |
+| 10 | B-V (F part) | F run 0 seed and arm words, main gates (C deciding (iv); reusing B5 if built, else built here; a "copy failed" seed counted as failing), "helped" / "hurt" against `B` with Newcombe's interval, the copy twin, the 4v3 "(iii) shows a gain" check | `source/svg_training/ste/hg_imit_verdict.py` | `tests/test_ste_hg_imit_verdict.py`: synthetic results through every branch, including 2v1 at 514 / 515 (deciding) and 530 / 531 (printed); the "(iii) shows a gain" check with the teacher's worst cell + `TOL` = 530 (helped not required) and = 531 (helped required, written into the F file) |
 | later | B9, B8, B13 | tier 2 scoring, policy pick files, second-game scoring (TRAIN_HG_SPEC §18) | as there | as there |
 
 **Order (the imitation stage is read before the fine-tune is built).**
-1. This draft → review round 1 (done) → the lead's review → FROZEN for the build.
+1. This draft → review round 1 (done) → review round 2 (done) → the lead's freeze → FROZEN for the build.
 2. B12x (build, QC) → HG-I.0 matrix job (GPU, short) → the teachers fixed by code, the matrix files committed.
-   B-V1 in parallel (different files) → QC → HG-I.7 re-render of the four clips of 2 Dec (Isaac) → committed.
+   In parallel (different files): B-V1 (done, `e43c8dfe`) and B-V2 (build, QC) → HG-I.7 re-render of the 2 Dec clips
+   (Isaac, on the RTX 5090, where the trajectories are) → V-rerender → committed with their sizes in the record.
 3. B-I1, B-I2, B-G1, B-V (I part) → QC → HG-I.P-I (I pilot per arm: timing, the epoch rule, the hidden-size rule) →
    FILL, the I gate files frozen (sha256 committed).
 4. I runs of record for the run 0 seeds (C, S, M side by side) → gate I → stop or go (§5 rule 2). If every arm stops
@@ -495,6 +597,11 @@ Tests first, each new test written and failing before its change; one Sonnet QC 
 6. F run 0 (C, S, M; siblings allowed) → arm words (two reviewers for rules 3-5) → stop or go (§5 rules 3-7).
 7. I and F main seeds (3 per arm that went on) → main gates, "helped" → noise brackets (B13) → 2-D clips.
 8. B9 → tier 2 → B8 → 3-D clips with real-time MP4s → two reviewers → record, ledger, status.
+
+**Records (STANDARDS §8).** Every GPU job gets a record and a ledger row when it ends, whatever its end: the matrix
+job, the pilots, each I and F job, a stopped run (its seed word), a failed control and an ABORTED job (with why); the
+3-D clip jobs log their GPU-hours through the launcher and their files, sizes and the V-rerender result go into the
+record of the step they serve. Step 8 writes the arm's summary record over them.
 
 **The F pilot's two extra arms (INFO, not gates; 4v3, arm S, from the pilot copy; seeds 171604/171605; 44 actor
 updates; reads at 10 and 44 of the F checkpoint only, 1,000 games a cell on the pilot read starts, compared with the
@@ -511,17 +618,17 @@ the pilots).**
 
 | Task | What | GPU-h |
 |---|---|---|
-| HG-I.0 | B12x matrix (2v1 24 cell plays, 4v3 36) | about 0.4 |
+| HG-I.0 | B12x matrix (2v1: 6 candidates, the 3 `_z` scripts and the 3 admitted parents, × 4 cells × 2 phases (held 12, hold 1) = 48 cell plays at about 10.4 s; 4v3: 3 × 6 × 2 = 36 at about 33.4 s) | about 0.5 |
 | HG-I.P-I | I pilot per arm: DAgger at [128, 128], a [256, 256] fit, the pilot read (teacher and two copies) | about 0.7 |
 | HG-I.P-F | F pilot per arm: σ check (up to 4 σ), 60 W updates, one actor update for λ0 (C about 0.1, S and M about 0.4 each); naive and pull-only arms at 4v3 S (about 0.55) | about 1.45 |
-| HG-I.1 | I jobs: C 0.1, S 0.25, M 0.25 per seed; run 0 seeds 0.6, main seeds 1.8 (follow-up seeds up to 0.6 more) | about 2.4 (up to 3.0) |
-| HG-I.2 | F run 0: C 0.4, S 1.5, M 1.5 (up to the same again for follow-ups) | about 3.4 (up to 6.8) |
-| HG-I.3 | F main: C 3 × 0.4, S 3 × 1.1, M 3 × 1.1 | about 7.8 |
+| HG-I.1 | I jobs: C 0.1, S 0.25, M 0.25 per seed; run 0 seeds 0.6, main seeds 1.8 (follow-up seeds, S and M only, up to 0.5 more) | about 2.4 (up to 2.9) |
+| HG-I.2 | F run 0: C 0.4, S 1.5, M 1.5 (follow-ups, S and M only, up to 3.0 more) | about 3.4 (up to 6.4) |
+| HG-I.3 | F main: C 3 × 0.4, S 3 × 1.1, M 3 × 1.1 (the `zero` twin cells add about 2 min a 4v3 job, inside the rounding) | about 7.8 |
 | HG-I.4 | noise brackets | about 0.3 |
 | HG-I.5 | tier 2 cross-check | about 0.5 |
 | HG-I.6 | 3-D clips of the results with real-time MP4s (about 18 games, two cameras, holds drawn at every tick) | about 0.5-1.0 (UNVERIFIED: real-time renders of 120 s games not timed yet) |
-| HG-I.7 | re-render of the four 3-D clips of 2 Dec at real time (Isaac, stride 1) | about 0.1-0.2 (UNVERIFIED) |
-| | **Total** | **about 17.5-18.2 GPU-h; about 21.5-22.2 with every follow-up seed (I + F)** |
+| HG-I.7 | re-render of the 3-D clips of 2 Dec at real time (12 games, Isaac, stride 1, RTX 5090) | about 0.1-0.2 (UNVERIFIED) |
+| | **Total** | **about 17.7-18.3 GPU-h; about 21.2-21.8 with every follow-up seed (I + F, S and M)** |
 
 Fewer if an arm stops (§5), and much fewer if gate I stops every arm at step 4 of the order. No owner limit (R71);
 per-job caps by the lead from the pilots, "lead's cap, no owner limit (R71)" (the one value without a rule, §9).
@@ -561,39 +668,56 @@ per-job caps by the lead from the pilots, "lead's cap, no owner limit (R71)" (th
 | The teacher pull holds the learner at the teacher | it fades to 0 at update 44; reads at 88, 132 and 176 run with no pull |
 | Forgetting after the pull fades | FORGOT is checked at every read, not only the first |
 | The scaler drifts the copy's inputs | the observation scaler frozen in F; F-W checks its state |
-| 2v1 control false fail | (iv) binding at 515: about 0.027 a seed and 0.002 a size for a perfect copy (§5) |
+| 2v1 control false fail | (iv) deciding at 515: about 0.027 a seed and 0.002 a size for a perfect copy (§5) |
 | Selection over two 4v3 arms and the best seed for tier 2 | stated (§5; TRAIN_HG_SPEC §13 winner's curse, the three seeds' `W` side by side) |
-| Tier 1 lean (the 0.148 s lumped delay) | tier 2 before any reader page |
-| Real-time 3-D MP4s grow the repository (about 36 full-length MP4s plus the re-renders) | the first MP4's size is reported before the rest are committed (git size, the lead's call) |
+| Repeated reads of F run 0 on one start set | stated with its bound (at most about 0.007 false PASS over five reads, §5); the gate I second read on fresh starts (§3) |
+| Tier 1 lean (the 0.148 s lumped delay) | tier 2 before any reader page and before a gain is reported (§6) |
+| Real-time 3-D MP4s grow the repository (about 36 real-time MP4s of the results plus 24 re-rendered; about 7 MB for a 120 s hold per camera, less for a reach) | committed to git (lead's decision, 2 Dec 2026); each file capped at 45 MB by the code, no file past the cap; the first re-render's sizes stated in its record |
 
-**Decision table (pre-registered; what each outcome means).**
+**Decision table (pre-registered; what each outcome means).** Rows on an arm read that arm's word (§5); S and M are
+read one at a time, and an arm that stops leaves the other arm going on.
 
 | Outcome | Reading | Next (whose call) |
 |---|---|---|
-| Gate I FAIL final in C (2v1) | the learner's actor cannot copy the 2v1 script at 0.6 s with this input | stop; owner: a bigger change (new inputs, a faster decision rate) or option 2 of R73 (accept the scripts) |
-| Gate I PASS in C, FAIL in S and M | the 4v3 scripts do not copy into this actor | 4v3 stops; owner as above |
-| σ_F rule finds no σ (even 0.02 drops the worst cell beyond `TOL`) | the copy holds only with mean actions; RL from it would see no holds again | that arm stops before F; owner (as the row above) |
-| Gate I PASS, F run 0 FORGOT (arm) | fine-tuning destroys the copy despite W, ramp, frozen scaler and σ, and pull | two reviewers; cause before fix (σ_F, `U_W`, λ0, one at a time; lead, announced) |
-| F run 0 KEEP-ONLY at 4v3 (S and M) | the copy keeps the held-12 teacher's level; RL adds nothing at this budget; the scripts (closed loop, 20 Hz) remain the 4v3 answer | two reviewers; owner: stop (A), a longer discount (C of decision 6) from the copy, a longer budget, or a faster decision rate |
-| F run 0 PASS, T-4v3 FAIL "learned, not 'defended'", helped | RL improves on the copy and its teacher, short of "defended" | owner: report the gain; a weighted pool or more updates as a later arm |
-| F run 0 PASS, T-4v3 FAIL, not helped on the scoring starts | the run 0 gain did not hold at 3 seeds on the scoring starts | report; owner |
-| T-4v3 PASS (S or M), C-2v1 PASS | a fine-tuned copy holds the zone at the "defended" line at 4v3 in the training simulator, tier 1 | tier 2 cross-check, then the reader page (two reviewers) |
+| Gate I FAIL final in C (2v1, run 0 seed) | the learner's actor cannot copy the 2v1 script at 0.6 s with this input | stop; owner: a bigger change (new inputs, a faster decision rate) or option 2 of R73 (accept the scripts) |
+| Gate I PASS in C, FAIL final in S and in M | the 4v3 scripts do not copy into this actor | 4v3 stops; owner as above |
+| Gate I FAIL final in one of S and M, PASS in the other | that arm's teacher(s) do not copy (for M, likely the label conflict, §2) | the failed arm stops; the other goes on alone and answers the 4v3 question; the record names the stopped arm and its cells (lead) |
+| The M rule gives the S teacher in every cell | M is S | M does not run; the S rows apply; the record says so (code) |
+| σ_F rule finds no σ for an arm (even 0.02 drops a cell beyond `TOL`) | the copy holds only with mean actions; RL from it would see no holds again | that arm stops before F; owner (as the first row) |
+| C arm word FORGOT | fine-tuning destroys the copy where the scripts hold the zone, despite W, ramp, frozen scaler and σ, and pull | every F stops; two reviewers; cause before fix (σ_F, `U_W`, λ0, one at a time; lead, announced) |
+| S or M arm word FORGOT | fine-tuning destroys that arm's copy | that arm stops, the other goes on; two reviewers; cause before fix as above |
+| S or M seed 0 PARTIAL or KEEP-ONLY | arm INCONCLUSIVE | the follow-up seed 9 launches at once (pre-registered); the rows below read its word |
+| S or M arm word KEEP-ONLY | the copy keeps the held-12 teacher's level; RL adds nothing at this budget for that arm | two reviewers; that arm's main runs do not launch. When no 4v3 arm goes on: the scripts (closed loop, 20 Hz) remain the 4v3 answer; owner: stop (A), a longer discount (C of decision 6) from the copy, a longer budget, or a faster decision rate |
+| S or M arm word PARTIAL | a gain shown at run 0, short of the PASS band | that arm's main runs launch; the main gates and "helped" read it (lead) |
+| S or M follow-up seed "copy failed" | the copy recipe does not repeat at a second seed | that arm stops; two reviewers; owner as the KEEP-ONLY row |
+| C arm word PASS, PARTIAL or KEEP-ONLY | the copy is kept at 2v1 (C asks "no drop") | the C main runs launch; the word is INFO (lead) |
+| Arm PASS or PARTIAL, then T-4v3 FAIL "learned, not 'defended'", helped | RL improves on the copy and its teacher, short of "defended" | **tier 2 first**; then owner: report the gain; a weighted pool or more updates as a later arm |
+| Arm PASS or PARTIAL, then T-4v3 FAIL, "no change shown" | the run 0 gain did not hold at 3 seeds on the scoring starts | report the stop (no gain claimed, so no tier 2 needed); owner |
+| "Hurt" at an arm (main seeds) | the fine-tune lowered the weakest cell below the copy's at ≥ 2 of 3 seeds, though run 0 showed no FORGOT | two reviewers; owner; cause before any further F run of that arm |
+| A main seed "copy failed" | the copy did not repeat at that seed | counted as a failing seed; if it decides the size verdict, the record says the copy, not F, decided it (lead) |
+| T-4v3 PASS (S or M), C-2v1 PASS | a fine-tuned copy holds the zone at the "defended" line at 4v3 in the training simulator, tier 1 | **tier 2 first**, then the reader page (two reviewers) |
 | T-4v3 PASS, C-2v1 FAIL | the control failed: the 4v3 result is not read as a method result | owner, with the per-seed reasons (drop below 515; the 0.002 false-fail rate beside it) |
-| Tier 2 ≥ 0.10 below tier 1 or word lost | "tier 1 only" | owner before any page |
+| T-4v3 FAIL, C-2v1 FAIL | the control failed too: the 4v3 FAIL is not read as a method result either (a pipeline fault is not ruled out) | owner, with both sizes' per-seed reasons; cause before any new run |
+| Tier 2 ≥ 0.10 below tier 1, or the word lost (§6) | "tier 1 only" | owner before any page |
 
 ## 9. OPEN list
 | Name | Status | Value or source |
 |---|---|---|
 | Teachers (C, S, M) | OPEN, code | from the B12x matrix by §2's rule |
-| I epochs, hidden sizes | rule fixed (§3), filled from HG-I.P-I by code | E ∈ {10, 20, 40}; [128, 128] or [256, 256] |
+| I epochs, hidden sizes | rule fixed (§3), filled per arm from HG-I.P-I by code | E ∈ {10, 20, 40}; [128, 128] or [256, 256] |
 | I data sizes | PROPOSED | 8,192 games × 2,400 ticks, 4 rounds, 5 % validation, copy games half sampled at σ = 0.10 |
 | σ_F, `U_W`, λ0 | rules fixed (§4), filled per arm from HG-I.P-F by code | before any F run |
 | `GAME_STEPS` | PROPOSED | 176 actor updates after W, ramp inside |
-| Caps per job | OPEN, lead: the one value without a rule, an exception under R71 | from the pilots ("lead's cap, no owner limit (R71)") |
-| C-2v1 binding gate (iv), (iii) printed; C's gate I worst cell ≥ 515 | PROPOSED in review round 1; the lead confirms at the freeze | §5 |
-| Real-time MP4 size cap and the git size of about 36 full-length MP4s | OPEN, lead (after the first one is measured) | §6 |
-| Two 4v3 arms (S and M) | lead's call under R71, owner to review | §2 |
-| Win-only in F, the fading teacher pull (U_λ = 44), critic-only W, frozen σ and scaler | lead's calls under R71, owner to review | §4 |
+| Caps per job | DECIDED (lead, 2 Dec 2026): from the pilots' measured rates by the R71 rule, "lead's cap, no owner limit (R71)"; the one value without a formula | filled at each launch |
+| C-2v1 deciding gate (iv) at 515, (iii) printed only; C's gate I worst cell ≥ 515 | DECIDED (lead, 2 Dec 2026) | §5, §3 |
+| Real-time MP4s in git | DECIDED (lead, 2 Dec 2026): committed; the code caps each file at `[realtime] max_mb` 45; the size is measured on the first re-render (HG-I.7) and stated in its record | §6 |
+| Video end hold | DECIDED (lead, 2 Dec 2026): the last frame held `end_hold_s` 2.0 s after the game, said in the caption (B-V1 as merged, `e43c8dfe`) | §6 |
+| Two 4v3 arms (S and M) | DECIDED (lead, 2 Dec 2026, R71), owner to review | §2 |
+| Win-only in F, the fading teacher pull (U_λ = 44), critic-only W, frozen σ and scaler | DECIDED (lead, 2 Dec 2026, R71), owner to review | §4 |
+| PARTIAL (a new seed word: run 0 gain shown, short of PASS) launches the arm's main runs; C without a follow-up seed (its only stopping word is FORGOT) | PROPOSED in review round 2; the lead confirms at the freeze | §5 |
+| Tier 2: what the copy and the F team observe there | OPEN: B9's sub-spec (not written) | §6, TRAIN_HG_SPEC §13 |
+| Which 2 Dec 3-D clips R73 (b) means by "the four" | OPEN, lead: this spec re-renders all 12 games of the two committed clip records | §6 |
+| `hg-imit` takes `development` (B-V1, `e43c8dfe`) | OPEN, lead: before HG-I.7 and before the build | §7 |
 | 25 GPU-h notice line | lead's call under R71 | §5 rule 9 |
 
 ## Review round 1 (2 Dec 2026)
@@ -622,7 +746,7 @@ the files before it was applied or answered. "A" = advisor change or answer numb
 | R3 | "15.4 M" is not in the record; cite the CSV, give the all-jobs total | Applied. Checked: the CSV sums to 5.41 + 6.44 + 3.51 = 15.4 M for R0a-R0c and 56,878,850 over 11 jobs, reaches = games ended in every row | plain summary 1, §1, §4 reward |
 | R4 | FILL rules not fixed: I epochs, `U_W` trivially ≤ 40, λ0 undefined, caps, σ_F pilot starts | Applied: epoch rule (validation RMSE within 5 % of 40 epochs, stop 40); `U_W` on a 60-update curve with floor 13, cap 40 and a "not flat" flag; λ0 formula and aggregation; caps listed as the one exception; pilot seeds mapped | §3, §4, §5 seeds, §9 |
 | R5 | F-W bit-identical actor does not pin the function while the scaler updates | Applied: scaler frozen in F; F-W checks scaler state and mean actions; test named | §4, §6 |
-| R7 | No null control for "helped" / FORGOT; no positive control for F | Applied as INFO, not as a control: the copy twin in the main batch (a 2.5 % chance exclusion would make a stopping control fail too often); no F positive control stated as accepted | §5 |
+| R7 | No null control for "helped" / FORGOT; no positive control for F | Applied as INFO, not as a control: the copy twin in the main batch (a chance exclusion would make a stopping control fail too often; the rate is 5 %, two-sided, corrected in round 2, R2-RT1); no F positive control stated as accepted | §5 |
 | R8 | Rules 3-5 need two reviewers | Applied: new rule 6; decision table rows | §5, §8 |
 | R9 | GPU-hours do not sum; follow-ups need their own I jobs; W costed at 30 | Applied: restated at W = 40, ramp inside 176, F run 0 reads with three players, follow-up I jobs counted; pilots grew with the new arms | §4 budget, §7 table |
 | R10 | No Strike-side seed block for the gate format | Applied: 1717as, in the seed test | §5 seeds |
@@ -631,3 +755,43 @@ the files before it was applied or answered. "A" = advisor change or answer numb
 | R14 | Build-list tests missing for FILL rules, stored teacher labels, the pull, K1-h / K1-r / I-zero, and the frozen HG files | Applied: tests named per step; the HG gate files' sha256 and resolved config pinned | §6 table, §7 |
 | R15 | "attacker" and "defend / defended" are on the STANDARDS §2 avoid list | Applied: "Strike script" / "Strike drone"; "defended" kept only as the quoted gate name, "hold the zone" in prose | throughout |
 | R16 | Line nits (`distil.py:916` is `fit`; `pool.py:57` gives the index, the label lookup is new) | Applied | §3, §2 table |
+
+## Review round 2 (2 Dec 2026)
+Sources: two Sonnet reviewers on v2 (R22 "scaled": a decision-changing spec gets two; lead's decision 3): reviewer 1
+numbers and sources ("R1-"), reviewer 2 completeness ("R2-"), both read-only, no GPU, no built-in advisor tool. Each
+finding was checked against the files before it was applied or rejected. Written in first, the lead's decisions of
+2 Dec 2026 ("L"):
+
+| # | Lead's decision | Where |
+|---|---|---|
+| L1 | C-2v1 deciding gate = (iv) no drop below 515 (the held-12 line); (iii) printed only; C's gate I also needs worst cell ≥ 515 | §3, §5, §9 |
+| L2 | Real-time MP4s committed to git; size measured on the first re-render; the code caps each file at `max_mb` | §6, §8 risks, §9 |
+| L3 | This is review round 2, two reviewers | status, this section |
+| L4 | Per-job GPU-h caps from the pilots by the R71 rule (lead's cap, no owner limit) | §9 |
+| L5 | Confirmed: the pull fades by update 44 (U_λ 44); log-std and observation scaler frozen in F; both 4v3 arms S and M | §4, §9 |
+| L6 | Video: the merged tool (`e43c8dfe`, `configs/ste_video.toml [realtime]`) holds the last frame 2 s after the game (`end_hold_s` 2.0, in the caption); "no trailing hold frames" changed to match; B-V1 built and merged, marked done | §6, §7 |
+
+| # | Finding | Answer | Where |
+|---|---|---|---|
+| R1-1 | "about 150-270 holds an update" is not derivable; per cycle about 330 in strike_straight, about 6,400 over the pool, in bursts | Applied. Checked: 16,384 / 6 × 0.122 = 333; × 2.359 = 6,442; the first cycle's holds all end in update 7 (`exploit_train.py:70-150`, no stagger). The range is dropped; per cycle, bursts and averages (about 53 and 1,000 an update) stated | §1, plain summary 1 |
+| R1-2 | HG-I.0's 2v1 count is 48 cell plays (6 candidates × 4 × 2), not 24; about 0.5 GPU-h | Applied. Checked: §2 admits 3 parents at 2v1, so 6 candidates; 48 × 10.4 s + 36 × 33.4 s ≈ 0.47 h. Totals recomputed with the other round 2 changes: 17.7-18.3; 21.2-21.8 with follow-ups (the C follow-up removed, R2-2) | §7 GPU-h, plain summary 6 |
+| R1-3 | `core/observations.py:16-18` and `:17` are off | Applied. Checked: `SLOT = 7` is line 18, `OBS_DIM = 71` line 19 | §1, §2 |
+| R1-4 | The 1704xx seed test is a precedent only | No change needed; the new seed test is now a named B-G1 item (R2-B) | §5, §7 |
+| R1-nit | "best 122" is the best measured | Applied: "best measured 122" | plain summary 4 |
+| R2-1 | The likeliest outcome (gain short of `TOL`) had no word; KEEP-ONLY meant two things | Applied: new seed word PARTIAL (final read, no PASS or FORGOT, Newcombe lower bound of `W_F` − `B` above 0); KEEP-ONLY = "no gain shown" in both places; PARTIAL launches the main runs (rule 5; PROPOSED, the lead confirms at the freeze, §9); decision-table row. The half read's point-estimate limit stated (a true gain under about 15 games at S can stop there) rather than changed | §5, §8, §9 |
+| R2-2 | Seed words and arm words mixed; follow-up after FORGOT; reviewer order; C INCONCLUSIVE; the naive pilot arm | Applied. Seed words and arm words defined apart. S / M: seed 0 FORGOT is the arm word and final (VALIDATION_QC §0 rule 5: a FAIL is final), no follow-up; PARTIAL or KEEP-ONLY → INCONCLUSIVE → seed 9 launches at once and its word is the arm's. Two reviewers read the arm word; a fix only after them. C: no INCONCLUSIVE and no follow-up (C asks only "is the copy kept"; FORGOT stops all F, any other word launches the C main runs), which also saves about 0.5 GPU-h. A naive arm that does not drop changes no rule | §5, §7 GPU-h |
+| R2-3 | Gate I defined only for the run 0 seeds | Applied: gate I per seed; the fix round at s = 0 only; seeds 1-3 and 9 reuse the frozen I file, no fix round; a failing copy is "copy failed" (counted in the 2 of 3 at a main seed; the arm stops at seed 9); a fix-round change is a new I file version with a new sha256 | §3, §5 rule 2, §8 |
+| R2-4 | Gate files per size, FILL values per arm | Applied: one I file and one F file per arm (`imit_` / `finetune_{c2v1,s4v3,m4v3}_gates.toml`), each its own sha256 | §5, §7 B-G1, B-G2 |
+| R2-5 | R70: pilots, the matrix job, data collection and video jobs not covered | Applied. Checked: `noise_rule.scan_gate_files` scans every `*gates*.toml` under `configs/` (`GATE_GLOB`), so new files are scanned with no new code. Every job class now names the gate file it reads (the matrix job the frozen `route1_<size>_gates.toml`, as B12; pilots and collection the arm's files); clip and re-render jobs play no game | §5, §6 |
+| R2-6 | I-zero's per-cell known answer is not known | Applied: known answer = gate I FAIL overall; per cell only at 2v1 v strike_high (K6's ≤ 50 against 637 − 65 = 572); other cells INFO | §6, §7 B-I2 |
+| R2-7 | 515 is hard-wired to guard_mirror_z; the 4v3 zero twin is missing | Rejected in part: the line is computed by code (`exploit.hg_no_drop_line`, `ste/exploit.py:1593`) from the pinned `held12_2v1.json` for `BEST_2V1`, so it means "no drop below the best 2v1 script at 0.6 s" whichever candidate B12x makes the C teacher; it stays at 515 (L1). Added: if the C teacher is another script or its B12x worst cell is below 545, the false-fail rate is restated before the C I file is frozen (INFO). Applied: K6 was wrongly "2v1 jobs"; it runs in every job (TRAIN_HG_SPEC §11), and the main batch carries the `zero` script in every gated cell at both sizes, the zero twin of (ii) | §5, §6, §7 B-F2 |
+| R2-8 | No known-answer control for the re-render; trajectories committed or not; no MP4 size fallback | Applied. Checked: the pick files are committed (`records/evidence/2026-12-02_ste_{l210/read,l29/clips2d_extra}/pick3d.json`), the trajectories are in `runs/` on the RTX 5090 only, so HG-I.7 runs there. New control V-rerender (outcome, end tick, result and frame counts against the committed `clips3d_picks.json`) and build step B-V2. The picks tool already refuses an outcome mismatch (`ste_clips3d_picks.py:137-138`, `e43c8dfe`) and `encode_realtime` refuses a wrong frame count. Size rule from the merged code: crf 23 +4 to 51 under 45 MB, else no file and a `realtime_error`; never a dropped frame or a rate change (L2) | §6, §7 |
+| R2-9 | Videos for pilots and the matrix job; "final and best" for F; a record per job | Applied: pilot clips named; HG-I.0 is scripts-only (no clips, said in its record); final and best defined; a record and ledger row for every GPU job, stopped and ABORTED included | §6, §7 |
+| R2-10 | Tier 2 before a page: B9's sub-spec unwritten; "word lost" undefined for non-PASS; point estimates; owner rows | Applied: "tier 2 first" on the gain and PASS rows and before a gain is reported to the owner (a stop is reported at once); "the word" defined per result, a copy-only result read by gate I's cell rule, a FAIL by the 0.10 test only; point estimates stated as TRAIN_HG_SPEC §13; B9's sub-spec listed OPEN | §6, §8, §9 |
+| R2-11 | Decision-table gaps; rows 4-5 ambiguous | Applied: rows per arm (S, M read one at a time; an arm that stops leaves the other going on); new rows for one 4v3 arm failing gate I, M = S, seed 0 INCONCLUSIVE, PARTIAL, a follow-up "copy failed", C's non-FORGOT words, "hurt", a main seed "copy failed", T-4v3 FAIL with C FAIL | §8 |
+| R2-12 | Repeated looks in F run 0; 3 SD here against 3.5 SD in TRAIN_HG §11 | Applied: the five reads' false-PASS bound stated (at most about 0.0013 a read, about 0.007 over five, union bound) and to be stated in the record; why gate I keeps 3 SD (a gate with a fix round, where a wider band admits worse copies: 68 → 79 against strike_flank) while §11's job-stopping controls use 3.5 SD | §3, §5 |
+| R2-13 | σ_F rule tests the worst cell only; set on the pilot copy | Applied: every cell at gate I's rule; the limit stated, with a per-seed INFO flag from W's training holds (no extra games) | §4, §7 B-F2 |
+| R2-B | Build-list tests without an item (seed and start disjointness, pilot modes, driver stop rules and exit codes, follow-up order, a refused gate file on a mismatched sha, 2-D clip pairing, K1-r / K1-h before training, the "(iii) shows a gain" boundary) | Applied: each named in B-G1, B-I2, B-F2 or B-V (F part); the boundary test at teacher worst + `TOL` = 530 and 531 | §7 |
+| R2-RT1 | Round 1 R7: a two-sided 95 % interval excludes 0 about 5 % of the time, not 2.5 % | Applied: §5 reads 5 % (2.5 % each side); the round 1 row notes the correction | §5, round 1 R7 |
+| R2-RT2 | Round 1 A8 rests on the lead's confirmation, still OPEN | Closed by L1: decided by the lead, 2 Dec 2026; §5 says it changes TRAIN_HG_SPEC §10's C row for this spec's files only | §5, §9 |
+| R2-RT3 | Round 1 R12: re-reading gate I on 171501 after a diagnosis on those games biases it toward passing | Applied: the second read plays fresh starts 171606 (taken from the spare block, pre-registered); the seed test pins it | §3, §5 seeds |

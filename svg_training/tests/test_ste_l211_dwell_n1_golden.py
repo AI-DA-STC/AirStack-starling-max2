@@ -3,8 +3,8 @@ as before the dwell existed, on every motion path.
 
 The record (``tests/data/ste_l211_dwell_n1_golden.json``) was made from 286e808a (``development`` before L2.11, the
 commit the branch ``l211-dwell`` was cut from), whose ``SvgGame`` refused any value but 1. It holds fingerprints (sha256
-of each tensor's dtype, shape and bytes, stacked over the steps) of every output of seven short runs, each crossing many
-auto-resets and one ``reset(seed)``:
+of each tensor's dtype, shape and bytes, stacked over the steps) of every output of six short runs, each crossing many
+auto-resets and one ``reset(seed)``, and of every per-game array of one sweep batch:
 
 - ``pure_partner`` / ``contact_pure``: ``configs/s2_game.toml``, pure partner rules and the contact preset, drop-outs on;
 - ``blocking_noise``: the L2.9 ratio test's blocking game (``configs/ste_l2/blocking_1p15_noise_true.toml``: tier 1,
@@ -12,14 +12,19 @@ auto-resets and one ``reset(seed)``:
 - ``blocking_restart``: the same through ``ste/exploit_train.TrainGame.restart(mask)`` (half the games restarted mid-game);
 - ``drawn_landing_tag``: ``configs/ste_l2/drone_loss_drawn.toml`` (drawn team sizes 5v3 slots, landing on, study tag on);
 - ``physics_tag_landing``: ``configs/ste_l2/l26_landing_tag_1p15.toml`` on tier 2 (physics backend, the PyTorch
-  reference world ``TorchRigidBodyWorld``, CPU).
+  reference world ``TorchRigidBodyWorld``, CPU);
+- ``sweep_batch``: one ``ste/sweep.play_batch`` batch of the blocking game at 4v3 (``SweepGame``, the scripted Guard and
+  Strike players, the first-game records and the pass record ``reached`` that L2.11 part 1 changed; L2.9's main game
+  file, position noise on), 6 cells x 8 games, 20 filter sweeps, 300-tick games: the sweep path the L2.11 runs and N1-REPRO play, in small (the
+  full L2.9 batch, 72 cells x 1,000 games, is N1-REPRO's job on the GPU).
 
 Every output is fingerprinted: positions, velocity, yaw, alive, step counts, the critic state, outcome, done, end step,
 both rewards, every observation tensor and every info key (so a new info key at N = 1 fails too). Each run asserts that
 it saw a reach (Strike win), a time-out or a Guard win, and auto-resets, so the outcome line is exercised.
 
 Whole-number fingerprints are one record for every CPU; decimal ones one record per PyTorch CPU capability (as
-``tests/test_game_tag_off_golden.py``). On a CPU whose capability has no record the check re-runs itself in a subprocess
+``tests/test_game_tag_off_golden.py``); the sweep batch's every fingerprint is per capability (under NO AVX its outcomes
+and end ticks differ as well: the scripts and the filter turn last-bit differences into another game). On a CPU whose capability has no record the check re-runs itself in a subprocess
 under ``ATEN_CPU_CAPABILITY=avx2`` (never a skip).
 
 Record (from 286e808a only; the archive goes to a scratch folder outside the repository), one capability per call:
@@ -49,6 +54,7 @@ from svg_training.core.game import STRIKE_WIN, GUARD_WIN, SvgGame  # noqa: E402
 from svg_training.core.game_config import CONFIGS, load_game_cfg  # noqa: E402
 from svg_training.core.physics_layer import load_game_physics_params  # noqa: E402
 from svg_training.models.rigid_body import TorchRigidBodyWorld  # noqa: E402
+from svg_training.ste import sweep  # noqa: E402
 from svg_training.ste.exploit_train import TrainGame  # noqa: E402
 
 GOLDEN = ROOT / "tests" / "data" / "ste_l211_dwell_n1_golden.json"
@@ -129,6 +135,22 @@ def golden_run(name: str) -> dict[str, torch.Tensor]:
     return {k: torch.stack(v) for k, v in log.items()}
 
 
+SWEEP_TICKS = 300                              # short games: time-outs (Guard wins) and reaches in one small batch
+SWEEP_CELLS = (("guard_field", "strike_straight"), ("guard_parked_centre", "strike_straight"),
+               ("guard_mark_edge_z", "strike_sacrifice"), ("guard_mirror", "strike_converge"),
+               ("guard_parked_ring", "strike_flank"), ("guard_field_z", "strike_high"))
+
+
+def sweep_run() -> dict[str, torch.Tensor]:
+    """Every per-game array of one sweep batch (``sweep.play_batch``, CPU): the blocking game at 4v3, SWEEP_CELLS x 8
+    games, to the time-out."""
+    cfg, _ = load_game_cfg(CONFIGS / "ste_l2" / "blocking_1p15_noise.toml", use_local=False)
+    cfg = cfg.replace(**{"starling.filter_iterations": FILTER_SWEEPS, "rules.game_steps": SWEEP_TICKS})
+    run = {"games_per_cell": 8, "device": "cpu", "seed": 110000, "ticks_cap": SWEEP_TICKS}
+    res = sweep.play_batch(cfg, "4v3", SWEEP_CELLS, run)
+    return {k: torch.as_tensor(v) for k, v in res.per_game.items()}
+
+
 def fingerprint(t: torch.Tensor) -> str:
     """sha256 of a CPU tensor's dtype, shape and bytes."""
     h = hashlib.sha256(f"{t.dtype}{tuple(t.shape)}".encode())
@@ -149,6 +171,13 @@ def fingerprints() -> tuple[dict, dict]:
         assert ended.sum() >= ended.shape[1], f"{name}: too few games ended"
         whole[name] = {k: fingerprint(v) for k, v in now.items() if not v.is_floating_point()}
         decimal[name] = {k: fingerprint(v) for k, v in now.items() if v.is_floating_point()}
+    now = sweep_run()
+    assert (now["outcome"] == STRIKE_WIN).any() and (now["outcome"] == GUARD_WIN).any(), "sweep_batch: one outcome only"
+    assert now["reached"].any(), "sweep_batch: no drone reached, the pass record is not checked"
+    # every output of the sweep batch is per capability: under NO AVX its outcomes and end ticks differ too (the
+    # scripted players and the safety filter turn last-bit differences into another game), measured 2 Dec 2026
+    whole["sweep_batch"] = {}
+    decimal["sweep_batch"] = {k: fingerprint(v) for k, v in now.items()}
     return whole, decimal
 
 

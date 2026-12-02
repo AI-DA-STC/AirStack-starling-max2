@@ -276,6 +276,18 @@ def test_the_policy_does_not_see_the_count():
     assert {k: v.shape for k, v in o1.obs.items()} == {k: v.shape for k, v in o10.obs.items()}
 
 
+def test_the_observation_and_the_critic_state_do_not_read_the_count():
+    """A non-zero count changes neither the policy's observation nor the critic's state (interface v0.1)."""
+    game = make(cfg_n(10), [(1.0125, 0.0), (0.0, 2.0)], games=2)
+    play(game, lambda k: act([WEST, STILL], games=2), 25)
+    assert game.zone_ticks[:, 1].tolist() == [5, 5]
+    obs, state = game._obs(), game.state()
+    game.zone_ticks = torch.full_like(game.zone_ticks, 7)
+    assert all(torch.equal(obs[k], v) for k, v in game._obs().items()) and torch.equal(state, game.state())
+    game.zone_ticks = torch.zeros_like(game.zone_ticks)
+    assert all(torch.equal(obs[k], v) for k, v in game._obs().items()) and torch.equal(state, game.state())
+
+
 # ------------------------------------------------------------------------------------------------ tier 1 and tier 2
 def _layer_cfg(backend, n_ticks):
     kw = {"starling.enabled": True, "starling.filter_iterations": 50, "rules.win_steps_in_zone": n_ticks}

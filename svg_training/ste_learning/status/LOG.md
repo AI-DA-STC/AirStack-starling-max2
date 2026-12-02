@@ -14911,7 +14911,7 @@ GPU-h: L1 + L2 used 7.49 of 13.0 (ledger `budget_l1_l2`); HG-I on its own budget
 **Main track:** R74 (corrected): what to take from the lab's Crazyflie game to improve the STE game; discussion with the owner, rule ideas first; nothing built · **Side track:** HG-I gate-I copy runs (HG-I.1, seed 0) finishing; R73 stands
 
 **In plain words.**
-- What changed: the lead first read R74 as "make the Crazyflie Guard game the target"; the owner clarified he meant "what can we use from the Crazyflie game to improve our game", discussed first. R74 is rewritten; R73 (imitation then fine-tune) stands.
+- What changed: the lead first read R74 as "make the Crazyflie Guard game the target"; the owner clarified they meant "what can we use from the Crazyflie game to improve our game", discussed first. R74 is rewritten; R73 (imitation then fine-tune) stands.
 - Next: discuss the rule ideas (a strike dwell, a contested strike, a take-out rule), then a cheap scripted check of each, only on the owner's word.
 - The CFG.0 design note (written under the first reading) is kept as reference, not adopted.
 

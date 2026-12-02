@@ -56,7 +56,12 @@ TASK_IDS: dict[str, tuple[str, ...]] = {
     # under R71): one phase key and one budget section, [budget_hg]; HG.0 pilot, HG.1 run 0 (R0a, R0b, R0c and any
     # follow-up seed), HG.2 main and control runs (T-4v3, C-2v1), HG.3 noise brackets and held-script line, HG.4 tier 2
     # cross-check, HG.5 3-D clips.
-    "HG": ("HG.0", "HG.1", "HG.2", "HG.3", "HG.4", "HG.5"),
+    # HG-I (R73 option 1, imitation then fine-tune; spec ste_learning/drafts/TRAIN_HG_IMIT_SPEC.md sections 5, 7, build
+    # item B-G1; the lead's call under R71): the same phase key and section; HG-I.0 the B12x matrix, HG-I.P-I and
+    # HG-I.P-F the I and F pilots, HG-I.1 the I jobs, HG-I.2 F run 0, HG-I.3 the F main runs, HG-I.4 noise brackets,
+    # HG-I.5 tier 2, HG-I.6 3-D clips, HG-I.7 the re-render of the 2 Dec 3-D clips.
+    "HG": ("HG.0", "HG.1", "HG.2", "HG.3", "HG.4", "HG.5", "HG-I.0", "HG-I.P-I", "HG-I.P-F", "HG-I.1", "HG-I.2",
+           "HG-I.3", "HG-I.4", "HG-I.5", "HG-I.6", "HG-I.7"),
 }
 BUDGET_PHASES: tuple[str, ...] = ("L0",)    # the phases [budget] covers (its first name, kept for the L0 tools)
 _FIRST_BUDGET = "budget"

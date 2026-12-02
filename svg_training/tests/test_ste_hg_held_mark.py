@@ -109,6 +109,21 @@ def test_d1_a_held_line_that_is_not_b12s_run_of_record_for_this_file_is_refused(
         exploit.load_held_line(gates)
 
 
+def _cells_with(size, change):
+    """The synthetic held line's cells with ``change`` applied to the first cell's ``held`` (a broken count)."""
+    cells = held_doc(size, N)["cells"]
+    cells[0] = {**cells[0], "held": {**cells[0]["held"], **change}}
+    return cells
+
+
+@pytest.mark.parametrize("change", [{"n": 999}, {"n": 8}, {"k": N + 1}, {"k": -1}])
+def test_d1_a_held_cell_off_the_files_games_is_refused(tmp_path, change):
+    """QC round (B12 finding 3): every cell's held count is of the file's games (n = games, 0 <= k <= n)."""
+    gates, _ = _gates_with(tmp_path, top={"cells": _cells_with("2v1", change)})
+    with pytest.raises(ValueError, match="games"):
+        exploit.load_held_line(gates)
+
+
 # ================================================================================================ the min rule
 def _held(size, games=N, **cells):
     return held_doc(size, games, {tuple(k.split("__")): v for k, v in cells.items()})

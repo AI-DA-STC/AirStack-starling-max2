@@ -1,0 +1,25 @@
+  ctl_k1_2v1: 1 batch x 2400 ticks x 0.064 s = 153.60 s
+  ctl_k1_3v2: 1 batch x 2400 ticks x 0.088 s = 211.20 s
+  ctl_reach_fires_1v1: 1 batch x 300 ticks x 0.057 s = 17.10 s
+  ctl_reach_fires_5v3: 1 batch x 300 ticks x 0.308 s = 92.40 s
+  ctl_stand_still_1v1: 1 batch x 600 ticks x 0.057 s = 34.20 s
+  ctl_stand_still_5v3: 1 batch x 600 ticks x 0.308 s = 184.80 s
+  r4v3: 1 batch x 2400 ticks x 0.218 s = 523.20 s
+  r3v2: 1 batch x 2400 ticks x 0.088 s = 211.20 s
+  ctl_same_seed: 1 batch x 2400 ticks x 0.088 s = 211.20 s
+  r5v3: 1 batch x 2400 ticks x 0.308 s = 739.20 s
+  r1v1: 1 batch x 2400 ticks x 0.057 s = 136.80 s
+  r2v1: 1 batch x 2400 ticks x 0.064 s = 153.60 s
+  r3v1: 1 batch x 2400 ticks x 0.076 s = 182.40 s
+  r4v1: 1 batch x 2400 ticks x 0.089 s = 213.60 s
+  r5v1: 1 batch x 2400 ticks x 0.116 s = 278.40 s
+  r1v2: 1 batch x 2400 ticks x 0.063 s = 151.20 s
+  r2v2: 1 batch x 2400 ticks x 0.076 s = 182.40 s
+  r4v2: 1 batch x 2400 ticks x 0.11 s = 264.00 s
+  r5v2: 1 batch x 2400 ticks x 0.237 s = 568.80 s
+  r1v3: 1 batch x 2400 ticks x 0.073 s = 175.20 s
+  r2v3: 1 batch x 2400 ticks x 0.086 s = 206.40 s
+  r3v3: 1 batch x 2400 ticks x 0.103 s = 247.20 s
+N = 40: sum 5138.10 s; x 1.1 + 600 s = 6251.9 s = 1.7366 GPU-h; rounded up to 0.1: 1.8
+N = 20: sum 5138.10 s; x 1.1 + 600 s = 6251.9 s = 1.7366 GPU-h; rounded up to 0.1: 1.8
+N = 10: sum 5138.10 s; x 1.1 + 600 s = 6251.9 s = 1.7366 GPU-h; rounded up to 0.1: 1.8

@@ -1,0 +1,65 @@
+{
+ "what": "STE L2.11 3-D picks replayed on tier 1 and checked against the runs' records",
+ "spec": "ste_learning/drafts/L2_11_SPEC.md",
+ "runs": {
+  "n": "2026-12-03_ste_l211_n20",
+  "1": "2026-12-02_ste_l29_main"
+ },
+ "n": 20,
+ "device": "cuda",
+ "commit": "fd4fbede3f7b",
+ "cell": [
+  "guard_mark_edge_z",
+  "strike_straight"
+ ],
+ "batches": [
+  {
+   "run": "n",
+   "batch": "r4v3/b00",
+   "seconds": 507.5,
+   "batch_check": {
+    "equal": true,
+    "mismatches": {}
+   },
+   "games": [
+    {
+     "pick": "a",
+     "game": 199,
+     "equal": true,
+     "record_end_step": 2400,
+     "replay_end_step": 2400,
+     "mismatches": {}
+    },
+    {
+     "pick": "b",
+     "game": 0,
+     "equal": true,
+     "record_end_step": 78,
+     "replay_end_step": 78,
+     "mismatches": {}
+    }
+   ]
+  },
+  {
+   "run": "1",
+   "batch": "r4v3/b00",
+   "seconds": 456.4,
+   "batch_check": {
+    "equal": true,
+    "mismatches": {}
+   },
+   "games": [
+    {
+     "pick": "c",
+     "game": 199,
+     "equal": true,
+     "record_end_step": 115,
+     "replay_end_step": 115,
+     "mismatches": {}
+    }
+   ]
+  }
+ ],
+ "all_equal": true,
+ "complete": true
+}

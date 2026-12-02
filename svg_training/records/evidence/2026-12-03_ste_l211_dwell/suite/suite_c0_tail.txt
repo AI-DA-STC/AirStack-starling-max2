@@ -1,0 +1,8 @@
+# last 7 lines of suite_c0.log (session scratchpad; copied 3 Dec 2026, unchanged)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_ste_hg_imit_gates.py::test_the_block_is_unused_outside_the_spec_and_the_new_files
+FAILED tests/test_ste_l210.py::test_nothing_written_outside_the_run_folders
+FAILED tests/test_ste_l014.py::test_one_real_match_through_the_copy_leaves_the_repository_untouched
+3 failed, 4240 passed, 57 skipped, 137 warnings in 603.23s (0:10:03)

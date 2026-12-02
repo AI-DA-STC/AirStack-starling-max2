@@ -1,0 +1,4 @@
+rows compared (ticks 0 to 115): max |position difference| N=20 v N=1 = 0.0
+alive equal over those rows: True
+N = 20 (hold, 2401 rows) [{'strike_drone': 0, 'longest_consecutive': 6, 'ticks_inside': 6, 'first_tick': 115, 'last_tick': 120}, {'strike_drone': 1, 'longest_consecutive': 0, 'ticks_inside': 0, 'first_tick': None, 'last_tick': None}, {'strike_drone': 2, 'longest_consecutive': 0, 'ticks_inside': 0, 'first_tick': None, 'last_tick': None}]
+N = 1 (reach, 116 rows) [{'strike_drone': 0, 'longest_consecutive': 1, 'ticks_inside': 1, 'first_tick': 115, 'last_tick': 115}, {'strike_drone': 1, 'longest_consecutive': 0, 'ticks_inside': 0, 'first_tick': None, 'last_tick': None}, {'strike_drone': 2, 'longest_consecutive': 0, 'ticks_inside': 0, 'first_tick': None, 'last_tick': None}]

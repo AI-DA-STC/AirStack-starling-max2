@@ -1,0 +1,6225 @@
+{
+ "what": "STE L2.11 strike-dwell comparison",
+ "spec": "ste_learning/drafts/L2_11_SPEC.md",
+ "mode": "full",
+ "groups": null,
+ "runs": {
+  "1": "/home/jeremychia/AirStack-starling-max2-dev/svg_training/runs/2026-12-02_ste_l29_main",
+  "40": "runs/2026-12-02_ste_l211_n40"
+ },
+ "repro": "runs/2026-12-02_ste_l211_repro",
+ "controls": {
+  "1": {
+   "ctl_k1_2v1": "PASS",
+   "ctl_k1_3v2": "PASS",
+   "ctl_reach_fires_1v1": "PASS",
+   "ctl_reach_fires_5v3": "PASS",
+   "ctl_stand_still_1v1": "PASS",
+   "ctl_stand_still_5v3": "PASS",
+   "ctl_same_seed": "PASS",
+   "tags_one_for_one": "PASS",
+   "paired_starts": "PASS",
+   "no_tags": "PASS",
+   "no_nonfinite_actions": "PASS"
+  },
+  "40": {
+   "ctl_k1_2v1": "PASS",
+   "ctl_k1_3v2": "PASS",
+   "ctl_reach_fires_1v1": "PASS",
+   "ctl_reach_fires_5v3": "PASS",
+   "ctl_stand_still_1v1": "PASS",
+   "ctl_stand_still_5v3": "PASS",
+   "ctl_same_seed": "PASS",
+   "tags_one_for_one": "PASS",
+   "paired_starts": "PASS",
+   "no_tags": "PASS",
+   "no_nonfinite_actions": "PASS"
+  }
+ },
+ "checks": {
+  "C-code": {
+   "status": "PASS",
+   "commit": "19d825fb6500",
+   "detail": "N1-REPRO EQUAL at 19d825fb6500; every N > 1 run's code.json at 19d825fb6500, no diff"
+  },
+  "C-pair N=40": {
+   "status": "PASS",
+   "batches": 15,
+   "problems": [],
+   "detail": "15 batch(es): cells and starts equal"
+  },
+  "C-mono N=40": {
+   "status": "PASS",
+   "violations": 2,
+   "converted": 8387,
+   "cells_over": [],
+   "limit_share": 0.01,
+   "cells": {
+    "r1v1 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r1v1 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 66,
+     "games": 1000
+    },
+    "r1v1 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 92,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 90,
+     "games": 1000
+    },
+    "r1v1 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v1 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v2 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r1v3 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 11,
+     "games": 1000
+    },
+    "r2v1 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 202,
+     "games": 1000
+    },
+    "r2v1 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r2v1 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v1 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 74,
+     "games": 1000
+    },
+    "r2v1 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 170,
+     "games": 1000
+    },
+    "r2v1 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 400,
+     "games": 1000
+    },
+    "r2v1 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 223,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 4,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 4,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 160,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 265,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 403,
+     "games": 1000
+    },
+    "r2v1 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 304,
+     "games": 1000
+    },
+    "r2v1 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r2v1 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 5,
+     "games": 1000
+    },
+    "r2v1 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 160,
+     "games": 1000
+    },
+    "r2v1 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 262,
+     "games": 1000
+    },
+    "r2v1 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 397,
+     "games": 1000
+    },
+    "r2v1 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 294,
+     "games": 1000
+    },
+    "r2v2 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r2v2 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 33,
+     "games": 1000
+    },
+    "r2v2 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 6,
+     "games": 1000
+    },
+    "r2v2 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 32,
+     "games": 1000
+    },
+    "r2v2 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 38,
+     "games": 1000
+    },
+    "r2v2 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 72,
+     "games": 1000
+    },
+    "r2v2 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 21,
+     "games": 1000
+    },
+    "r2v2 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 35,
+     "games": 1000
+    },
+    "r2v2 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 37,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 28,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 4,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 48,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 27,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r2v2 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r2v2 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r2v2 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v2 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 33,
+     "games": 1000
+    },
+    "r2v2 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 9,
+     "games": 1000
+    },
+    "r2v2 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r2v2 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r2v3 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 5,
+     "games": 1000
+    },
+    "r3v1 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 202,
+     "games": 1000
+    },
+    "r3v1 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v1 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 7,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 8,
+     "games": 1000
+    },
+    "r3v2 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 8,
+     "games": 1000
+    },
+    "r3v2 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r3v2 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 37,
+     "games": 1000
+    },
+    "r3v2 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 56,
+     "games": 1000
+    },
+    "r3v2 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 32,
+     "games": 1000
+    },
+    "r3v2 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 42,
+     "games": 1000
+    },
+    "r3v2 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 118,
+     "games": 1000
+    },
+    "r3v2 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 19,
+     "games": 1000
+    },
+    "r3v2 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 36,
+     "games": 1000
+    },
+    "r3v2 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 38,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 8,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 64,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 12,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 18,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 44,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 29,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 14,
+     "games": 1000
+    },
+    "r3v2 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 13,
+     "games": 1000
+    },
+    "r3v2 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r3v2 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 13,
+     "games": 1000
+    },
+    "r3v2 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 19,
+     "games": 1000
+    },
+    "r3v2 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 4,
+     "games": 1000
+    },
+    "r3v2 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v2 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 22,
+     "games": 1000
+    },
+    "r3v2 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 18,
+     "games": 1000
+    },
+    "r3v3 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 37,
+     "games": 1000
+    },
+    "r3v3 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 45,
+     "games": 1000
+    },
+    "r3v3 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 49,
+     "games": 1000
+    },
+    "r3v3 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 47,
+     "games": 1000
+    },
+    "r3v3 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 18,
+     "games": 1000
+    },
+    "r3v3 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 22,
+     "games": 1000
+    },
+    "r3v3 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 60,
+     "games": 1000
+    },
+    "r3v3 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 56,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 4,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 117,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 21,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 26,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 19,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 28,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 26,
+     "games": 1000
+    },
+    "r3v3 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 33,
+     "games": 1000
+    },
+    "r3v3 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r3v3 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r3v3 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 73,
+     "games": 1000
+    },
+    "r4v1 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 39,
+     "games": 1000
+    },
+    "r4v1 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r4v1 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v1 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 97,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 93,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 9,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 17,
+     "games": 1000
+    },
+    "r4v2 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 24,
+     "games": 1000
+    },
+    "r4v2 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 44,
+     "games": 1000
+    },
+    "r4v2 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 79,
+     "games": 1000
+    },
+    "r4v2 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 13,
+     "games": 1000
+    },
+    "r4v2 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r4v2 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r4v2 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 20,
+     "games": 1000
+    },
+    "r4v2 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r4v2 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 7,
+     "games": 1000
+    },
+    "r4v2 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 20,
+     "games": 1000
+    },
+    "r4v2 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 9,
+     "games": 1000
+    },
+    "r4v2 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 18,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 84,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 17,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 12,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 27,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 9,
+     "games": 1000
+    },
+    "r4v2 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 11,
+     "games": 1000
+    },
+    "r4v2 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r4v2 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r4v2 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v2 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r4v2 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 10,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 10,
+     "games": 1000
+    },
+    "r4v3 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r4v3 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 13,
+     "games": 1000
+    },
+    "r4v3 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 16,
+     "games": 1000
+    },
+    "r4v3 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 61,
+     "games": 1000
+    },
+    "r4v3 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 16,
+     "games": 1000
+    },
+    "r4v3 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 26,
+     "games": 1000
+    },
+    "r4v3 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 51,
+     "games": 1000
+    },
+    "r4v3 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 36,
+     "games": 1000
+    },
+    "r4v3 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 23,
+     "games": 1000
+    },
+    "r4v3 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 24,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 8,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 77,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 26,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 29,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 95,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 22,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 27,
+     "games": 1000
+    },
+    "r4v3 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 24,
+     "games": 1000
+    },
+    "r4v3 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r4v3 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 8,
+     "games": 1000
+    },
+    "r4v3 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 7,
+     "games": 1000
+    },
+    "r4v3 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r4v3 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 6,
+     "games": 1000
+    },
+    "r4v3 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 9,
+     "games": 1000
+    },
+    "r5v1 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r5v1 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 5,
+     "games": 1000
+    },
+    "r5v1 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r5v1 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r5v1 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 4,
+     "games": 1000
+    },
+    "r5v1 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 13,
+     "games": 1000
+    },
+    "r5v1 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 5,
+     "games": 1000
+    },
+    "r5v1 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v1 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 103,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 43,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 11,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 9,
+     "games": 1000
+    },
+    "r5v2 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 81,
+     "games": 1000
+    },
+    "r5v2 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 58,
+     "games": 1000
+    },
+    "r5v2 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 138,
+     "games": 1000
+    },
+    "r5v2 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 33,
+     "games": 1000
+    },
+    "r5v2 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 8,
+     "games": 1000
+    },
+    "r5v2 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r5v2 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r5v2 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r5v2 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r5v2 guard_mirror_z v strike_flank": {
+     "violations": 0,
+     "converted": 33,
+     "games": 1000
+    },
+    "r5v2 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 4,
+     "games": 1000
+    },
+    "r5v2 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r5v2 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 20,
+     "games": 1000
+    },
+    "r5v2 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r5v2 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r5v2 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 22,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge_z v strike_flank": {
+     "violations": 1,
+     "converted": 85,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 30,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 24,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 48,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 13,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 24,
+     "games": 1000
+    },
+    "r5v2 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 23,
+     "games": 1000
+    },
+    "r5v2 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v2 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_centre v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_centre v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_centre v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_centre v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_centre v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_centre v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_centre v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_centre v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_ring v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_ring v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_ring v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_ring v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_ring v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_ring v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_ring v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_parked_ring v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge v strike_flank": {
+     "violations": 0,
+     "converted": 33,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge v strike_sacrifice": {
+     "violations": 0,
+     "converted": 20,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_inside v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_inside v strike_flank": {
+     "violations": 0,
+     "converted": 18,
+     "games": 1000
+    },
+    "r5v3 guard_mark_inside v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_inside v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_inside v strike_sacrifice": {
+     "violations": 0,
+     "converted": 31,
+     "games": 1000
+    },
+    "r5v3 guard_mark_inside v strike_converge": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r5v3 guard_mark_inside v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mark_inside v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mirror v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mirror v strike_flank": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r5v3 guard_mirror v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mirror v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mirror v strike_sacrifice": {
+     "violations": 0,
+     "converted": 1,
+     "games": 1000
+    },
+    "r5v3 guard_mirror v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mirror v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mirror v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field v strike_flank": {
+     "violations": 0,
+     "converted": 16,
+     "games": 1000
+    },
+    "r5v3 guard_field v strike_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field v strike_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field v strike_late_low": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field v strike_late_high": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_mirror_z v strike_straight": {
+     "violations": 0,
+     "converted": 2,
+     "games": 1000
+    },
+    "r5v3 guard_mirror_z v strike_flank": {
+     "violations": 1,
+     "converted": 32,
+     "games": 1000
+    },
+    "r5v3 guard_mirror_z v strike_high": {
+     "violations": 0,
+     "converted": 7,
+     "games": 1000
+    },
+    "r5v3 guard_mirror_z v strike_low": {
+     "violations": 0,
+     "converted": 3,
+     "games": 1000
+    },
+    "r5v3 guard_mirror_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 21,
+     "games": 1000
+    },
+    "r5v3 guard_mirror_z v strike_converge": {
+     "violations": 0,
+     "converted": 16,
+     "games": 1000
+    },
+    "r5v3 guard_mirror_z v strike_late_low": {
+     "violations": 0,
+     "converted": 6,
+     "games": 1000
+    },
+    "r5v3 guard_mirror_z v strike_late_high": {
+     "violations": 0,
+     "converted": 7,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge_z v strike_straight": {
+     "violations": 0,
+     "converted": 18,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge_z v strike_flank": {
+     "violations": 0,
+     "converted": 102,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge_z v strike_high": {
+     "violations": 0,
+     "converted": 25,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge_z v strike_low": {
+     "violations": 0,
+     "converted": 25,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 83,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge_z v strike_converge": {
+     "violations": 0,
+     "converted": 36,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge_z v strike_late_low": {
+     "violations": 0,
+     "converted": 30,
+     "games": 1000
+    },
+    "r5v3 guard_mark_edge_z v strike_late_high": {
+     "violations": 0,
+     "converted": 26,
+     "games": 1000
+    },
+    "r5v3 guard_field_z v strike_straight": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field_z v strike_flank": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field_z v strike_high": {
+     "violations": 0,
+     "converted": 20,
+     "games": 1000
+    },
+    "r5v3 guard_field_z v strike_low": {
+     "violations": 0,
+     "converted": 17,
+     "games": 1000
+    },
+    "r5v3 guard_field_z v strike_sacrifice": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field_z v strike_converge": {
+     "violations": 0,
+     "converted": 0,
+     "games": 1000
+    },
+    "r5v3 guard_field_z v strike_late_low": {
+     "violations": 0,
+     "converted": 18,
+     "games": 1000
+    },
+    "r5v3 guard_field_z v strike_late_high": {
+     "violations": 0,
+     "converted": 19,
+     "games": 1000
+    }
+   },
+   "detail": "2 nesting violation(s) in 990 cells (none over 1%); 8387 games won at N = 1 held at N"
+  },
+  "C-dwell N=40": {
+   "status": "FAIL",
+   "reach_fires_games": 2000,
+   "exact_share": 1.0,
+   "delay_min": 39,
+   "sweep_games_won_at_both": 794118,
+   "sweep_early": 14,
+   "most_share": 0.5,
+   "problems": [
+    "sweep: 14 game(s) won at both N with the N tick < the N = 1 tick + N - 1"
+   ],
+   "detail": "sweep: 14 game(s) won at both N with the N tick < the N = 1 tick + N - 1"
+  },
+  "H2 N=40": {
+   "n": 40,
+   "status": "PASS",
+   "fired": [],
+   "info": [],
+   "rows": [
+    {
+     "size": "1v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    }
+   ],
+   "detail": "silent at N = 40"
+  }
+ },
+ "h2": [
+  {
+   "n": 1,
+   "status": "PASS",
+   "fired": [],
+   "info": [],
+   "rows": [
+    {
+     "size": "1v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    }
+   ],
+   "detail": "silent at N = 1"
+  },
+  {
+   "n": 40,
+   "status": "PASS",
+   "fired": [],
+   "info": [],
+   "rows": [
+    {
+     "size": "1v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v1",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v1",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v2",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v2",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "1v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "2v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "3v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "4v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v3",
+     "guard": "guard_parked_centre",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    },
+    {
+     "size": "5v3",
+     "guard": "guard_parked_ring",
+     "hardest_strike": "strike_straight",
+     "k": 0,
+     "n": 1000,
+     "word": "not defended",
+     "words": {
+      "all": "not defended",
+      "without_late": "not defended",
+      "without_z_up": "not defended"
+     }
+    }
+   ],
+   "detail": "silent at N = 40"
+  }
+ ],
+ "clean": false
+}

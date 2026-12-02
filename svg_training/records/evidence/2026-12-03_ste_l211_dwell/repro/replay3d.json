@@ -1,0 +1,139 @@
+{
+ "what": "STE L2.9 3-D picks replayed on tier 1 and checked against the run's record",
+ "spec": "ste_learning/drafts/L2_9_SPEC.md",
+ "run": "2026-12-02_ste_l29_main",
+ "gates_sha256": "5e06cce74acd107908e0ca28e3ee4bb7a54186a4d776d33e37e676045a35f254",
+ "device": "cuda",
+ "tolerance_m": 1e-06,
+ "commit": "19d825fb6500",
+ "batches": [
+  {
+   "batch": "r2v1/b00",
+   "group": "r2v1",
+   "size": "2v1",
+   "game_file": "blocking",
+   "games_compared": 54000,
+   "seconds": 81.7,
+   "batch_check": {
+    "equal": true,
+    "mismatches": {}
+   },
+   "games": [
+    {
+     "size": "2v1",
+     "guard": "guard_field_z",
+     "strike": "strike_late_low",
+     "game": 0,
+     "global_index": 52000,
+     "outcome": "hold",
+     "equal": true,
+     "record_end_step": 2400,
+     "replay_end_step": 2400,
+     "record_outcome": 2,
+     "replay_outcome": 2,
+     "mismatches": {}
+    },
+    {
+     "size": "2v1",
+     "guard": "guard_field_z",
+     "strike": "strike_late_low",
+     "game": 1,
+     "global_index": 52001,
+     "outcome": "reach",
+     "equal": true,
+     "record_end_step": 89,
+     "replay_end_step": 89,
+     "record_outcome": 1,
+     "replay_outcome": 1,
+     "mismatches": {}
+    }
+   ]
+  },
+  {
+   "batch": "r3v2/b00",
+   "group": "r3v2",
+   "size": "3v2",
+   "game_file": "blocking",
+   "games_compared": 72000,
+   "seconds": 157.5,
+   "batch_check": {
+    "equal": true,
+    "mismatches": {}
+   },
+   "games": [
+    {
+     "size": "3v2",
+     "guard": "guard_field_z",
+     "strike": "strike_late_low",
+     "game": 0,
+     "global_index": 70000,
+     "outcome": "hold",
+     "equal": true,
+     "record_end_step": 2400,
+     "replay_end_step": 2400,
+     "record_outcome": 2,
+     "replay_outcome": 2,
+     "mismatches": {}
+    },
+    {
+     "size": "3v2",
+     "guard": "guard_field_z",
+     "strike": "strike_late_low",
+     "game": 3,
+     "global_index": 70003,
+     "outcome": "reach",
+     "equal": true,
+     "record_end_step": 125,
+     "replay_end_step": 125,
+     "record_outcome": 1,
+     "replay_outcome": 1,
+     "mismatches": {}
+    }
+   ]
+  },
+  {
+   "batch": "r4v3/b00",
+   "group": "r4v3",
+   "size": "4v3",
+   "game_file": "blocking",
+   "games_compared": 72000,
+   "seconds": 495.3,
+   "batch_check": {
+    "equal": true,
+    "mismatches": {}
+   },
+   "games": [
+    {
+     "size": "4v3",
+     "guard": "guard_mark_edge_z",
+     "strike": "strike_straight",
+     "game": 7,
+     "global_index": 56007,
+     "outcome": "hold",
+     "equal": true,
+     "record_end_step": 2400,
+     "replay_end_step": 2400,
+     "record_outcome": 2,
+     "replay_outcome": 2,
+     "mismatches": {}
+    },
+    {
+     "size": "4v3",
+     "guard": "guard_mark_edge_z",
+     "strike": "strike_straight",
+     "game": 0,
+     "global_index": 56000,
+     "outcome": "reach",
+     "equal": true,
+     "record_end_step": 59,
+     "replay_end_step": 59,
+     "record_outcome": 1,
+     "replay_outcome": 1,
+     "mismatches": {}
+    }
+   ]
+  }
+ ],
+ "all_equal": true,
+ "complete": true
+}

@@ -1,0 +1,5 @@
+  N=1 check_every=8: 129 s
+  N=1 replay v T123 record: equal
+  N=40 check_every=8: 129 s
+
+early stop on  (as run): game 17712: end ticks 638 v 674; first tick positions differ: 113 (max |dpos| there 1.49e-08 m; batch-mates whose game had ended by then in one run and not the other: 15569)

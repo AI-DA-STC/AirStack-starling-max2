@@ -1,0 +1,38 @@
+{
+ "guards": 4,
+ "strikes": 3,
+ "half_m": 3.25,
+ "wall_margin_m": 0.25,
+ "height_band_m": [
+  0.5,
+  1.8
+ ],
+ "zone_radius_m": 1.600000023841858,
+ "tag_radius_m": 1.15,
+ "outcome": 1,
+ "end_step": 115,
+ "meta": {
+  "global_index": 56199,
+  "batch_games": 72000,
+  "kind": "l211_pick",
+  "size": "4v3",
+  "guard": "guard_mark_edge_z",
+  "strike": "strike_straight",
+  "game": 199,
+  "outcome_name": "reach",
+  "tier": 1,
+  "rule": "(c) game (a) replayed from T123 (N = 1)",
+  "pick": "c",
+  "fallback": false,
+  "win_steps_in_zone": 1,
+  "tags": 0,
+  "batch": "r4v3/b00",
+  "group": "r4v3",
+  "cell_index": 56,
+  "games_per_cell": 1000,
+  "run": "2026-12-02_ste_l29_main",
+  "device": "cuda",
+  "commit": "fd4fbede3f7b",
+  "spec": "ste_learning/drafts/L2_11_SPEC.md"
+ }
+}

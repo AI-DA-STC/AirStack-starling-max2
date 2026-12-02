@@ -198,6 +198,9 @@ other stopped, from git alone.
   result** (the ones on a results page or at a gate, about 3–6 per result) also get **3-D Isaac Lab videos** with the
   Starling's own look from **two cameras, a top view and a 3-D view**, as MP4 plus a GIF. Tooling task VID-1 builds the
   3-D renderer; until it lands, a run notes that its 3-D clips are pending.
+- **Plain English, always** (owner, 2 Dec 2026: "explain in plain english always"): every update, status and
+  explanation to the owner says first, in full simple sentences, what happened and why it matters; task IDs, check names,
+  hashes and numbers come after, as support. This applies to the chat as much as to the status files.
 - **Reply before doing** anything that changes the outcome or the plan; propose large document changes first.
 - **One fix at a time** when debugging; no parallel fixes.
 

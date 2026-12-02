@@ -1,0 +1,4 @@
+  N=1 check_every=0: 74 s
+  N=40 check_every=0: 74 s
+
+early stop off (check 0, 200 ticks): game 17712: end ticks 0 v 0; first tick positions differ: None

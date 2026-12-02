@@ -1,0 +1,40 @@
+{
+ "what": "STE L2.11 strike dwell: at 4v3 the N = 20 run's best Guard script's hardest cell guard_mark_edge_z v strike_straight (reading 1): (a) a dwell save, (b) a win at N = 20, (c) game (a) from T123 (N = 1) (spec ste_learning/drafts/L2_11_SPEC.md, item 4), replayed on tier 1 from the runs' own batches and checked equal",
+ "tick_stride": 4,
+ "n": 20,
+ "trajectories": [
+  {
+   "size": "4v3",
+   "outcome": "hold",
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "game": 199,
+   "npz": "runs/2026-12-03_ste_l211_clips/trajectories/n20_4v3_hold_guard_mark_edge_z_v_strike_straight_g199.npz",
+   "pick": "a",
+   "win_steps_in_zone": 20,
+   "rule": "(a) the lowest-index game held at N and won at N = 1 (a dwell save; games held only because the clock ran out during the dwell are skipped)"
+  },
+  {
+   "size": "4v3",
+   "outcome": "reach",
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "game": 0,
+   "npz": "runs/2026-12-03_ste_l211_clips/trajectories/n20_4v3_reach_guard_mark_edge_z_v_strike_straight_g0.npz",
+   "pick": "b",
+   "win_steps_in_zone": 20,
+   "rule": "(b) the lowest-index win at N"
+  },
+  {
+   "size": "4v3",
+   "outcome": "reach",
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "game": 199,
+   "npz": "runs/2026-12-03_ste_l211_clips/trajectories/n1_4v3_reach_guard_mark_edge_z_v_strike_straight_g199.npz",
+   "pick": "c",
+   "win_steps_in_zone": 1,
+   "rule": "(c) game (a) replayed from T123 (N = 1)"
+  }
+ ]
+}

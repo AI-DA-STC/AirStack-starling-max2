@@ -4,13 +4,46 @@ INTERNAL · the lab's AI-assistant hand-over notes: where the work stands, what 
 
 > **How to use this file.** Read it at the start of a session, after [../../CLAUDE.md](../../CLAUDE.md).
 > §4 is the current state, §5 is what is waiting on people. Update both before you stop.
-> Last updated: 2 December 2026 (~14:15), on the RTX 5090 (HG run 0 done: FAIL in every arm under win-only and under decision 6 = B; the HG task ends at A for this recipe by R72; waiting on the owner's choice of next step)
+> Last updated: 3 December 2026 (~03:30), on the RTX 5090 (L2.11 strike-dwell sweep done: a dwell alone does not make 4v3 defendable; R74–R76; waiting on the owner's choice of next step)
 
 ## 0. Resume here (for a new session or another Claude account)
 
 Everything needed is in this folder; nothing depends on the previous chat. Claude's user memory (`~/.claude/…`) and
 the private NUS workspace (`~/ma_skills-self-play/`, 5090 only) do **not** travel with git: if this file and a memory
 note disagree, this file wins.
+
+### 3 December 2026 (~03:30, RTX 5090) — L2.11 STRIKE-DWELL SWEEP DONE: A DWELL ALONE DOES NOT MAKE 4v3 DEFENDABLE; RULINGS R74–R76; NEXT: THE OWNER'S CHOICE (read this first)
+
+**Who and what.** Session `jeremychia-57` took over from the Route 3 session at `e8bae1e3` (R74 (c)); the Route 3 chat stays
+idle (owner told: no commits, no GPU jobs there). The owner asked what the lab's Crazyflie game (`~/CrazySwarm2-with-Mocap_Strike-and-Guard`)
+can teach the STE game, discussed first (R74, corrected); the rule ideas were (1) a strike dwell, (2) a contested strike,
+(3) take-outs (reopens R68). R75: test the dwell first (task L2.11). HG-I gate I had run before (T133–T135: C PASS, S PASS,
+M FAIL; record `records/2026-12-02_ste_hgi_gate_i_record.md`); the HG-I fine-tune and M's fix round wait on the owner.
+
+**L2.11** (spec `ste_learning/drafts/L2_11_SPEC.md`, frozen `0e4f42bc`, amendment R76 at its end; record
+`records/2026-12-03_ste_l211_dwell_record.md`; ledger T136 onward). `partner_rules.win_steps_in_zone` = N ticks now works at
+every N (`core/game.py` `_dwell_win`, N = 1 bit-identical to before, golden test). Runs at commit C `19d825fb`, RTX 5090:
+N = 40, 20, 10 beside T123 (N = 1). **Result:** 4v3's best Guard script (guard_mark_edge_z v strike_straight) holds 128 /
+129 / 132 / 136 of 1,000 at N = 1 / 10 / 20 / 40 (needs 531): not defended at any N; no size's word changes. Attacker wins
+come exactly N − 1 ticks later: once a Strike drone is inside, nothing in the blocking game moves it out. 2v1 is the
+exception (603 → 797 → 997 → 1,000). The 3-D clips (runs/2026-12-03_ste_l211_clips3d, RTX 5090 only; GIFs in the record's
+evidence folder) show a real dwell save (game 199 at N = 20) beside the same game at N = 1.
+
+**R76** (owner, 3 Dec, before 00:38). N = 40 failed C-dwell's frozen sweep clause (14 of 794,118 games won earlier than N − 1
+after N = 1). Cause, measured on one game: the safety filter's early stop (`filter_check_every` 8) sweeps only the games
+not yet converged, so a game's floats follow its batch-mates; paired games drift from about 1e-8 m. Not a dwell fault (the
+reach-fires games were exact). Ruling: N = 40's FAIL stays recorded; the clause became per cell at most 1 % early (as
+C-mono) for N = 20, N = 10 and the compare (`scripts/ste_dwell_compare.py` `DWELL_SWEEP_SHARE`). **Lesson for any paired
+comparison between runs:** runs are each deterministic, but "the same game" in two runs is identical only while its
+batch-mates behave the same; game-by-game comparisons carry this drift. The clip pick (a) now skips games held only
+because the clock ran out during the dwell (`fd4fbede`).
+
+**Waiting on the owner.** (1) Next step after L2.11: the contested strike (idea 2: a Guard drone near a Strike drone inside
+the zone freezes its count; the dwell result says the dwell matters only if the Guard team can act during it), take-outs
+(idea 3, reopens R68), or back to the HG-I fine-tune. (2) Standing: "explain in plain English always" (owner, 2 Dec).
+**Housekeeping open:** records for HG-I.7 / HG.5 clips (T131/T132 reserved); the run-0 record review; the L0.14 test fix;
+`test_ste_hg_imit_gates.py` block test flags the HG-I record files; the user name in 10 older records; remove the
+`~/AirStack-starling-max2-l211` worktree.
 
 ### 2 December 2026 (~14:15, RTX 5090) — HG RUN 0 DONE: FAIL IN EVERY ARM, WIN-ONLY AND B; THE TASK ENDS AT A (R72); WAITING ON THE OWNER'S CHOICE (read this first)
 
@@ -1317,6 +1350,8 @@ agents and skills for the work. Since then S0, S1 and S2 have been built and run
 
 ## 4. Current state
 
+**3 December 2026 ~03:30:** L2.11 strike-dwell sweep done (R75, R76): a dwell of 0.5, 1 or 2 s does not make 4v3 defendable with the scripts (§0, top entry); HG-I gate I done (C, S PASS; M FAIL), its fine-tune waits.
+
 **2 December 2026 ~14:15:** STE height guards: L2.8, L2.10, L2.9 and HG run 0 done; run 0 FAIL in every arm (win-only and decision 6 = B), so by R72 the HG task ends at A for this recipe; the owner chooses the next step (§0, top entry). Older state below is from 25 November and before.
 
 **25 November 2026 ~14:00:** STE track: L0–L3 done, the L3–L6 pipeline check done (both routes PIPELINE WORKS, T73–T89); route 3 (the learned-skills route) adopted (R35), no GPU-hour cap and the aim a useful policy (R39), the heads trained on the skill network (R40), self-play before LS3 (R41): the workflow v3 has had its design review (folded in); the build waits on the owner's word; nothing built or run. The newest §0 entry is the current state; the table below is older.
@@ -1418,6 +1453,8 @@ stay out of git; real flights of a contact policy should start with a virtual co
 - The repository holds no Strike vs Guard game code.
 
 ## 5. Open items
+
+**3 December 2026 ~03:30:** the owner's choice after L2.11 (contested strike, take-outs, or the HG-I fine-tune); housekeeping listed in §0, top entry.
 
 **2 December 2026 ~14:15:** the owner's choice of the next HG step (§0, top entry: scripts only, imitation then fine-tune, easier curriculum, or revisit the game); the review of the run-0 record; removal of the worktrees `hg-build`, `hg-b12`, `hg-shaped` on the owner's word.
 

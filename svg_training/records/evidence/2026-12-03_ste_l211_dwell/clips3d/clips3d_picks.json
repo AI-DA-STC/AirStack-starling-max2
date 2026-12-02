@@ -1,0 +1,367 @@
+{
+ "what": "STE L2.11 strike dwell: at 4v3 the N = 20 run's best Guard script's hardest cell guard_mark_edge_z v strike_straight (reading 1): (a) a dwell save, (b) a win at N = 20, (c) game (a) from T123 (N = 1) (spec ste_learning/drafts/L2_11_SPEC.md, item 4), replayed on tier 1 from the runs' own batches and checked equal",
+ "picks": "runs/2026-12-03_ste_l211_clips/pick3d.json",
+ "commit": "fd4fbede3f7b",
+ "settings": "ste_video.toml",
+ "hold_stride": 4,
+ "playback_speed_x": 0.5,
+ "realtime": {
+  "on": true,
+  "fps": 20,
+  "max_mb": 45.0,
+  "speed_x": 1.0,
+  "end_hold_s": 2.0,
+  "end_hold_frames": 40
+ },
+ "only": null,
+ "estimate": {
+  "frames_to_render": 2596,
+  "realtime_frames_to_encode": 2716,
+  "games": 3,
+  "render_launches": 1,
+  "expected_s": 829.5,
+  "ask_gpu_h": 0.35,
+  "costs": {
+   "fixed_s_per_launch": 90.0,
+   "render_s_per_frame_camera": 0.1,
+   "render_s_per_game_camera": 1.0,
+   "encode_s_per_frame": 0.03,
+   "margin": 1.5
+  }
+ },
+ "groups": [
+  {
+   "size": "4v3",
+   "stems": [
+    "4v3_hold_guard_mark_edge_z_v_strike_straight_g199",
+    "4v3_reach_guard_mark_edge_z_v_strike_straight_g0",
+    "4v3_reach_guard_mark_edge_z_v_strike_straight_g199"
+   ]
+  }
+ ],
+ "entries": [
+  {
+   "stem": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199",
+   "size": "4v3",
+   "outcome": "hold",
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "game": 199,
+   "npz": "runs/2026-12-03_ste_l211_clips/trajectories/n20_4v3_hold_guard_mark_edge_z_v_strike_straight_g199.npz",
+   "tier": 1,
+   "end_tick": 2400,
+   "end_s": 120.0,
+   "stride": 4,
+   "frames": 601,
+   "speed_x": 2.0,
+   "caption": "4v3, guard_mark_edge_z v strike_straight, hold, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 2x real time (every 4th tick drawn); not a flight",
+   "render_stride": 1,
+   "render_frames": 2401,
+   "realtime": {
+    "files": {
+     "top": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199_top_realtime.mp4",
+     "3d": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199_3d_realtime.mp4"
+    },
+    "game_frames": 2401,
+    "end_hold_frames": 40,
+    "frames": 2441,
+    "fps": 20,
+    "game_s": 120.05,
+    "duration_s": 122.05,
+    "caption": "4v3, guard_mark_edge_z v strike_straight, hold, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+   },
+   "frames_file": "work/frames/4v3_hold_guard_mark_edge_z_v_strike_straight_g199.npz",
+   "files": {
+    "top": {
+     "mp4": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199_top.mp4",
+     "mp4_mb": 2.98,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 480,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199_top.gif",
+      "mb": 4.25,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, hold, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199_top_realtime.mp4",
+      "mb": 5.89,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, hold, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "3d": {
+     "mp4": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199_3d.mp4",
+     "mp4_mb": 3.01,
+     "crf": 23,
+     "mp4_speed_x": 2.0,
+     "mp4_frames": 621,
+     "gif": {
+      "width": 560,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199_3d.gif",
+      "mb": 4.21,
+      "frames": 141,
+      "frame_step": 5,
+      "speed_x": 10.0,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, hold, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 10x real time (every 20th tick drawn); not a flight"
+     },
+     "realtime": {
+      "file": "4v3_hold_guard_mark_edge_z_v_strike_straight_g199_3d_realtime.mp4",
+      "mb": 5.96,
+      "crf": 23,
+      "game_frames": 2401,
+      "end_hold_frames": 40,
+      "frames": 2441,
+      "fps": 20,
+      "game_s": 120.05,
+      "duration_s": 122.05,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, hold, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    }
+   },
+   "result": "Guard team holds: 0-for-0 tags, 4 Guards left"
+  },
+  {
+   "stem": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0",
+   "size": "4v3",
+   "outcome": "reach",
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "game": 0,
+   "npz": "runs/2026-12-03_ste_l211_clips/trajectories/n20_4v3_reach_guard_mark_edge_z_v_strike_straight_g0.npz",
+   "tier": 1,
+   "end_tick": 78,
+   "end_s": 3.9,
+   "stride": 1,
+   "frames": 79,
+   "speed_x": 0.5,
+   "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 0: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight",
+   "render_stride": 1,
+   "render_frames": 79,
+   "realtime": {
+    "files": {
+     "top": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0_top_realtime.mp4",
+     "3d": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0_3d_realtime.mp4"
+    },
+    "game_frames": 79,
+    "end_hold_frames": 40,
+    "frames": 119,
+    "fps": 20,
+    "game_s": 3.95,
+    "duration_s": 5.95,
+    "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 0: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+   },
+   "frames_file": "work/frames/4v3_reach_guard_mark_edge_z_v_strike_straight_g0.npz",
+   "files": {
+    "top": {
+     "mp4": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0_top.mp4",
+     "mp4_mb": 0.45,
+     "crf": 23,
+     "mp4_speed_x": 0.5,
+     "mp4_frames": 99,
+     "gif": {
+      "width": 720,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0_top.gif",
+      "mb": 4.64,
+      "frames": 99,
+      "frame_step": 1,
+      "speed_x": 0.5,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 0: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight"
+     },
+     "realtime": {
+      "file": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0_top_realtime.mp4",
+      "mb": 0.31,
+      "crf": 23,
+      "game_frames": 79,
+      "end_hold_frames": 40,
+      "frames": 119,
+      "fps": 20,
+      "game_s": 3.95,
+      "duration_s": 5.95,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 0: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "3d": {
+     "mp4": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0_3d.mp4",
+     "mp4_mb": 0.46,
+     "crf": 23,
+     "mp4_speed_x": 0.5,
+     "mp4_frames": 99,
+     "gif": {
+      "width": 800,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0_3d.gif",
+      "mb": 4.3,
+      "frames": 99,
+      "frame_step": 1,
+      "speed_x": 0.5,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 0: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight"
+     },
+     "realtime": {
+      "file": "4v3_reach_guard_mark_edge_z_v_strike_straight_g0_3d_realtime.mp4",
+      "mb": 0.32,
+      "crf": 23,
+      "game_frames": 79,
+      "end_hold_frames": 40,
+      "frames": 119,
+      "fps": 20,
+      "game_s": 3.95,
+      "duration_s": 5.95,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 0: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    }
+   },
+   "result": "Strike team reaches the zone at 3.9 s"
+  },
+  {
+   "stem": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199",
+   "size": "4v3",
+   "outcome": "reach",
+   "guard": "guard_mark_edge_z",
+   "strike": "strike_straight",
+   "game": 199,
+   "npz": "runs/2026-12-03_ste_l211_clips/trajectories/n1_4v3_reach_guard_mark_edge_z_v_strike_straight_g199.npz",
+   "tier": 1,
+   "end_tick": 115,
+   "end_s": 5.75,
+   "stride": 1,
+   "frames": 116,
+   "speed_x": 0.5,
+   "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight",
+   "render_stride": 1,
+   "render_frames": 116,
+   "realtime": {
+    "files": {
+     "top": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199_top_realtime.mp4",
+     "3d": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199_3d_realtime.mp4"
+    },
+    "game_frames": 116,
+    "end_hold_frames": 40,
+    "frames": 156,
+    "fps": 20,
+    "game_s": 5.8,
+    "duration_s": 7.8,
+    "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+   },
+   "frames_file": "work/frames/4v3_reach_guard_mark_edge_z_v_strike_straight_g199.npz",
+   "files": {
+    "top": {
+     "mp4": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199_top.mp4",
+     "mp4_mb": 0.62,
+     "crf": 23,
+     "mp4_speed_x": 0.5,
+     "mp4_frames": 136,
+     "gif": {
+      "width": 560,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199_top.gif",
+      "mb": 4.6,
+      "frames": 136,
+      "frame_step": 1,
+      "speed_x": 0.5,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight"
+     },
+     "realtime": {
+      "file": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199_top_realtime.mp4",
+      "mb": 0.41,
+      "crf": 23,
+      "game_frames": 116,
+      "end_hold_frames": 40,
+      "frames": 156,
+      "fps": 20,
+      "game_s": 5.8,
+      "duration_s": 7.8,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    },
+    "3d": {
+     "mp4": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199_3d.mp4",
+     "mp4_mb": 0.63,
+     "crf": 23,
+     "mp4_speed_x": 0.5,
+     "mp4_frames": 136,
+     "gif": {
+      "width": 720,
+      "fps": 10,
+      "colours": 64,
+      "speed": 1.0,
+      "file": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199_3d.gif",
+      "mb": 4.91,
+      "frames": 136,
+      "frame_step": 1,
+      "speed_x": 0.5,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; 0.5x real time; not a flight"
+     },
+     "realtime": {
+      "file": "4v3_reach_guard_mark_edge_z_v_strike_straight_g199_3d_realtime.mp4",
+      "mb": 0.42,
+      "crf": 23,
+      "game_frames": 116,
+      "end_hold_frames": 40,
+      "frames": 156,
+      "fps": 20,
+      "game_s": 5.8,
+      "duration_s": 7.8,
+      "speed_x": 1.0,
+      "caption": "4v3, guard_mark_edge_z v strike_straight, reach, game 199: observed in the training simulator (tier 1), drawn in Isaac Lab for viewing only, drones drawn level; real time (1x), every 0.05 s tick drawn, last frame held 2 s; not a flight"
+     }
+    }
+   },
+   "result": "Strike team reaches the zone at 5.8 s"
+  }
+ ],
+ "render": [
+  {
+   "launch": 0,
+   "stems": [
+    "4v3_hold_guard_mark_edge_z_v_strike_straight_g199",
+    "4v3_reach_guard_mark_edge_z_v_strike_straight_g0",
+    "4v3_reach_guard_mark_edge_z_v_strike_straight_g199"
+   ],
+   "exit": 0,
+   "seconds": 311.0,
+   "isaac": "isaaclab-2.3.2",
+   "starling_usd": "starling2max.usd",
+   "starling_usd_sha256": "ae57650efa56dfd32b551903c5126fe0219832800b160ab0b92231308b13a1a5",
+   "settings_sha256": "cdf0b3141a79d8a3a8635e0977d2633c61a8aa3d78759c866cd476f1ee28913e",
+   "working_tree": "clean",
+   "resolution": [
+    1280,
+    720
+   ]
+  }
+ ],
+ "complete": true,
+ "clip_failures": [],
+ "clips_made": 12,
+ "realtime_made": 6,
+ "wall_s": 386.9
+}

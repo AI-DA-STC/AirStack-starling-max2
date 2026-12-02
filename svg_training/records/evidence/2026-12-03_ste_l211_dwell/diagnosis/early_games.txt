@@ -1,0 +1,16 @@
+EARLY r4v3/b00 game 57203 cell ['guard_mark_edge_z', 'strike_flank'] g 203 N1 tick 1040 N40 tick 940 N1 out 1 N40 out 1
+EARLY r4v3/b00 game 57347 cell ['guard_mark_edge_z', 'strike_flank'] g 347 N1 tick 1636 N40 tick 1554 N1 out 1 N40 out 1
+EARLY r5v3/b00 game 17009 cell ['guard_mark_edge', 'strike_flank'] g 9 N1 tick 1643 N40 tick 1681 N1 out 1 N40 out 1
+EARLY r5v3/b00 game 33465 cell ['guard_mirror', 'strike_flank'] g 465 N1 tick 1625 N40 tick 1662 N1 out 1 N40 out 1
+EARLY r5v3/b00 game 49244 cell ['guard_mirror_z', 'strike_flank'] g 244 N1 tick 1973 N40 tick 1865 N1 out 1 N40 out 1
+EARLY r5v3/b00 game 49526 cell ['guard_mirror_z', 'strike_flank'] g 526 N1 tick 2109 N40 tick 2016 N1 out 1 N40 out 1
+EARLY r5v3/b00 game 56067 cell ['guard_mark_edge_z', 'strike_straight'] g 67 N1 tick 1225 N40 tick 1258 N1 out 1 N40 out 1
+NEST r5v3/b00 game 49614 cell ['guard_mirror_z', 'strike_flank'] g 614 N1 tick 2400 N40 tick 1898 N1 out 2 N40 out 1
+EARLY r2v2/b00 game 17712 cell ['guard_mark_edge', 'strike_flank'] g 712 N1 tick 638 N40 tick 674 N1 out 1 N40 out 1
+EARLY r4v2/b00 game 56403 cell ['guard_mark_edge_z', 'strike_straight'] g 403 N1 tick 1793 N40 tick 1831 N1 out 1 N40 out 1
+EARLY r4v2/b00 game 64587 cell ['guard_field_z', 'strike_straight'] g 587 N1 tick 733 N40 tick 771 N1 out 1 N40 out 1
+EARLY r4v2/b00 game 65765 cell ['guard_field_z', 'strike_flank'] g 765 N1 tick 515 N40 tick 552 N1 out 1 N40 out 1
+EARLY r5v2/b00 game 64016 cell ['guard_field_z', 'strike_straight'] g 16 N1 tick 1908 N40 tick 1945 N1 out 1 N40 out 1
+NEST r5v2/b00 game 57504 cell ['guard_mark_edge_z', 'strike_flank'] g 504 N1 tick 2400 N40 tick 2016 N1 out 2 N40 out 1
+EARLY r2v3/b00 game 33775 cell ['guard_mirror', 'strike_flank'] g 775 N1 tick 1370 N40 tick 1408 N1 out 1 N40 out 1
+EARLY r3v3/b00 game 33386 cell ['guard_mirror', 'strike_flank'] g 386 N1 tick 918 N40 tick 949 N1 out 1 N40 out 1
